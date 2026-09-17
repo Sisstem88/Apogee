@@ -66,14 +66,15 @@ function getActiveWorkspaceName() {
         }
 
         function getTauriInvoker() {
-            if (window.ApogeeDesktop && typeof window.ApogeeDesktop.invoke === 'function') {
-                return window.ApogeeDesktop.invoke;
+            if (typeof window === 'undefined') return null;
+            if (window.__TAURI_INTERNALS__ && typeof window.__TAURI_INTERNALS__.invoke === 'function') {
+                return (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
             }
             if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function') {
-                return window.__TAURI__.core.invoke;
+                return (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
             }
-            if (window.__TAURI_INTERNALS__ && typeof window.__TAURI_INTERNALS__.invoke === 'function') {
-                return window.__TAURI_INTERNALS__.invoke;
+            if (window.ApogeeDesktop && typeof window.ApogeeDesktop.invoke === 'function') {
+                return window.ApogeeDesktop.invoke;
             }
             return null;
         }
@@ -506,10 +507,62 @@ function getActiveWorkspaceName() {
             }
         }
 
+        function getActiveFilePath() {
+            return activeFilePath || (typeof window !== 'undefined' && window.activeFilePath) || null;
+        }
+
+        function setActiveFilePath(filePath) {
+            activeFilePath = filePath;
+            if (typeof window !== 'undefined') window.activeFilePath = filePath;
+            const wsName = getActiveWorkspaceName();
+            if (filePath) {
+                workspaceFilePaths.set(wsName, filePath);
+                if (typeof window !== 'undefined' && window.workspaceFilePaths) window.workspaceFilePaths.set(wsName, filePath);
+                localStorage.setItem('apogee_file_path_' + wsName, filePath);
+            } else {
+                workspaceFilePaths.delete(wsName);
+                if (typeof window !== 'undefined' && window.workspaceFilePaths) window.workspaceFilePaths.delete(wsName);
+                localStorage.removeItem('apogee_file_path_' + wsName);
+            }
+        }
+
+        function getActiveFileHandle() {
+            return activeFileHandle || (typeof window !== 'undefined' && window.activeFileHandle) || null;
+        }
+
+        function setActiveFileHandle(handle) {
+            activeFileHandle = handle;
+            if (typeof window !== 'undefined') window.activeFileHandle = handle;
+        }
+
+        async function loadLinkedDesktopFile(filePath = null) {
+            const wsName = getActiveWorkspaceName();
+            const targetPath = filePath || activeFilePath || workspaceFilePaths.get(wsName) || localStorage.getItem('apogee_file_path_' + wsName);
+            if (!targetPath) return false;
+
+            const invoker = getTauriInvoker();
+            if (!invoker) return false;
+
+            try {
+                const content = await invoker('read_apogee_file', { path: targetPath });
+                if (content) {
+                    loadApogeeFileData(content, targetPath);
+                    return true;
+                }
+            } catch (err) {
+                console.warn("Failed to read linked desktop file:", targetPath, err);
+            }
+            return false;
+        }
+
         function unlinkLocalFile() {
             const wsName = getActiveWorkspaceName();
             activeFileHandle = null;
             activeFilePath = null;
+            if (typeof window !== 'undefined') {
+                window.activeFileHandle = null;
+                window.activeFilePath = null;
+            }
             workspaceFileHandles.delete(wsName);
             workspaceFilePaths.delete(wsName);
             localStorage.removeItem('apogee_file_path_' + wsName);
@@ -583,14 +636,24 @@ function getActiveWorkspaceName() {
             }
         }
 
-        function initDesktopIntegration() {
+        async function initDesktopIntegration() {
             const wsName = getActiveWorkspaceName();
             const savedPath = localStorage.getItem('apogee_file_path_' + wsName);
             if (savedPath) {
                 activeFilePath = savedPath;
+                if (typeof window !== 'undefined') window.activeFilePath = savedPath;
                 workspaceFilePaths.set(wsName, savedPath);
+                if (typeof window !== 'undefined' && window.workspaceFilePaths) window.workspaceFilePaths.set(wsName, savedPath);
                 updateDiskSyncUIWithFilePath(savedPath);
                 updateDesktopWindowTitle(savedPath);
+
+                if (isDesktopApp() || checkIsTauri()) {
+                    try {
+                        await loadLinkedDesktopFile(savedPath);
+                    } catch (e) {
+                        console.warn("Auto-load linked desktop file error:", e);
+                    }
+                }
             }
 
             // Enable frameless window controls & drag strip in Tauri
@@ -638,6 +701,12 @@ if (typeof window !== "undefined") {
     window.saveToApogeeFilePath = saveToApogeeFilePath;
     window.getApogeePayload = getApogeePayload;
     window.autoSaveToApogeeFile = autoSaveToApogeeFile;
+    window.autoSaveToDisk = autoSaveToDisk;
+    window.loadLinkedDesktopFile = loadLinkedDesktopFile;
+    window.getActiveFilePath = getActiveFilePath;
+    window.setActiveFilePath = setActiveFilePath;
+    window.getActiveFileHandle = getActiveFileHandle;
+    window.setActiveFileHandle = setActiveFileHandle;
     window.initDesktopIntegration = initDesktopIntegration;
     window.linkLocalFile = linkLocalFile;
     window.unlinkLocalFile = unlinkLocalFile;
@@ -647,6 +716,7 @@ if (typeof window !== "undefined") {
     window.desktopMinimizeWindow = desktopMinimizeWindow;
     window.desktopMaximizeWindow = desktopMaximizeWindow;
     window.desktopCloseWindow = desktopCloseWindow;
+    window.updateDesktopWindowTitle = updateDesktopWindowTitle;
 }
 
 export {
@@ -657,12 +727,19 @@ export {
     saveToApogeeFilePath,
     getApogeePayload,
     autoSaveToApogeeFile,
+    autoSaveToDisk,
+    loadLinkedDesktopFile,
+    getActiveFilePath,
+    setActiveFilePath,
+    getActiveFileHandle,
+    setActiveFileHandle,
     initDesktopIntegration,
     linkLocalFile,
     unlinkLocalFile,
     requestDiskPermission,
     updateDiskSyncUI,
     updateDiskSyncUIWithFilePath,
+    updateDesktopWindowTitle,
     desktopMinimizeWindow,
     desktopMaximizeWindow,
     desktopCloseWindow

@@ -10,7 +10,7 @@
     "desktop": "tauri dev",
     "build:desktop": "tauri build --no-bundle",
     "tauri": "tauri",
-    "test": "node test/test-e2e.cjs"
+    "test": "node test/test-desktop-link.cjs && node test/test-e2e.cjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",

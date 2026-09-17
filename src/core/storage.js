@@ -4,6 +4,19 @@
 
 import { state, createDefaultSprint, updateSprintUI } from "./state.js";
 import { escapeHtml, showToast } from "./utils.js";
+import { 
+    autoSaveToApogeeFile, 
+    autoSaveToDisk, 
+    updateDiskSyncUIWithFilePath, 
+    updateDiskSyncUI, 
+    updateDesktopWindowTitle,
+    loadLinkedDesktopFile
+} from "./native-file.js";
+
+let activeFileHandle = null;
+let activeFilePath = null;
+let workspaceFileHandles = new Map();
+let workspaceFilePaths = new Map();
 
         /* --- INDEXEDDB STATE STORAGE & PERSISTENT FILE HANDLES ENGINE --- */
         let apogeeDB = null;
@@ -112,6 +125,21 @@ import { escapeHtml, showToast } from "./utils.js";
             } catch (err) {
                 console.warn("IndexedDB save workspace warning:", err);
             }
+        }
+
+        function idbGetWorkspace(name) {
+            return new Promise((resolve) => {
+                if (!apogeeDB) return resolve(null);
+                try {
+                    const tx = apogeeDB.transaction('workspaces', 'readonly');
+                    const store = tx.objectStore('workspaces');
+                    const req = store.get(name);
+                    req.onsuccess = () => resolve(req.result ? req.result.data : null);
+                    req.onerror = () => resolve(null);
+                } catch (err) {
+                    resolve(null);
+                }
+            });
         }
 
         async function idbSaveFileHandle(workspaceName, handle) {
@@ -484,35 +512,67 @@ import { escapeHtml, showToast } from "./utils.js";
             showToast(`Deleted workspace "${toDelete}".`, "fa-trash-can", "text-rose-400");
         }
 
-        function loadWorkspace(workspaceName = null) {
+        async function loadWorkspace(workspaceName = null) {
             const name = workspaceName || getCurrentWorkspaceName();
             currentWorkspaceName = name;
             if (typeof window !== 'undefined') window.currentWorkspaceName = name;
-            activeFileHandle = workspaceFileHandles.get(name) || null;
+            activeFileHandle = (typeof window !== 'undefined' && window.workspaceFileHandles ? window.workspaceFileHandles.get(name) : workspaceFileHandles.get(name)) || null;
             if (typeof updateDiskSyncUI === 'function') {
                 updateDiskSyncUI(activeFileHandle);
             }
             if (typeof restoreWorkspaceFileHandle === 'function') {
                 restoreWorkspaceFileHandle(name);
             }
-            if (typeof workspaceFilePaths !== 'undefined') {
-                const savedPath = workspaceFilePaths.get(name) || localStorage.getItem('apogee_file_path_' + name) || null;
-                activeFilePath = savedPath;
-                if (savedPath && typeof updateDiskSyncUIWithFilePath === 'function') {
-                    updateDiskSyncUIWithFilePath(savedPath);
-                    updateDesktopWindowTitle(savedPath);
-                } else if (!savedPath && typeof updateDesktopWindowTitle === 'function') {
-                    updateDesktopWindowTitle(null);
-                }
+
+            const savedPath = (typeof window !== 'undefined' && window.workspaceFilePaths ? window.workspaceFilePaths.get(name) : workspaceFilePaths.get(name)) || localStorage.getItem('apogee_file_path_' + name) || null;
+            activeFilePath = savedPath;
+            if (typeof window !== 'undefined') window.activeFilePath = savedPath;
+
+            if (savedPath && typeof updateDiskSyncUIWithFilePath === 'function') {
+                updateDiskSyncUIWithFilePath(savedPath);
+                if (typeof updateDesktopWindowTitle === 'function') updateDesktopWindowTitle(savedPath);
+            } else if (!savedPath && typeof updateDesktopWindowTitle === 'function') {
+                updateDesktopWindowTitle(null);
             }
+
             const storageKey = getWorkspaceStorageKey(name);
             updateWorkspaceDropdownUI();
+
+            // 1. If running in desktop mode and a file path is linked, try auto-reading that file first!
+            let fileLoaded = false;
+            if (savedPath && typeof loadLinkedDesktopFile === 'function') {
+                try {
+                    fileLoaded = await loadLinkedDesktopFile(savedPath);
+                } catch (le) {
+                    console.warn("Auto-loading linked file error:", le);
+                }
+            }
+            if (fileLoaded) {
+                return;
+            }
 
             try {
                 let savedData = localStorage.getItem(storageKey);
                 if (!savedData && name === 'Default') {
                     savedData = localStorage.getItem('orbitalWorkspace');
                 }
+
+                // 2. If not in localStorage, try loading from IndexedDB!
+                if (!savedData && typeof idbGetWorkspace === 'function') {
+                    try {
+                        const idbData = await idbGetWorkspace(name);
+                        if (idbData && (Array.isArray(idbData.cores) || Array.isArray(idbData.tasks))) {
+                            savedData = JSON.stringify(idbData);
+                            localStorage.setItem(storageKey, savedData);
+                            if (name === 'Default') {
+                                localStorage.setItem('orbitalWorkspace', savedData);
+                            }
+                        }
+                    } catch (ie) {
+                        console.warn("IDB fallback read error:", ie);
+                    }
+                }
+
                 if (savedData) {
                     const parsed = JSON.parse(savedData);
                     state.cores = parsed.cores || [];
@@ -545,12 +605,15 @@ import { escapeHtml, showToast } from "./utils.js";
 
                     if (parsed.animationsEnabled !== undefined) {
                         state.animationsEnabled = parsed.animationsEnabled;
-                        document.getElementById('animation-toggle').checked = state.animationsEnabled;
+                        const at = document.getElementById('animation-toggle');
+                        if (at) at.checked = state.animationsEnabled;
                     }
                     if (parsed.animationSpeed !== undefined) {
                         state.animationSpeed = Math.min(1, Math.max(0.1, parseFloat(parsed.animationSpeed) || 1));
-                        document.getElementById('animation-speed').value = state.animationSpeed;
-                        document.getElementById('speed-readout').innerText = parseFloat(state.animationSpeed).toFixed(1) + 'x';
+                        const as = document.getElementById('animation-speed');
+                        if (as) as.value = state.animationSpeed;
+                        const sr = document.getElementById('speed-readout');
+                        if (sr) sr.innerText = parseFloat(state.animationSpeed).toFixed(1) + 'x';
                     }
                     if (parsed.blockerWellsEnabled !== undefined) {
                         state.blockerWellsEnabled = parsed.blockerWellsEnabled;
@@ -585,8 +648,11 @@ import { escapeHtml, showToast } from "./utils.js";
                     const ksToggle = document.getElementById('keyboard-shortcuts-toggle');
                     if (ksToggle) ksToggle.checked = state.keyboardShortcutsEnabled;
 
-                    populateThemeDropdown();
-                    applyTheme(state.theme, false);
+                    if (typeof populateThemeDropdown === 'function') populateThemeDropdown();
+                    else if (typeof window.populateThemeDropdown === 'function') window.populateThemeDropdown();
+
+                    if (typeof applyTheme === 'function') applyTheme(state.theme, false);
+                    else if (typeof window.applyTheme === 'function') window.applyTheme(state.theme, false);
 
                     state.cores.forEach(c => {
                         if (c.x !== undefined && c.x !== null && !isNaN(c.x)) {
@@ -597,7 +663,9 @@ import { escapeHtml, showToast } from "./utils.js";
 
                     updateStatus(true);
                 } else {
-                    createInitialData();
+                    if (!savedPath) {
+                        createInitialData();
+                    }
                     state.cores.forEach(c => {
                         if (c.x !== undefined && c.x !== null && !isNaN(c.x)) {
                             c.fx = c.x;
@@ -608,25 +676,45 @@ import { escapeHtml, showToast } from "./utils.js";
                 }
             } catch (err) {
                 console.error("Storage Error:", err);
-                createInitialData();
+                if (!savedPath) createInitialData();
                 updateStatus(false);
             }
 
-            if (coreGroup) coreGroup.selectAll(".core-node-group").interrupt().remove();
-            if (orbitGroup) orbitGroup.selectAll(".core-orbits").interrupt().remove();
-            if (taskGroup) taskGroup.selectAll(".task-node-group").interrupt().remove();
-            if (taskLinkGroup) taskLinkGroup.selectAll(".task-connector").interrupt().remove();
-            if (taskPulseGroup) taskPulseGroup.selectAll(".task-pulse").interrupt().remove();
-            if (coreLinkGroup) coreLinkGroup.selectAll(".core-connector").interrupt().remove();
-            if (multiCoreLinkGroup) multiCoreLinkGroup.selectAll(".multi-core-connector").interrupt().remove();
+            if (typeof coreGroup !== 'undefined' && coreGroup) coreGroup.selectAll(".core-node-group").interrupt().remove();
+            else if (typeof window.coreGroup !== 'undefined' && window.coreGroup) window.coreGroup.selectAll(".core-node-group").interrupt().remove();
 
-            updateCoreUILists();
-            restartSimulation();
-            if (isListView) {
-                renderListView();
+            if (typeof orbitGroup !== 'undefined' && orbitGroup) orbitGroup.selectAll(".core-orbits").interrupt().remove();
+            else if (typeof window.orbitGroup !== 'undefined' && window.orbitGroup) window.orbitGroup.selectAll(".core-orbits").interrupt().remove();
+
+            if (typeof taskGroup !== 'undefined' && taskGroup) taskGroup.selectAll(".task-node-group").interrupt().remove();
+            else if (typeof window.taskGroup !== 'undefined' && window.taskGroup) window.taskGroup.selectAll(".task-node-group").interrupt().remove();
+
+            if (typeof taskLinkGroup !== 'undefined' && taskLinkGroup) taskLinkGroup.selectAll(".task-connector").interrupt().remove();
+            else if (typeof window.taskLinkGroup !== 'undefined' && window.taskLinkGroup) window.taskLinkGroup.selectAll(".task-connector").interrupt().remove();
+
+            if (typeof taskPulseGroup !== 'undefined' && taskPulseGroup) taskPulseGroup.selectAll(".task-pulse").interrupt().remove();
+            else if (typeof window.taskPulseGroup !== 'undefined' && window.taskPulseGroup) window.taskPulseGroup.selectAll(".task-pulse").interrupt().remove();
+
+            if (typeof coreLinkGroup !== 'undefined' && coreLinkGroup) coreLinkGroup.selectAll(".core-connector").interrupt().remove();
+            else if (typeof window.coreLinkGroup !== 'undefined' && window.coreLinkGroup) window.coreLinkGroup.selectAll(".core-connector").interrupt().remove();
+
+            if (typeof multiCoreLinkGroup !== 'undefined' && multiCoreLinkGroup) multiCoreLinkGroup.selectAll(".multi-core-connector").interrupt().remove();
+            else if (typeof window.multiCoreLinkGroup !== 'undefined' && window.multiCoreLinkGroup) window.multiCoreLinkGroup.selectAll(".multi-core-connector").interrupt().remove();
+
+            if (typeof updateCoreUILists === 'function') updateCoreUILists();
+            else if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
+
+            if (typeof restartSimulation === 'function') restartSimulation();
+            else if (typeof window.restartSimulation === 'function') window.restartSimulation();
+
+            if (typeof window.isListView !== 'undefined' && window.isListView && typeof window.renderListView === 'function') {
+                window.renderListView();
             } else {
-                setTimeout(() => zoomToFit(650), 60);
-                setTimeout(() => zoomToFit(400), 250);
+                const doZoom = typeof zoomToFit === 'function' ? zoomToFit : (typeof window !== 'undefined' ? window.zoomToFit : null);
+                if (typeof doZoom === 'function') {
+                    setTimeout(() => doZoom(650), 60);
+                    setTimeout(() => doZoom(400), 250);
+                }
             }
         }
 
@@ -653,10 +741,22 @@ import { escapeHtml, showToast } from "./utils.js";
                 updateStatus(true);
                 renderWorkspacePills();
                 updateSprintUI();
-                if (activeFilePath) {
-                    autoSaveToApogeeFile(activeFilePath);
-                } else if (activeFileHandle) {
-                    autoSaveToDisk(dataString);
+
+                const curPath = activeFilePath || (typeof window !== 'undefined' && window.activeFilePath) || localStorage.getItem('apogee_file_path_' + name);
+                const curHandle = activeFileHandle || (typeof window !== 'undefined' && window.activeFileHandle);
+
+                if (curPath) {
+                    if (typeof autoSaveToApogeeFile === 'function') {
+                        autoSaveToApogeeFile(curPath);
+                    } else if (typeof window !== 'undefined' && typeof window.autoSaveToApogeeFile === 'function') {
+                        window.autoSaveToApogeeFile(curPath);
+                    }
+                } else if (curHandle) {
+                    if (typeof autoSaveToDisk === 'function') {
+                        autoSaveToDisk(dataString);
+                    } else if (typeof window !== 'undefined' && typeof window.autoSaveToDisk === 'function') {
+                        window.autoSaveToDisk(dataString);
+                    }
                 }
             } catch (err) {
                 console.error("Save Error:", err);
@@ -668,12 +768,13 @@ import { escapeHtml, showToast } from "./utils.js";
         function updateStatus(isSaved) {
             const statusEl = document.getElementById('sync-status');
             if (!statusEl) return;
+            const curPath = activeFilePath || (typeof window !== 'undefined' && window.activeFilePath) || null;
             if (isSaved) {
-                if (activeFilePath) {
-                    const base = activeFilePath.split('/').pop().split('\\').pop();
+                if (curPath) {
+                    const base = curPath.split('/').pop().split('\\').pop();
                     statusEl.innerHTML = `<i class="fa-solid fa-file-shield text-emerald-400"></i> ${escapeHtml(base)}`;
                     statusEl.className = "mt-2 text-xs font-semibold text-emerald-400 flex items-center justify-center gap-1.5 truncate max-w-[180px]";
-                    statusEl.title = `Direct disk sync: ${activeFilePath}`;
+                    statusEl.title = `Direct disk sync: ${curPath}`;
                     return;
                 }
                 const hasIdb = !!apogeeDB;
@@ -693,7 +794,11 @@ import { escapeHtml, showToast } from "./utils.js";
             state.sprint = createDefaultSprint();
             state.sprintHistory = [];
             updateSprintUI();
-            saveWorkspace();
+            const name = currentWorkspaceName || getCurrentWorkspaceName();
+            const curPath = activeFilePath || (typeof window !== 'undefined' && window.activeFilePath) || localStorage.getItem('apogee_file_path_' + name);
+            if (!curPath) {
+                saveWorkspace();
+            }
         }
 
 
@@ -701,6 +806,7 @@ if (typeof window !== "undefined") {
     window.openApogeeDB = openApogeeDB;
     window.migrateLocalStorageToIndexedDB = migrateLocalStorageToIndexedDB;
     window.idbSaveWorkspace = idbSaveWorkspace;
+    window.idbGetWorkspace = idbGetWorkspace;
     window.idbSaveFileHandle = idbSaveFileHandle;
     window.idbDeleteFileHandle = idbDeleteFileHandle;
     window.restoreWorkspaceFileHandle = restoreWorkspaceFileHandle;
@@ -734,6 +840,7 @@ export {
     openApogeeDB,
     migrateLocalStorageToIndexedDB,
     idbSaveWorkspace,
+    idbGetWorkspace,
     idbSaveFileHandle,
     idbDeleteFileHandle,
     restoreWorkspaceFileHandle,

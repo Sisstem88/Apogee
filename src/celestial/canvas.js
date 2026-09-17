@@ -6,8 +6,11 @@
 import { state } from "../core/state.js";
 import { escapeHtml, showToast } from "../core/utils.js";
 import { orbitRadii } from "../core/constants.js";
+import { saveWorkspace } from "../core/storage.js";
 
 let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup, linkGroup, coreGroup, taskGroup;
+let activeCores = [];
+let activeTasks = [];
 
         /* --- CANVAS EMPTY STATE & NAVIGATION HELPERS --- */
         function updateCanvasEmptyState() {
@@ -303,7 +306,10 @@ let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup
         }
 
         function restartSimulation(alphaTarget = 0.3) {
-            if(isListView) return;
+            if (isListView) return;
+            if (!coreLinkGroup || !multiCoreLinkGroup || !taskLinkGroup || !taskPulseGroup || !coreGroup || !orbitGroup || !taskGroup) {
+                return;
+            }
 
             activeCores = state.cores.filter(c => c.status !== 'Completed');
             activeTasks = state.tasks.filter(t => t.coreIds.some(cid => activeCores.find(c => c.id === cid)) && t.status !== 'Archived');
@@ -1440,11 +1446,20 @@ let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup
                                 oeiFib: t.oeiFib || 2
                             });
                         });
-                        saveWorkspace(); 
-                        updateCoreUILists(); 
-                        restartSimulation(); 
-                        if (isListView) renderListView(); 
-                        setTimeout(zoomToFit, 100);
+                        if (typeof saveWorkspace === 'function') saveWorkspace();
+                        else if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
+
+                        if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
+                        else if (typeof updateCoreUILists === 'function') updateCoreUILists();
+
+                        if (typeof restartSimulation === 'function') restartSimulation();
+                        else if (typeof window.restartSimulation === 'function') window.restartSimulation();
+
+                        if (window.isListView && typeof window.renderListView === 'function') window.renderListView();
+                        else if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') renderListView();
+
+                        const doZoom = typeof zoomToFit === 'function' ? zoomToFit : (typeof window !== 'undefined' ? window.zoomToFit : null);
+                        if (typeof doZoom === 'function') setTimeout(doZoom, 100);
                         showToast(isAppOffline() ? "✨ Satellites created via Local Heuristics (Offline Mode)" : "✨ Satellites created via Local Heuristics", "fa-satellite-dish", "text-amber-300");
                         return;
                     }
@@ -1536,11 +1551,20 @@ let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup
                     showToast("Core created.", "fa-bullseye", "text-sky-400");
                 }
                 
-                saveWorkspace(); 
-                updateCoreUILists(); 
-                restartSimulation(); 
-                if(isListView) renderListView(); 
-                setTimeout(zoomToFit, 100);
+                if (typeof saveWorkspace === 'function') saveWorkspace(); 
+                else if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
+
+                if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists(); 
+                else if (typeof updateCoreUILists === 'function') updateCoreUILists();
+
+                if (typeof restartSimulation === 'function') restartSimulation(); 
+                else if (typeof window.restartSimulation === 'function') window.restartSimulation();
+
+                if (window.isListView && typeof window.renderListView === 'function') window.renderListView(); 
+                else if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') renderListView();
+
+                const doZoom = typeof zoomToFit === 'function' ? zoomToFit : (typeof window !== 'undefined' ? window.zoomToFit : null);
+                if (typeof doZoom === 'function') setTimeout(doZoom, 100);
             });
 
             document.getElementById('add-task-form').addEventListener('submit', (e) => {
@@ -1597,9 +1621,14 @@ let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup
                 document.getElementById('task-title').value = '';
                 document.getElementById('task-template-select').value = '';
                 document.getElementById('task-title').placeholder = 'E.g., Design API Schema';
-                saveWorkspace(); 
-                restartSimulation(); 
-                if(isListView) renderListView(); 
+                if (typeof saveWorkspace === 'function') saveWorkspace(); 
+                else if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
+
+                if (typeof restartSimulation === 'function') restartSimulation(); 
+                else if (typeof window.restartSimulation === 'function') window.restartSimulation();
+
+                if (window.isListView && typeof window.renderListView === 'function') window.renderListView(); 
+                else if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') renderListView();
                 showToast(`Task launched into ${phase} orbit.`, "fa-rocket", "text-sky-400");
             });
 

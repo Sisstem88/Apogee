@@ -300,21 +300,58 @@ import { escapeHtml, showToast } from "../core/utils.js";
             }
         }
 
-        function initApp() {
-            openApogeeDB();
-            initCanvas();
-            updateWorkspaceDropdownUI();
-            loadWorkspace();
-            setupEventListeners();
-            updateWorkflowDropdowns();
-            updateAiBadge();
-            initSidebar();
+        async function initApp() {
+            if (typeof openApogeeDB === 'function') {
+                try { await openApogeeDB(); } catch (e) { console.warn("openApogeeDB warning:", e); }
+            } else if (typeof window.openApogeeDB === 'function') {
+                try { await window.openApogeeDB(); } catch (e) { console.warn("window.openApogeeDB warning:", e); }
+            }
+
+            if (typeof initCanvas === 'function') initCanvas();
+            else if (typeof window.initCanvas === 'function') window.initCanvas();
+
+            if (typeof updateWorkspaceDropdownUI === 'function') updateWorkspaceDropdownUI();
+            else if (typeof window.updateWorkspaceDropdownUI === 'function') window.updateWorkspaceDropdownUI();
+
+            if (typeof loadWorkspace === 'function') {
+                try { await loadWorkspace(); } catch (e) { console.warn("loadWorkspace warning:", e); }
+            } else if (typeof window.loadWorkspace === 'function') {
+                try { await window.loadWorkspace(); } catch (e) { console.warn("window.loadWorkspace warning:", e); }
+            }
+
+            if (typeof setupEventListeners === 'function') setupEventListeners();
+            else if (typeof window.setupEventListeners === 'function') window.setupEventListeners();
+
+            if (typeof updateWorkflowDropdowns === 'function') updateWorkflowDropdowns();
+            else if (typeof window.updateWorkflowDropdowns === 'function') window.updateWorkflowDropdowns();
+
+            if (typeof updateAiBadge === 'function') updateAiBadge();
+            else if (typeof window.updateAiBadge === 'function') window.updateAiBadge();
+
+            if (typeof initSidebar === 'function') initSidebar();
+            else if (typeof window.initSidebar === 'function') window.initSidebar();
+
             if (typeof initOfflineMode === 'function') initOfflineMode();
-            if (typeof initDesktopIntegration === 'function') initDesktopIntegration();
+            else if (typeof window.initOfflineMode === 'function') window.initOfflineMode();
+
+            if (typeof initDesktopIntegration === 'function') {
+                try { await initDesktopIntegration(); } catch (e) { console.warn("initDesktopIntegration warning:", e); }
+            } else if (typeof window.initDesktopIntegration === 'function') {
+                try { await window.initDesktopIntegration(); } catch (e) { console.warn("window.initDesktopIntegration warning:", e); }
+            }
+
             if (typeof initCelestialDatePickerEvents === 'function') initCelestialDatePickerEvents();
-            renderLoop();
-            setTimeout(zoomToFit, 100);
-            isFirstLoad = false;
+            else if (typeof window.initCelestialDatePickerEvents === 'function') window.initCelestialDatePickerEvents();
+
+            if (typeof renderLoop === 'function') renderLoop();
+            else if (typeof window.renderLoop === 'function') window.renderLoop();
+
+            setTimeout(() => {
+                if (typeof zoomToFit === 'function') zoomToFit();
+                else if (typeof window.zoomToFit === 'function') window.zoomToFit();
+            }, 100);
+
+            if (typeof window !== 'undefined') window.isFirstLoad = false;
         }
 
 

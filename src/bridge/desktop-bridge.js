@@ -59,13 +59,32 @@ export async function closeWindow() {
     }
 }
 
+export async function safeInvoke(cmd, args) {
+    if (typeof window === 'undefined') return null;
+    if (window.__TAURI_INTERNALS__ && typeof window.__TAURI_INTERNALS__.invoke === 'function') {
+        return await window.__TAURI_INTERNALS__.invoke(cmd, args);
+    }
+    if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function') {
+        return await window.__TAURI__.core.invoke(cmd, args);
+    }
+    if (typeof invoke === 'function') {
+        try {
+            return await invoke(cmd, args);
+        } catch (e) {
+            console.warn("invoke error:", e);
+            throw e;
+        }
+    }
+    return null;
+}
+
 export const desktop = {
     get isTauri() {
         return checkIsTauri();
     },
     dialog,
     fs,
-    invoke,
+    invoke: safeInvoke,
     getCurrentWindow: () => (checkIsTauri() ? getCurrentWindow() : null),
     minimize: minimizeWindow,
     toggleMaximize: toggleMaximizeWindow,
