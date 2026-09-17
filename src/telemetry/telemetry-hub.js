@@ -1033,14 +1033,20 @@ import { orbitRadii } from "../core/constants.js";
         }
 
         function handleRestoreFileSelect(event) {
-            const file = event.target.files[0];
+            const file = event.target.files && event.target.files[0];
             if (!file) return;
 
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
-                    loadApogeeFileData(e.target.result, file.name);
+                    const content = e.target.result;
+                    if (typeof window.loadApogeeFileData === 'function') {
+                        window.loadApogeeFileData(content, file.name);
+                    } else if (typeof loadApogeeFileData === 'function') {
+                        loadApogeeFileData(content, file.name);
+                    }
                 } catch(err) {
+                    console.error("Restore error:", err);
                     showToast("This file doesn't look like a valid Apogee project or backup.", "fa-triangle-exclamation", "text-red-400");
                 }
             };
@@ -1049,15 +1055,20 @@ import { orbitRadii } from "../core/constants.js";
         }
 
         function cancelRestore() {
-            document.getElementById('restore-confirm-modal').classList.add('hidden');
-            pendingRestoreData = null;
+            const modal = document.getElementById('restore-confirm-modal');
+            if (modal) modal.classList.add('hidden');
+            if (typeof window !== 'undefined') window.pendingRestoreData = null;
         }
 
         function executeRestore() {
-            if (!pendingRestoreData) return;
+            const data = (typeof pendingRestoreData !== 'undefined' && pendingRestoreData) ? pendingRestoreData : (typeof window !== 'undefined' ? window.pendingRestoreData : null);
+            if (!data) return;
             Object.keys(state).forEach(k => delete state[k]);
-            Object.assign(state, pendingRestoreData);
-            if (typeof window !== "undefined") window.state = state;
+            Object.assign(state, data);
+            if (typeof window !== "undefined") {
+                window.state = state;
+                window.pendingRestoreData = null;
+            }
             
             state.cores.forEach((c, i) => {
                 if (c.anchorAngle === undefined) {
@@ -1065,14 +1076,26 @@ import { orbitRadii } from "../core/constants.js";
                 }
             });
 
-            saveWorkspace();
+            if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
+            else if (typeof saveWorkspace === 'function') saveWorkspace();
+
             closeBackup();
             cancelRestore();
-            updateCoreUILists();
-            restartSimulation();
-            if(isListView) renderListView();
+
+            if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
+            else if (typeof updateCoreUILists === 'function') updateCoreUILists();
+
+            if (typeof window.restartSimulation === 'function') window.restartSimulation();
+            else if (typeof restartSimulation === 'function') restartSimulation();
+
+            if (typeof window.isListView !== 'undefined' && window.isListView && typeof window.renderListView === 'function') {
+                window.renderListView();
+            }
             showToast("Workspace fully restored!", "fa-check-circle", "text-emerald-400");
-            setTimeout(zoomToFit, 100);
+            setTimeout(() => {
+                if (typeof window.zoomToFit === 'function') window.zoomToFit();
+                else if (typeof zoomToFit === 'function') zoomToFit();
+            }, 100);
         }
 
         function openOeiHelp() { document.getElementById('oei-help-modal').classList.remove('hidden'); }

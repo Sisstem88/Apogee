@@ -548,6 +548,8 @@ let workspaceFilePaths = new Map();
                 }
             }
             if (fileLoaded) {
+                if (typeof updateCoreUILists === 'function') updateCoreUILists();
+                else if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
                 return;
             }
 
@@ -578,6 +580,7 @@ let workspaceFilePaths = new Map();
                     state.cores = parsed.cores || [];
                     state.tasks = parsed.tasks || [];
                     state.tasks.forEach(t => {
+                        t.coreIds = Array.isArray(t.coreIds) ? t.coreIds : (t.coreId ? [t.coreId] : (state.cores[0] ? [state.cores[0].id] : []));
                         t.dependsOn = t.dependsOn || [];
                         t.moons = t.moons || [];
                         t.tags = Array.isArray(t.tags) ? t.tags : [];
@@ -587,7 +590,12 @@ let workspaceFilePaths = new Map();
                         t.fx = null;
                         t.fy = null;
                     });
-                    state.theme = parsed.theme || 'default';
+                    const userPreferredTheme = localStorage.getItem('apogee_preferred_theme');
+                    const wsTheme = (parsed.theme && parsed.theme !== 'default') ? parsed.theme : (userPreferredTheme || parsed.theme || 'default');
+                    state.theme = wsTheme;
+                    try {
+                        localStorage.setItem('apogee_preferred_theme', state.theme);
+                    } catch (e) {}
                     
                     // If workspace has no cores and no tasks, ensure it starts on clean Sprint 1
                     if (state.cores.length === 0 && state.tasks.length === 0) {

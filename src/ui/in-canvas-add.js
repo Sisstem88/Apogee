@@ -4,14 +4,18 @@
 import { state } from "../core/state.js";
 import { escapeHtml, showToast } from "../core/utils.js";
 
+let currentQuickAddData = null;
+
         /* ==========================================================================
            APOGEE ADVANCED EXTENSIONS & INTEGRATIONS
            ========================================================================== */
 
         /* --- 1. IN-CANVAS QUICK-ADD ("SPAWN SATELLITE") --- */
         function handleCanvasDblClick(e) {
-            const [canvasX, canvasY] = d3.pointer(e, g.node());
+            const gNode = (window.g && typeof window.g.node === 'function') ? window.g.node() : document.querySelector('#canvas-container svg g');
+            const [canvasX, canvasY] = (typeof d3 !== 'undefined' && gNode) ? d3.pointer(e, gNode) : [e.clientX, e.clientY];
             
+            const activeCores = (state.cores || []).filter(c => c.status !== 'Completed');
             if (activeCores.length === 0) {
                 showToast("Create a Core first before launching orbiters.", "fa-triangle-exclamation", "text-amber-400");
                 return;
@@ -19,9 +23,11 @@ import { escapeHtml, showToast } from "../core/utils.js";
 
             let nearestCore = null;
             let minDist = Infinity;
+            const w = window.width || window.innerWidth || 1200;
+            const h = window.height || window.innerHeight || 800;
             activeCores.forEach(c => {
-                const cx = c.fx !== undefined && c.fx !== null ? c.fx : (c.x || width / 2);
-                const cy = c.fy !== undefined && c.fy !== null ? c.fy : (c.y || height / 2);
+                const cx = c.fx !== undefined && c.fx !== null ? c.fx : (c.x || w / 2);
+                const cy = c.fy !== undefined && c.fy !== null ? c.fy : (c.y || h / 2);
                 const dist = Math.hypot(canvasX - cx, canvasY - cy);
                 if (dist < minDist) {
                     minDist = dist;
@@ -154,19 +160,32 @@ import { escapeHtml, showToast } from "../core/utils.js";
                 }));
             }
 
-            const core = activeCores.find(c => c.id === currentQuickAddData.coreId);
+            const activeCores = (state.cores || []).filter(c => c.status !== 'Completed');
+            const core = activeCores.find(c => c.id === currentQuickAddData.coreId) || state.cores.find(c => c.id === currentQuickAddData.coreId);
+            const w = window.width || window.innerWidth || 1200;
+            const h = window.height || window.innerHeight || 800;
             if (core) {
-                const cx = core.x || width / 2;
-                const cy = core.y || height / 2;
+                const cx = core.x || w / 2;
+                const cy = core.y || h / 2;
                 const angle = Math.atan2(currentQuickAddData.canvasY - cy, currentQuickAddData.canvasX - cx);
                 const speed = phase === 'inner' ? 1.5 : (phase === 'middle' ? 1 : 0.5);
-                newTask.idealAngleOffset = angle - orbitalTime * speed;
+                const orbTime = (typeof window !== 'undefined' && window.orbitalTime !== undefined) ? window.orbitalTime : 0;
+                newTask.idealAngleOffset = angle - orbTime * speed;
             }
 
             state.tasks.push(newTask);
-            saveWorkspace();
-            restartSimulation(0.1);
-            if (isListView) renderListView();
+            if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
+            else if (typeof saveWorkspace === 'function') saveWorkspace();
+
+            if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
+            else if (typeof updateCoreUILists === 'function') updateCoreUILists();
+
+            if (typeof window.restartSimulation === 'function') window.restartSimulation(0.1);
+            else if (typeof restartSimulation === 'function') restartSimulation(0.1);
+
+            if (typeof window.isListView !== 'undefined' && window.isListView && typeof window.renderListView === 'function') {
+                window.renderListView();
+            }
             closeQuickAdd();
             showToast(`Spawned "${title}" into ${phase} orbit!`, "fa-satellite", "text-sky-400");
         }

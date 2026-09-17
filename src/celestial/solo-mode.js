@@ -301,6 +301,19 @@ import { escapeHtml, showToast } from "../core/utils.js";
         }
 
         async function initApp() {
+            // 1. Apply user preferred theme early
+            try {
+                const preferredTheme = localStorage.getItem('apogee_preferred_theme') || state.theme || 'default';
+                state.theme = preferredTheme;
+                if (typeof populateThemeDropdown === 'function') populateThemeDropdown();
+                else if (typeof window.populateThemeDropdown === 'function') window.populateThemeDropdown();
+
+                if (typeof applyTheme === 'function') applyTheme(preferredTheme, false);
+                else if (typeof window.applyTheme === 'function') window.applyTheme(preferredTheme, false);
+            } catch (te) {
+                console.warn("Theme boot init error:", te);
+            }
+
             if (typeof openApogeeDB === 'function') {
                 try { await openApogeeDB(); } catch (e) { console.warn("openApogeeDB warning:", e); }
             } else if (typeof window.openApogeeDB === 'function') {
@@ -324,6 +337,9 @@ import { escapeHtml, showToast } from "../core/utils.js";
 
             if (typeof updateWorkflowDropdowns === 'function') updateWorkflowDropdowns();
             else if (typeof window.updateWorkflowDropdowns === 'function') window.updateWorkflowDropdowns();
+
+            if (typeof updateCoreUILists === 'function') updateCoreUILists();
+            else if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
 
             if (typeof updateAiBadge === 'function') updateAiBadge();
             else if (typeof window.updateAiBadge === 'function') window.updateAiBadge();

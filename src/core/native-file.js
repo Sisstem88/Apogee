@@ -296,7 +296,7 @@ function getActiveWorkspaceName() {
                 if (parsed && parsed.apogeeSignature === 'APOGEE_WORKSPACE' && parsed.state) {
                     targetData = parsed.state;
                     projectName = parsed.workspaceName;
-                } else if (parsed && parsed.cores && parsed.tasks) {
+                } else if (parsed && (parsed.cores || parsed.tasks)) {
                     targetData = parsed;
                 } else if (parsed && parsed.data && parsed.data.cores) {
                     targetData = parsed.data;
@@ -305,7 +305,10 @@ function getActiveWorkspaceName() {
                     throw new Error("Unrecognized file structure: Missing Apogee orbital cores or tasks.");
                 }
 
-                if (!Array.isArray(targetData.cores) || !Array.isArray(targetData.tasks)) {
+                const rawCores = Array.isArray(targetData.cores) ? targetData.cores : [];
+                const rawTasks = Array.isArray(targetData.tasks) ? targetData.tasks : [];
+
+                if (!Array.isArray(targetData.cores) && !Array.isArray(targetData.tasks)) {
                     throw new Error("Corrupt file: Cores and tasks must be lists.");
                 }
 
@@ -328,25 +331,85 @@ function getActiveWorkspaceName() {
                 }
 
                 // Restore state properties safely
-                state.cores = (targetData.cores || []).map(c => ({
+                state.cores = rawCores.map(c => ({
                     ...c,
-                    linkedCores: c.linkedCores || [],
-                    updates: c.updates || []
-                }));
-                state.tasks = (targetData.tasks || []).map(t => ({
-                    ...t,
-                    dependsOn: t.dependsOn || [],
-                    tags: t.tags || [],
-                    updates: t.updates || [],
-                    moons: t.moons || []
+                    id: c.id || ('core-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5)),
+                    title: c.title || 'Untitled Core',
+                    status: c.status || 'Not Started',
+                    linkedCores: Array.isArray(c.linkedCores) ? c.linkedCores : [],
+                    updates: Array.isArray(c.updates) ? c.updates : []
                 }));
 
-                if (targetData.theme) state.theme = targetData.theme;
+                state.tasks = rawTasks.map(t => ({
+                    ...t,
+                    id: t.id || ('task-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5)),
+                    title: t.title || 'Untitled Orbiter',
+                    phase: t.phase || 'outer',
+                    type: t.type || 'Task',
+                    status: t.status || 'Not Started',
+                    coreIds: Array.isArray(t.coreIds) ? t.coreIds : (t.coreId ? [t.coreId] : (state.cores[0] ? [state.cores[0].id] : [])),
+                    dependsOn: Array.isArray(t.dependsOn) ? t.dependsOn : [],
+                    tags: Array.isArray(t.tags) ? t.tags : [],
+                    updates: Array.isArray(t.updates) ? t.updates : [],
+                    moons: Array.isArray(t.moons) ? t.moons : []
+                }));
+
+                // Theme applying & persistence
+                const userPreferredTheme = localStorage.getItem('apogee_preferred_theme');
+                const themeToApply = (targetData.theme && targetData.theme !== 'default') 
+                    ? targetData.theme 
+                    : (userPreferredTheme || targetData.theme || state.theme || 'default');
+                state.theme = themeToApply;
+                try {
+                    localStorage.setItem('apogee_preferred_theme', state.theme);
+                } catch (e) {}
+
+                if (typeof window.populateThemeDropdown === 'function') window.populateThemeDropdown();
+                else if (typeof populateThemeDropdown === 'function') populateThemeDropdown();
+
+                if (typeof window.applyTheme === 'function') window.applyTheme(themeToApply, false);
+                else if (typeof applyTheme === 'function') applyTheme(themeToApply, false);
+
                 if (targetData.sprint) state.sprint = targetData.sprint;
                 if (targetData.sprintHistory) state.sprintHistory = targetData.sprintHistory;
                 if (targetData.workflow) state.workflow = targetData.workflow;
                 if (targetData.taskTemplates) state.taskTemplates = targetData.taskTemplates;
                 if (targetData.eventHorizonDays !== undefined) state.eventHorizonDays = targetData.eventHorizonDays;
+
+                if (targetData.animationsEnabled !== undefined) {
+                    state.animationsEnabled = targetData.animationsEnabled;
+                    const at = document.getElementById('animation-toggle');
+                    if (at) at.checked = state.animationsEnabled;
+                }
+                if (targetData.animationSpeed !== undefined) {
+                    state.animationSpeed = Math.min(1, Math.max(0.1, parseFloat(targetData.animationSpeed) || 1));
+                    const as = document.getElementById('animation-speed');
+                    if (as) as.value = state.animationSpeed;
+                    const sr = document.getElementById('speed-readout');
+                    if (sr) sr.innerText = parseFloat(state.animationSpeed).toFixed(1) + 'x';
+                }
+                if (targetData.blockerWellsEnabled !== undefined) {
+                    state.blockerWellsEnabled = targetData.blockerWellsEnabled;
+                    const bwToggle = document.getElementById('blocker-wells-toggle');
+                    if (bwToggle) bwToggle.checked = state.blockerWellsEnabled;
+                }
+                if (targetData.eventHorizonEnabled !== undefined) {
+                    state.eventHorizonEnabled = targetData.eventHorizonEnabled;
+                    const ehToggle = document.getElementById('event-horizon-toggle');
+                    if (ehToggle) ehToggle.checked = state.eventHorizonEnabled;
+                }
+                if (targetData.keyboardShortcutsEnabled !== undefined) {
+                    state.keyboardShortcutsEnabled = (targetData.keyboardShortcutsEnabled !== false);
+                    const ksToggle = document.getElementById('keyboard-shortcuts-toggle');
+                    if (ksToggle) ksToggle.checked = state.keyboardShortcutsEnabled;
+                }
+
+                // Synchronize active cores
+                const activeCores = state.cores.filter(c => c.status !== 'Completed');
+                if (typeof window !== 'undefined') {
+                    window.activeCores = activeCores;
+                    window.activeTasks = state.tasks.filter(t => Array.isArray(t.coreIds) && t.coreIds.some(cid => activeCores.find(c => c.id === cid)) && t.status !== 'Archived');
+                }
 
                 state.cores.forEach((c, i) => {
                     if (c.anchorAngle === undefined) {

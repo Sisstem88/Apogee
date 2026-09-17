@@ -219,10 +219,18 @@ import { escapeHtml, showToast } from "../core/utils.js";
         }
 
         function updateCoreUILists() {
-            const activeCoresLocal = state.cores.filter(c => c.status !== 'Completed');
+            const activeCoresLocal = (state.cores || []).filter(c => c.status !== 'Completed');
             const addList = document.getElementById('core-selection-list');
-            if (activeCoresLocal.length === 0) { addList.innerHTML = '<span class="text-xs text-slate-500 italic">Create an active core.</span>'; return; }
-            addList.innerHTML = activeCoresLocal.map((c, i) => `<label class="cursor-pointer"><input type="checkbox" class="form-core-check hidden peer" value="${c.id}" ${i===0?'checked':''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all shadow-sm">${escapeHtml(c.title)}</div></label>`).join("");
+            if (!addList) return;
+            if (activeCoresLocal.length === 0) { 
+                addList.innerHTML = '<span class="text-xs text-slate-500 italic">Create an active core first.</span>'; 
+                return; 
+            }
+            const currentlyChecked = new Set(Array.from(addList.querySelectorAll('.form-core-check:checked')).map(cb => cb.value));
+            addList.innerHTML = activeCoresLocal.map((c, i) => {
+                const isChecked = currentlyChecked.size > 0 ? currentlyChecked.has(c.id) : (i === 0);
+                return `<label class="cursor-pointer"><input type="checkbox" class="form-core-check hidden peer" value="${c.id}" ${isChecked ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all shadow-sm">${escapeHtml(c.title)}</div></label>`;
+            }).join("");
         }
 
         function updateWorkflowDropdowns() {

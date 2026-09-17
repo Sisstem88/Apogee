@@ -48,6 +48,9 @@ export function applyTheme(themeId, shouldSave = true) {
     const allThemes = getAllThemes();
     const t = allThemes[themeId] || allThemes.default || palettes.default;
     state.theme = t.id || themeId || 'default';
+    try {
+        localStorage.setItem('apogee_preferred_theme', state.theme);
+    } catch (e) {}
 
     const accent = t.accent || t.core || '#38bdf8';
     const accentHover = t.accentHover || lightenOrDarkenColor(accent, 20);

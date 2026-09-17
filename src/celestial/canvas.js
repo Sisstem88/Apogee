@@ -311,8 +311,12 @@ let activeTasks = [];
                 return;
             }
 
-            activeCores = state.cores.filter(c => c.status !== 'Completed');
-            activeTasks = state.tasks.filter(t => t.coreIds.some(cid => activeCores.find(c => c.id === cid)) && t.status !== 'Archived');
+            activeCores = (state.cores || []).filter(c => c.status !== 'Completed');
+            activeTasks = (state.tasks || []).filter(t => Array.isArray(t.coreIds) && t.coreIds.some(cid => activeCores.find(c => c.id === cid)) && t.status !== 'Archived');
+            if (typeof window !== 'undefined') {
+                window.activeCores = activeCores;
+                window.activeTasks = activeTasks;
+            }
             const coreLinks = [];
             const taskLinks = [];
             
@@ -1573,7 +1577,14 @@ let activeTasks = [];
                 const category = document.getElementById('task-category').value;
                 const phase = document.getElementById('task-phase').value;
                 const type = document.getElementById('task-create-type').value;
-                const coreIds = Array.from(document.querySelectorAll('.form-core-check:checked')).map(cb => cb.value);
+                let coreIds = Array.from(document.querySelectorAll('.form-core-check:checked')).map(cb => cb.value);
+                if (coreIds.length === 0) {
+                    const active = (state.cores || []).filter(c => c.status !== 'Completed');
+                    if (active.length > 0) {
+                        coreIds = [active[0].id];
+                        if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
+                    }
+                }
                 if (!title || coreIds.length === 0) { showToast("Requires title and at least 1 core.", "fa-warning", "text-red-400"); return; }
                 
                 const templateId = document.getElementById('task-template-select').value;
@@ -1626,6 +1637,9 @@ let activeTasks = [];
 
                 if (typeof restartSimulation === 'function') restartSimulation(); 
                 else if (typeof window.restartSimulation === 'function') window.restartSimulation();
+
+                if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
+                else if (typeof updateCoreUILists === 'function') updateCoreUILists();
 
                 if (window.isListView && typeof window.renderListView === 'function') window.renderListView(); 
                 else if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') renderListView();
@@ -1832,26 +1846,86 @@ let activeTasks = [];
                 // Snap selected satellite to orbit (1: Inner/Focus, 2: Middle/Up-Next, 3: Outer/Backlog)
                 if (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') {
                     e.preventDefault();
-                    snapSelectedTaskOrbit('inner');
+                    if (typeof window.snapSelectedTaskOrbit === 'function') window.snapSelectedTaskOrbit('inner');
+                    else if (typeof snapSelectedTaskOrbit === 'function') snapSelectedTaskOrbit('inner');
                     return;
                 }
                 if (e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2') {
                     e.preventDefault();
-                    snapSelectedTaskOrbit('middle');
+                    if (typeof window.snapSelectedTaskOrbit === 'function') window.snapSelectedTaskOrbit('middle');
+                    else if (typeof snapSelectedTaskOrbit === 'function') snapSelectedTaskOrbit('middle');
                     return;
                 }
                 if (e.key === '3' || e.code === 'Digit3' || e.code === 'Numpad3') {
                     e.preventDefault();
-                    snapSelectedTaskOrbit('outer');
+                    if (typeof window.snapSelectedTaskOrbit === 'function') window.snapSelectedTaskOrbit('outer');
+                    else if (typeof snapSelectedTaskOrbit === 'function') snapSelectedTaskOrbit('outer');
                     return;
                 }
 
                 // Space: Open Quick Radial HUD on selected satellite
                 if (e.key === ' ' || e.code === 'Space') {
-                    const activeTargets = (typeof getActiveTargetTaskIds === 'function') ? getActiveTargetTaskIds() : [];
+                    const activeTargets = (typeof window.getActiveTargetTaskIds === 'function') ? window.getActiveTargetTaskIds() : (typeof getActiveTargetTaskIds === 'function' ? getActiveTargetTaskIds() : []);
                     if (activeTargets.length > 0) {
                         e.preventDefault();
-                        openSelectedTaskQuickHUD();
+                        if (typeof window.openSelectedTaskQuickHUD === 'function') window.openSelectedTaskQuickHUD();
+                        else if (typeof openSelectedTaskQuickHUD === 'function') openSelectedTaskQuickHUD();
+                    }
+                    return;
+                }
+
+                // C: Toggle Status (In Progress / Completed)
+                if (e.key === 'c' || e.key === 'C') {
+                    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+                        e.preventDefault();
+                        if (typeof window.toggleSelectedTaskCompletion === 'function') {
+                            window.toggleSelectedTaskCompletion();
+                        } else if (typeof toggleSelectedTaskCompletion === 'function') {
+                            toggleSelectedTaskCompletion();
+                        }
+                        return;
+                    }
+                }
+
+                // Enter: Inspect / Edit Selected Orbiter
+                if (e.key === 'Enter') {
+                    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+                        const selectedTaskIds = window.selectedTaskIds || new Set();
+                        if (selectedTaskIds.size > 0) {
+                            e.preventDefault();
+                            if (typeof window.openSelectedTaskInspector === 'function') {
+                                window.openSelectedTaskInspector();
+                            } else if (typeof openSelectedTaskInspector === 'function') {
+                                openSelectedTaskInspector();
+                            }
+                            return;
+                        }
+                    }
+                }
+
+                // Delete / Backspace: Delete Selected Orbiter(s)
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+                        const selectedTaskIds = window.selectedTaskIds || new Set();
+                        if (selectedTaskIds.size > 0) {
+                            e.preventDefault();
+                            if (typeof window.batchDeleteSelected === 'function') {
+                                window.batchDeleteSelected();
+                            } else if (typeof batchDeleteSelected === 'function') {
+                                batchDeleteSelected();
+                            }
+                            return;
+                        }
+                    }
+                }
+
+                // /: Focus Workspace Search
+                if (e.key === '/' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    e.preventDefault();
+                    if (typeof window.focusWorkspaceSearch === 'function') {
+                        window.focusWorkspaceSearch();
+                    } else if (typeof focusWorkspaceSearch === 'function') {
+                        focusWorkspaceSearch();
                     }
                     return;
                 }
@@ -1860,14 +1934,16 @@ let activeTasks = [];
                 if (e.key === 'j' || e.key === 'J') {
                     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
                         e.preventDefault();
-                        cycleSelectedTask(1);
+                        if (typeof window.cycleSelectedTask === 'function') window.cycleSelectedTask(1);
+                        else if (typeof cycleSelectedTask === 'function') cycleSelectedTask(1);
                         return;
                     }
                 }
                 if (e.key === 'k' || e.key === 'K') {
                     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
                         e.preventDefault();
-                        cycleSelectedTask(-1);
+                        if (typeof window.cycleSelectedTask === 'function') window.cycleSelectedTask(-1);
+                        else if (typeof cycleSelectedTask === 'function') cycleSelectedTask(-1);
                         return;
                     }
                 }

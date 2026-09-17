@@ -94,6 +94,11 @@
                 }
             }
 
+            if ((key === 'task' || key === 'core') && newState) {
+                if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
+                else if (typeof updateCoreUILists === 'function') updateCoreUILists();
+            }
+
             try {
                 localStorage.setItem('apogee_sidebar_sections', JSON.stringify(sidebarSectionStates));
             } catch(e) {}

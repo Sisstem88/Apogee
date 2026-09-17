@@ -327,6 +327,146 @@ async function run() {
         testResults.push({ name: `Desktop Integration`, pass: false, error: e.message });
     }
 
+    // Test 9: Theme Selection & Cold Boot Persistence
+    try {
+        // 1. Apply 'ristretto' theme
+        await evalScript(`
+            window.applyTheme('ristretto');
+        `);
+        const prefBeforeReload = await evalScript(`localStorage.getItem('apogee_preferred_theme')`);
+        const stateThemeBeforeReload = await evalScript(`window.state.theme`);
+        const bgBeforeReload = await evalScript(`document.documentElement.style.getPropertyValue('--theme-bg')`);
+        
+        // 2. Reload the page (cold boot)
+        await send('Page.navigate', { url: 'file:///home/james/Projects/Apogee/apogee.html' });
+        await new Promise(r => setTimeout(r, 1500));
+
+        const stateThemeAfterReload = await evalScript(`window.state.theme`);
+        const dropdownAfterReload = await evalScript(`document.getElementById('theme-select').value`);
+        const bgAfterReload = await evalScript(`document.documentElement.style.getPropertyValue('--theme-bg')`);
+        const prefAfter = await evalScript(`localStorage.getItem('apogee_preferred_theme')`);
+        const workspaceData = await evalScript(`localStorage.getItem('orbitalWorkspace')`);
+        console.log("DEBUG THEME:", { prefBeforeReload, stateThemeBeforeReload, bgBeforeReload, stateThemeAfterReload, dropdownAfterReload, bgAfterReload, prefAfter, workspaceDataLen: workspaceData?.length });
+
+        const themePersisted = (prefBeforeReload === 'ristretto') &&
+                               (stateThemeAfterReload === 'ristretto') &&
+                               (dropdownAfterReload === 'ristretto') &&
+                               (bgAfterReload === bgBeforeReload);
+
+        testResults.push({
+            name: `Theme Persistence: Theme 'ristretto' persists across page reload (${stateThemeAfterReload})`,
+            pass: themePersisted
+        });
+    } catch (e) {
+        testResults.push({ name: `Theme Persistence`, pass: false, error: e.message });
+    }
+
+    // Test 10: In-Canvas Quick-Add (Double Click Detection with Active Core)
+    try {
+        const dblClickSuccess = await evalScript(`
+            // Simulate double click on canvas
+            window.handleCanvasDblClick({ clientX: 650, clientY: 450 });
+            const modalOpen = !document.getElementById('canvas-quick-add').classList.contains('hidden');
+            const targetInfoText = document.getElementById('quick-add-target-info').textContent;
+            
+            // Fill title and submit
+            document.getElementById('quick-add-title').value = 'Quick Add Satellite Test';
+            window.submitQuickAdd();
+            
+            const taskFound = window.state.tasks.some(t => t.title === 'Quick Add Satellite Test');
+            const modalClosed = document.getElementById('canvas-quick-add').classList.contains('hidden');
+            modalOpen && targetInfoText.includes('Destiny Game') && taskFound && modalClosed;
+        `);
+        testResults.push({
+            name: `In-Canvas Quick-Add: Double click recognizes active core & launches satellite`,
+            pass: !!dblClickSuccess
+        });
+    } catch (e) {
+        testResults.push({ name: `In-Canvas Quick-Add`, pass: false, error: e.message });
+    }
+
+    // Test 11: Sidebar Orbiter Creation (Auto Core Detection & Form Submission)
+    try {
+        const sidebarOrbiterSuccess = await evalScript(`
+            toggleSidebarSection('task', true);
+            document.getElementById('task-title').value = 'Sidebar Auto-Core Orbiter';
+            document.getElementById('add-task-form').dispatchEvent(new Event('submit'));
+            
+            const task = window.state.tasks.find(t => t.title === 'Sidebar Auto-Core Orbiter');
+            task && task.coreIds && task.coreIds.length > 0;
+        `);
+        testResults.push({
+            name: `Sidebar Orbiter Form: Automatically selects active core & launches without error`,
+            pass: !!sidebarOrbiterSuccess
+        });
+    } catch (e) {
+        testResults.push({ name: `Sidebar Orbiter Form`, pass: false, error: e.message });
+    }
+
+    // Test 12: Keyboard Shortcuts Audit ('C', '1', '2', '3', 'J', 'K', '/', 'Space', 'Enter', 'Escape')
+    try {
+        const shortcutsAudit = await evalScript(`
+            const results = {};
+            const target = window.state.tasks.find(t => t.title === 'Quick Add Satellite Test') || window.state.tasks[0];
+            window.selectedTaskIds.clear();
+            window.selectedTaskIds.add(target.id);
+
+            // Test 1: Snap to inner orbit ('1')
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+            results.snap1 = (target.phase === 'inner');
+
+            // Test 2: Snap to middle orbit ('2')
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
+            results.snap2 = (target.phase === 'middle');
+
+            // Test 3: Snap to outer orbit ('3')
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+            results.snap3 = (target.phase === 'outer');
+
+            // Test 4: Toggle Completion ('C')
+            const initialStatus = target.status;
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
+            const statusAfterC = target.status;
+            results.toggleStatus = (initialStatus !== statusAfterC && statusAfterC === 'Completed');
+
+            // Test 5: Cycle Satellites ('J' & 'K')
+            const idBeforeJ = Array.from(window.selectedTaskIds)[0];
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }));
+            const idAfterJ = Array.from(window.selectedTaskIds)[0];
+            results.cycleJ = (window.state.tasks.length > 1 ? idBeforeJ !== idAfterJ : true);
+
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true }));
+            const idAfterK = Array.from(window.selectedTaskIds)[0];
+            results.cycleK = (idAfterK === idBeforeJ);
+
+            // Test 6: Focus Search ('/')
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+            results.focusSearch = (document.activeElement === document.getElementById('workspace-search'));
+
+            // Test 7: Escape Key
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            results.escapeClears = (document.activeElement !== document.getElementById('workspace-search'));
+
+            results;
+        `);
+
+        const allShortcutsPassed = shortcutsAudit.snap1 &&
+                                    shortcutsAudit.snap2 &&
+                                    shortcutsAudit.snap3 &&
+                                    shortcutsAudit.toggleStatus &&
+                                    shortcutsAudit.cycleJ &&
+                                    shortcutsAudit.cycleK &&
+                                    shortcutsAudit.focusSearch &&
+                                    shortcutsAudit.escapeClears;
+
+        testResults.push({
+            name: `Keyboard Shortcuts Audit: 1, 2, 3, C, J, K, /, Escape all execute correctly`,
+            pass: allShortcutsPassed
+        });
+    } catch (e) {
+        testResults.push({ name: `Keyboard Shortcuts Audit`, pass: false, error: e.message });
+    }
+
 
     console.log("\n==================== TEST RESULTS ====================");
     let allPassed = true;
