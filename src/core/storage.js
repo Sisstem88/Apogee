@@ -1,0 +1,759 @@
+/**
+ * IndexedDB & LocalStorage Workspace Engine with File System Access API Disk Sync.
+ */
+
+import { state, createDefaultSprint, updateSprintUI } from "./state.js";
+import { escapeHtml, showToast } from "./utils.js";
+
+        /* --- INDEXEDDB STATE STORAGE & PERSISTENT FILE HANDLES ENGINE --- */
+        let apogeeDB = null;
+        let isIdbReady = false;
+
+        function openApogeeDB() {
+            return new Promise((resolve) => {
+                if (typeof window === 'undefined' || !window.indexedDB) {
+                    console.warn("IndexedDB not available in this environment; falling back to pure localStorage.");
+                    resolve(null);
+                    return;
+                }
+                try {
+                    const req = window.indexedDB.open('ApogeeDB', 1);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains('workspaces')) {
+                            db.createObjectStore('workspaces', { keyPath: 'name' });
+                        }
+                        if (!db.objectStoreNames.contains('fileHandles')) {
+                            db.createObjectStore('fileHandles', { keyPath: 'workspace' });
+                        }
+                        if (!db.objectStoreNames.contains('settings')) {
+                            db.createObjectStore('settings', { keyPath: 'key' });
+                        }
+                    };
+                    req.onsuccess = async (e) => {
+                        apogeeDB = e.target.result;
+                        isIdbReady = true;
+                        try {
+                            await migrateLocalStorageToIndexedDB(apogeeDB);
+                        } catch (me) {
+                            console.warn("IDB migration warning:", me);
+                        }
+                        const curName = currentWorkspaceName || getCurrentWorkspaceName();
+                        restoreWorkspaceFileHandle(curName);
+                        updateStatus(true);
+                        resolve(apogeeDB);
+                    };
+                    req.onerror = (e) => {
+                        console.warn("IndexedDB open error; falling back to pure localStorage:", e);
+                        resolve(null);
+                    };
+                } catch (err) {
+                    console.warn("IndexedDB init exception; falling back to pure localStorage:", err);
+                    resolve(null);
+                }
+            });
+        }
+
+        async function migrateLocalStorageToIndexedDB(db) {
+            if (!db) return;
+            try {
+                const count = await new Promise((res) => {
+                    try {
+                        const tx = db.transaction('workspaces', 'readonly');
+                        const store = tx.objectStore('workspaces');
+                        const countReq = store.count();
+                        countReq.onsuccess = () => res(countReq.result);
+                        countReq.onerror = () => res(0);
+                    } catch (err) {
+                        res(0);
+                    }
+                });
+
+                if (count > 0) return; // Workspaces already present in IDB
+
+                const list = getWorkspacesList();
+                const tx = db.transaction(['workspaces', 'settings'], 'readwrite');
+                const wsStore = tx.objectStore('workspaces');
+                const setStore = tx.objectStore('settings');
+
+                for (const name of list) {
+                    const key = getWorkspaceStorageKey(name);
+                    const raw = localStorage.getItem(key) || (name === 'Default' ? localStorage.getItem('orbitalWorkspace') : null);
+                    if (raw) {
+                        try {
+                            const parsed = JSON.parse(raw);
+                            wsStore.put({
+                                name: name,
+                                data: parsed,
+                                updatedAt: Date.now(),
+                                schemaVersion: 1
+                            });
+                        } catch (pe) {}
+                    }
+                }
+
+                setStore.put({ key: 'workspacesList', value: list });
+                setStore.put({ key: 'currentWorkspace', value: getCurrentWorkspaceName() });
+            } catch (err) {
+                console.warn("Auto-migration from localStorage to IndexedDB warning:", err);
+            }
+        }
+
+        async function idbSaveWorkspace(name, dataObj) {
+            if (!apogeeDB) return;
+            try {
+                const tx = apogeeDB.transaction('workspaces', 'readwrite');
+                tx.objectStore('workspaces').put({
+                    name: name,
+                    data: dataObj,
+                    updatedAt: Date.now(),
+                    schemaVersion: 1
+                });
+            } catch (err) {
+                console.warn("IndexedDB save workspace warning:", err);
+            }
+        }
+
+        async function idbSaveFileHandle(workspaceName, handle) {
+            if (!apogeeDB || !handle) return;
+            try {
+                const tx = apogeeDB.transaction('fileHandles', 'readwrite');
+                tx.objectStore('fileHandles').put({
+                    workspace: workspaceName,
+                    handle: handle,
+                    fileName: handle.name || '',
+                    savedAt: Date.now()
+                });
+            } catch (err) {
+                console.warn("IndexedDB save file handle warning:", err);
+            }
+        }
+
+        async function idbDeleteFileHandle(workspaceName) {
+            if (!apogeeDB) return;
+            try {
+                const tx = apogeeDB.transaction('fileHandles', 'readwrite');
+                tx.objectStore('fileHandles').delete(workspaceName);
+            } catch (err) {
+                console.warn("IndexedDB delete file handle warning:", err);
+            }
+        }
+
+        async function restoreWorkspaceFileHandle(workspaceName) {
+            if (!apogeeDB) return;
+            try {
+                const tx = apogeeDB.transaction('fileHandles', 'readonly');
+                const req = tx.objectStore('fileHandles').get(workspaceName);
+                req.onsuccess = async () => {
+                    const rec = req.result;
+                    if (rec && rec.handle) {
+                        const handle = rec.handle;
+                        workspaceFileHandles.set(workspaceName, handle);
+                        if ((currentWorkspaceName || getCurrentWorkspaceName()) === workspaceName) {
+                            activeFileHandle = handle;
+                            try {
+                                const perm = await handle.queryPermission({ mode: 'readwrite' });
+                                if (perm === 'granted') {
+                                    updateDiskSyncUI(handle, 'active');
+                                } else {
+                                    updateDiskSyncUI(handle, 'prompt');
+                                }
+                            } catch (e) {
+                                updateDiskSyncUI(handle, 'prompt');
+                            }
+                        }
+                    }
+                };
+            } catch (err) {
+                console.warn("Restore file handle error:", err);
+            }
+        }
+
+        /* --- MULTI-WORKSPACE MANAGEMENT --- */
+        let currentWorkspaceName = 'Default';
+
+        function getWorkspacesList() {
+            try {
+                let list = JSON.parse(localStorage.getItem('apogee_workspaces_list'));
+                if (Array.isArray(list) && list.length > 0) {
+                    // Clean up legacy auto-injected Workspace 2 demo if present
+                    try {
+                        const ws2Data = localStorage.getItem('orbitalWorkspace_Workspace%202');
+                        if (ws2Data && ws2Data.includes('core-ws2-1')) {
+                            localStorage.removeItem('orbitalWorkspace_Workspace%202');
+                            list = list.filter(w => w !== 'Workspace 2');
+                            localStorage.setItem('apogee_workspaces_list', JSON.stringify(list));
+                            if (localStorage.getItem('apogee_current_workspace') === 'Workspace 2') {
+                                localStorage.setItem('apogee_current_workspace', 'Default');
+                            }
+                        }
+                    } catch (e) {}
+                    return list.length > 0 ? list : ['Default'];
+                }
+            } catch (e) {}
+            const defaultList = ['Default'];
+            try { localStorage.setItem('apogee_workspaces_list', JSON.stringify(defaultList)); } catch (e) {}
+            return defaultList;
+        }
+
+        function setWorkspacesList(list) {
+            localStorage.setItem('apogee_workspaces_list', JSON.stringify(list));
+            updateWorkspaceDropdownUI();
+        }
+
+        function getCurrentWorkspaceName() {
+            return localStorage.getItem('apogee_current_workspace') || 'Default';
+        }
+
+        function setCurrentWorkspaceName(name) {
+            currentWorkspaceName = name;
+            localStorage.setItem('apogee_current_workspace', name);
+            updateWorkspaceDropdownUI();
+        }
+
+        function getWorkspaceStorageKey(name) {
+            if (name === 'Default') return 'orbitalWorkspace';
+            return 'orbitalWorkspace_' + encodeURIComponent(name);
+        }
+
+        function updateWorkspaceDropdownUI() {
+            renderWorkspacePills();
+        }
+
+        function renderWorkspacePills() {
+            const container = document.getElementById('workspace-pills-container');
+            if (!container) return;
+            const list = getWorkspacesList();
+            const current = getCurrentWorkspaceName();
+
+            container.innerHTML = list.map((name, index) => {
+                const num = index + 1;
+                const isCurrent = name === current;
+
+                if (isCurrent) {
+                    return `
+                        <button type="button" onclick="switchWorkspaceByIndex(${index})" class="w-6 h-6 rounded-full bg-sky-500 text-slate-950 font-bold text-xs flex items-center justify-center shadow-md shadow-sky-500/40 scale-105 transition-all ring-1 ring-sky-300/60" title="Workspace ${num}: ${name} (Active)">
+                            ${num}
+                        </button>
+                    `;
+                } else {
+                    return `
+                        <button type="button" onclick="switchWorkspaceByIndex(${index})" class="w-6 h-6 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 text-xs font-semibold flex items-center justify-center transition-all" title="Workspace ${num}: ${name}">
+                            ${num}
+                        </button>
+                    `;
+                }
+            }).join('');
+        }
+
+        function switchWorkspaceByIndex(index) {
+            const list = getWorkspacesList();
+            if (index >= 0 && index < list.length) {
+                switchWorkspace(list[index]);
+            }
+        }
+
+        function createNewWorkspace(name) {
+            const trimmed = (name || '').trim();
+            if (!trimmed) return false;
+            const list = getWorkspacesList();
+            if (list.includes(trimmed)) {
+                showToast("A workspace with this name already exists.", "fa-triangle-exclamation", "text-amber-400");
+                return false;
+            }
+            saveWorkspace();
+            list.push(trimmed);
+            setWorkspacesList(list);
+            setCurrentWorkspaceName(trimmed);
+
+            // The new workspace starts completely free and empty with a fresh Sprint 1 cycle
+            state.cores = [];
+            state.tasks = [];
+            state.sprint = createDefaultSprint();
+            state.sprintHistory = [];
+            apogeeUndoSnapshot = null;
+            updateSprintUI();
+
+            saveWorkspace();
+            loadWorkspace(trimmed);
+            showToast(`Workspace "${trimmed}" created!`, "fa-folder-plus", "text-emerald-400");
+            return true;
+        }
+
+        function createNewWorkspacePrompt() {
+            const list = getWorkspacesList();
+            let nextNum = list.length + 1;
+            while (list.includes(`Workspace ${nextNum}`)) {
+                nextNum++;
+            }
+            const defaultName = `Workspace ${nextNum}`;
+            let name;
+            try {
+                name = prompt("Enter a name for the new workspace:", defaultName);
+            } catch (e) {
+                openWorkspaceModal();
+                return;
+            }
+            if (name === null) return; // User cancelled
+            const finalName = name.trim() || defaultName;
+            createNewWorkspace(finalName);
+        }
+
+        function closeAllNavModals() {
+            if (typeof closeDashboard === 'function') closeDashboard();
+            if (typeof closeWorkflowSettings === 'function') closeWorkflowSettings();
+            if (typeof closeVault === 'function') closeVault();
+            if (typeof closeBackup === 'function') closeBackup();
+            if (typeof closeAiSettings === 'function') closeAiSettings();
+            if (typeof closeWorkspaceModal === 'function') closeWorkspaceModal();
+            if (typeof closeSprintModal === 'function') closeSprintModal();
+            if (typeof closeBriefingModal === 'function') closeBriefingModal();
+            if (typeof closeInspector === 'function') closeInspector();
+            if (typeof closeCommandPalette === 'function') closeCommandPalette();
+            if (typeof closeShortcutsModal === 'function') closeShortcutsModal();
+            if (typeof closeRadialMenu === 'function') closeRadialMenu();
+            if (typeof closeQuickAdd === 'function') closeQuickAdd();
+        }
+
+        function openWorkspaceModal() {
+            closeAllNavModals();
+            document.getElementById('workspace-manager-modal').classList.remove('hidden');
+            renderWorkspacesManageList();
+            const ksToggle = document.getElementById('keyboard-shortcuts-toggle');
+            if (ksToggle) {
+                ksToggle.checked = (state.keyboardShortcutsEnabled !== false);
+            }
+            const input = document.getElementById('new-workspace-name-input');
+            if (input) {
+                const list = getWorkspacesList();
+                let nextNum = list.length + 1;
+                while (list.includes(`Workspace ${nextNum}`)) {
+                    nextNum++;
+                }
+                input.placeholder = `e.g. Workspace ${nextNum}, Mobile App, Q4 Roadmap`;
+                setTimeout(() => input.focus(), 50);
+            }
+        }
+
+        function closeWorkspaceModal() {
+            document.getElementById('workspace-manager-modal').classList.add('hidden');
+        }
+
+        function toggleKeyboardShortcutsSetting(enable) {
+            state.keyboardShortcutsEnabled = !!enable;
+            const ksToggle = document.getElementById('keyboard-shortcuts-toggle');
+            if (ksToggle) {
+                ksToggle.checked = state.keyboardShortcutsEnabled;
+            }
+            saveWorkspace();
+            showToast(state.keyboardShortcutsEnabled ? "Keyboard Shortcuts enabled" : "Keyboard Shortcuts disabled", "fa-keyboard", state.keyboardShortcutsEnabled ? "text-sky-400" : "text-slate-400");
+        }
+
+        function renderWorkspacesManageList() {
+            const list = getWorkspacesList();
+            const current = getCurrentWorkspaceName();
+            const container = document.getElementById('workspaces-manage-list');
+            if (!container) return;
+
+            container.innerHTML = list.map((name, index) => {
+                const num = index + 1;
+                const isCurrent = name === current;
+                return `
+                    <div class="flex items-center justify-between p-2.5 rounded-lg border ${isCurrent ? 'bg-sky-950/40 border-sky-500/50' : 'bg-slate-900/60 border-slate-700/70'}">
+                        <div class="flex items-center gap-2 truncate">
+                            <span class="w-5 h-5 rounded-full ${isCurrent ? 'bg-sky-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400 font-semibold'} text-[11px] flex items-center justify-center">${num}</span>
+                            <span class="text-xs font-semibold ${isCurrent ? 'text-sky-200' : 'text-slate-300'} truncate">${name}</span>
+                            ${isCurrent ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-400 border border-sky-500/30">Active</span>' : ''}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${!isCurrent ? `<button onclick="switchWorkspace('${name}'); closeWorkspaceModal();" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-sky-600 text-slate-300 hover:text-white transition-colors">Switch</button>` : ''}
+                            <button onclick="duplicateWorkspace('${name}')" class="text-xs p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-sky-400 transition-colors" title="Duplicate"><i class="fa-solid fa-copy"></i></button>
+                            ${list.length > 1 ? `<button onclick="deleteWorkspaceByName('${name}')" class="text-xs p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition-colors" title="Delete"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleCreateWorkspaceSubmit() {
+            const input = document.getElementById('new-workspace-name-input');
+            const name = (input.value || '').trim();
+            if (!name) return;
+            if (createNewWorkspace(name)) {
+                input.value = '';
+                closeWorkspaceModal();
+            }
+        }
+
+        function cycleWorkspace(direction = 1) {
+            const list = getWorkspacesList();
+            if (!list || list.length === 0) return;
+            if (list.length === 1) {
+                const cur = list[0];
+                showToast(`Workspace: "${cur}" (Only 1 workspace exists. Press ⚙️ to create another)`, "fa-layer-group", "text-slate-400");
+                return;
+            }
+            const current = getCurrentWorkspaceName();
+            let currentIndex = list.indexOf(current);
+            if (currentIndex === -1) currentIndex = 0;
+
+            let nextIndex = currentIndex + direction;
+            if (nextIndex >= list.length) {
+                nextIndex = 0; // Wraps smoothly to start
+            } else if (nextIndex < 0) {
+                nextIndex = list.length - 1; // Wraps smoothly to end
+            }
+
+            const targetName = list[nextIndex];
+            switchWorkspace(targetName);
+        }
+
+        function switchWorkspace(targetName) {
+            if (!targetName) return;
+            if (targetName === currentWorkspaceName) {
+                // If user selects the active workspace, auto-align to its cores
+                if (!isListView) {
+                    zoomToFit(600);
+                }
+                return;
+            }
+            if (typeof closeRadialMenu === 'function') closeRadialMenu();
+            if (typeof closeQuickAdd === 'function') closeQuickAdd();
+            if (typeof closeInspector === 'function') closeInspector();
+            if (typeof clearSelection === 'function') clearSelection();
+
+            saveWorkspace();
+            setCurrentWorkspaceName(targetName);
+            loadWorkspace(targetName);
+
+            const list = getWorkspacesList();
+            const idx = list.indexOf(targetName);
+            const pos = idx !== -1 ? ` (${idx + 1}/${list.length})` : '';
+            showToast(`Switched to "${targetName}"${pos}`, "fa-layer-group", "text-sky-400");
+        }
+
+        function duplicateWorkspace(sourceName) {
+            const list = getWorkspacesList();
+            let newName = `${sourceName} (Copy)`;
+            let counter = 1;
+            while (list.includes(newName)) {
+                counter++;
+                newName = `${sourceName} (Copy ${counter})`;
+            }
+            saveWorkspace();
+            const sourceKey = getWorkspaceStorageKey(sourceName);
+            const sourceData = localStorage.getItem(sourceKey) || localStorage.getItem('orbitalWorkspace');
+            const targetKey = getWorkspaceStorageKey(newName);
+            if (sourceData) {
+                localStorage.setItem(targetKey, sourceData);
+            }
+            list.push(newName);
+            setWorkspacesList(list);
+            setCurrentWorkspaceName(newName);
+            loadWorkspace(newName);
+            closeWorkspaceModal();
+            showToast(`Duplicated into "${newName}"!`, "fa-copy", "text-emerald-400");
+        }
+
+        function deleteWorkspaceByName(toDelete) {
+            const list = getWorkspacesList();
+            if (list.length <= 1) {
+                showToast("Cannot delete the only workspace.", "fa-triangle-exclamation", "text-amber-400");
+                return;
+            }
+            if (!confirm(`Permanently delete workspace "${toDelete}" and all its tasks?`)) return;
+            
+            const storageKey = getWorkspaceStorageKey(toDelete);
+            localStorage.removeItem(storageKey);
+            workspaceFileHandles.delete(toDelete);
+            
+            const remaining = list.filter(w => w !== toDelete);
+            setWorkspacesList(remaining);
+            if (currentWorkspaceName === toDelete) {
+                const nextName = remaining[0];
+                setCurrentWorkspaceName(nextName);
+                loadWorkspace(nextName);
+            } else {
+                renderWorkspacesManageList();
+            }
+            showToast(`Deleted workspace "${toDelete}".`, "fa-trash-can", "text-rose-400");
+        }
+
+        function loadWorkspace(workspaceName = null) {
+            const name = workspaceName || getCurrentWorkspaceName();
+            currentWorkspaceName = name;
+            activeFileHandle = workspaceFileHandles.get(name) || null;
+            if (typeof updateDiskSyncUI === 'function') {
+                updateDiskSyncUI(activeFileHandle);
+            }
+            if (typeof restoreWorkspaceFileHandle === 'function') {
+                restoreWorkspaceFileHandle(name);
+            }
+            if (typeof workspaceFilePaths !== 'undefined') {
+                const savedPath = workspaceFilePaths.get(name) || localStorage.getItem('apogee_file_path_' + name) || null;
+                activeFilePath = savedPath;
+                if (savedPath && typeof updateDiskSyncUIWithFilePath === 'function') {
+                    updateDiskSyncUIWithFilePath(savedPath);
+                    updateDesktopWindowTitle(savedPath);
+                } else if (!savedPath && typeof updateDesktopWindowTitle === 'function') {
+                    updateDesktopWindowTitle(null);
+                }
+            }
+            const storageKey = getWorkspaceStorageKey(name);
+            updateWorkspaceDropdownUI();
+
+            try {
+                let savedData = localStorage.getItem(storageKey);
+                if (!savedData && name === 'Default') {
+                    savedData = localStorage.getItem('orbitalWorkspace');
+                }
+                if (savedData) {
+                    const parsed = JSON.parse(savedData);
+                    state.cores = parsed.cores || [];
+                    state.tasks = parsed.tasks || [];
+                    state.tasks.forEach(t => {
+                        t.dependsOn = t.dependsOn || [];
+                        t.moons = t.moons || [];
+                        t.tags = Array.isArray(t.tags) ? t.tags : [];
+                        t.sprintCompleted = t.sprintCompleted || null;
+                        t.lastTouchedAt = t.lastTouchedAt || null;
+                        t.archivedAt = t.archivedAt || null;
+                        t.fx = null;
+                        t.fy = null;
+                    });
+                    state.theme = parsed.theme || 'default';
+                    
+                    // If workspace has no cores and no tasks, ensure it starts on clean Sprint 1
+                    if (state.cores.length === 0 && state.tasks.length === 0) {
+                        state.sprint = createDefaultSprint();
+                        state.sprintHistory = [];
+                    } else {
+                        state.sprint = parsed.sprint || createDefaultSprint();
+                        state.sprintHistory = Array.isArray(parsed.sprintHistory) ? parsed.sprintHistory : [];
+                    }
+
+                    updateSprintUI();
+
+                    if (parsed.workflow) state.workflow = parsed.workflow;
+                    if (parsed.taskTemplates) state.taskTemplates = parsed.taskTemplates;
+
+                    if (parsed.animationsEnabled !== undefined) {
+                        state.animationsEnabled = parsed.animationsEnabled;
+                        document.getElementById('animation-toggle').checked = state.animationsEnabled;
+                    }
+                    if (parsed.animationSpeed !== undefined) {
+                        state.animationSpeed = Math.min(1, Math.max(0.1, parseFloat(parsed.animationSpeed) || 1));
+                        document.getElementById('animation-speed').value = state.animationSpeed;
+                        document.getElementById('speed-readout').innerText = parseFloat(state.animationSpeed).toFixed(1) + 'x';
+                    }
+                    if (parsed.blockerWellsEnabled !== undefined) {
+                        state.blockerWellsEnabled = parsed.blockerWellsEnabled;
+                    } else {
+                        state.blockerWellsEnabled = true;
+                    }
+                    const bwToggle = document.getElementById('blocker-wells-toggle');
+                    if (bwToggle) bwToggle.checked = state.blockerWellsEnabled;
+
+                    if (parsed.eventHorizonEnabled !== undefined) {
+                        state.eventHorizonEnabled = parsed.eventHorizonEnabled;
+                    } else {
+                        state.eventHorizonEnabled = true;
+                    }
+                    if (parsed.eventHorizonDays !== undefined) {
+                        state.eventHorizonDays = parsed.eventHorizonDays;
+                    } else {
+                        state.eventHorizonDays = 30;
+                    }
+                    const ehToggle = document.getElementById('event-horizon-toggle');
+                    if (ehToggle) ehToggle.checked = state.eventHorizonEnabled;
+                    const ehSettingsToggle = document.getElementById('eh-settings-toggle');
+                    if (ehSettingsToggle) ehSettingsToggle.checked = state.eventHorizonEnabled;
+                    const ehThresholdSelect = document.getElementById('eh-threshold-select');
+                    if (ehThresholdSelect) ehThresholdSelect.value = String(state.eventHorizonDays);
+
+                    if (parsed.keyboardShortcutsEnabled !== undefined) {
+                        state.keyboardShortcutsEnabled = (parsed.keyboardShortcutsEnabled !== false);
+                    } else {
+                        state.keyboardShortcutsEnabled = true;
+                    }
+                    const ksToggle = document.getElementById('keyboard-shortcuts-toggle');
+                    if (ksToggle) ksToggle.checked = state.keyboardShortcutsEnabled;
+
+                    populateThemeDropdown();
+                    applyTheme(state.theme, false);
+
+                    state.cores.forEach(c => {
+                        if (c.x !== undefined && c.x !== null && !isNaN(c.x)) {
+                            c.fx = c.x;
+                            c.fy = c.y;
+                        }
+                    });
+
+                    updateStatus(true);
+                } else {
+                    createInitialData();
+                    state.cores.forEach(c => {
+                        if (c.x !== undefined && c.x !== null && !isNaN(c.x)) {
+                            c.fx = c.x;
+                            c.fy = c.y;
+                        }
+                    });
+                    updateStatus(true);
+                }
+            } catch (err) {
+                console.error("Storage Error:", err);
+                createInitialData();
+                updateStatus(false);
+            }
+
+            if (coreGroup) coreGroup.selectAll(".core-node-group").interrupt().remove();
+            if (orbitGroup) orbitGroup.selectAll(".core-orbits").interrupt().remove();
+            if (taskGroup) taskGroup.selectAll(".task-node-group").interrupt().remove();
+            if (taskLinkGroup) taskLinkGroup.selectAll(".task-connector").interrupt().remove();
+            if (taskPulseGroup) taskPulseGroup.selectAll(".task-pulse").interrupt().remove();
+            if (coreLinkGroup) coreLinkGroup.selectAll(".core-connector").interrupt().remove();
+            if (multiCoreLinkGroup) multiCoreLinkGroup.selectAll(".multi-core-connector").interrupt().remove();
+
+            updateCoreUILists();
+            restartSimulation();
+            if (isListView) {
+                renderListView();
+            } else {
+                setTimeout(() => zoomToFit(650), 60);
+                setTimeout(() => zoomToFit(400), 250);
+            }
+        }
+
+        function saveWorkspace() {
+            try {
+                const cleanCores = state.cores.map(c => ({ id: c.id, title: c.title, category: c.category, desc: c.desc, status: c.status, owner: c.owner, stakeholder: c.stakeholder, createdAt: c.createdAt, endDate: c.endDate, reviewDate: c.reviewDate, updates: c.updates, valAmount: c.valAmount, valUnit: c.valUnit, valType: c.valType, linkedCores: c.linkedCores || [], anchorAngle: c.anchorAngle, x: c.x, y: c.y, fx: c.fx, fy: c.fy }));
+                const cleanTasks = state.tasks.map(t => ({ id: t.id, title: t.title, category: t.category, desc: t.desc, phase: t.phase, type: t.type, coreIds: t.coreIds, dependsOn: t.dependsOn || [], tags: t.tags || [], status: t.status, owner: t.owner, stakeholder: t.stakeholder, createdAt: t.createdAt, lastTouchedAt: t.lastTouchedAt || null, archivedAt: t.archivedAt || null, endDate: t.endDate, reviewDate: t.reviewDate, updates: t.updates, valAmount: t.valAmount, valUnit: t.valUnit, valType: t.valType, oeiTime: t.oeiTime, oeiComp: t.oeiComp, oeiCoord: t.oeiCoord, oeiFib: t.oeiFib, sprintCompleted: t.sprintCompleted || null, moons: (t.moons || []).map(m => ({ id: m.id, title: m.title, completed: !!m.completed, createdAt: m.createdAt })), x: t.x, y: t.y, fx: t.fx, fy: t.fy }));
+                const dataString = JSON.stringify({ cores: cleanCores, tasks: cleanTasks, theme: state.theme, animationsEnabled: state.animationsEnabled, animationSpeed: state.animationSpeed, blockerWellsEnabled: state.blockerWellsEnabled !== false, eventHorizonEnabled: state.eventHorizonEnabled !== false, eventHorizonDays: state.eventHorizonDays || 30, keyboardShortcutsEnabled: state.keyboardShortcutsEnabled !== false, sprint: state.sprint, sprintHistory: state.sprintHistory, workflow: state.workflow, taskTemplates: state.taskTemplates });
+                
+                const name = currentWorkspaceName || getCurrentWorkspaceName();
+                const storageKey = getWorkspaceStorageKey(name);
+                localStorage.setItem(storageKey, dataString);
+                if (name === 'Default') {
+                    localStorage.setItem('orbitalWorkspace', dataString);
+                }
+                
+                // Asynchronous dual-save to IndexedDB
+                if (typeof idbSaveWorkspace === 'function') {
+                    try {
+                        idbSaveWorkspace(name, JSON.parse(dataString));
+                    } catch (idbErr) {}
+                }
+
+                updateStatus(true);
+                renderWorkspacePills();
+                updateSprintUI();
+                if (activeFilePath) {
+                    autoSaveToApogeeFile(activeFilePath);
+                } else if (activeFileHandle) {
+                    autoSaveToDisk(dataString);
+                }
+            } catch (err) {
+                console.error("Save Error:", err);
+                updateStatus(false);
+                showToast("Save Failed!", "fa-triangle-exclamation", "text-red-400");
+            }
+        }
+
+        function updateStatus(isSaved) {
+            const statusEl = document.getElementById('sync-status');
+            if (!statusEl) return;
+            if (isSaved) {
+                if (activeFilePath) {
+                    const base = activeFilePath.split('/').pop().split('\\').pop();
+                    statusEl.innerHTML = `<i class="fa-solid fa-file-shield text-emerald-400"></i> ${escapeHtml(base)}`;
+                    statusEl.className = "mt-2 text-xs font-semibold text-emerald-400 flex items-center justify-center gap-1.5 truncate max-w-[180px]";
+                    statusEl.title = `Direct disk sync: ${activeFilePath}`;
+                    return;
+                }
+                const hasIdb = !!apogeeDB;
+                const storageLabel = hasIdb ? 'IndexedDB + Local' : 'Local Storage';
+                statusEl.innerHTML = `<i class="fa-solid ${hasIdb ? 'fa-database text-sky-400' : 'fa-hard-drive'}"></i> ${storageLabel} (Active)`;
+                statusEl.className = "mt-2 text-xs font-semibold text-green-400 flex items-center justify-center gap-2";
+                statusEl.title = "Workspace saved in browser database";
+            } else {
+                statusEl.innerHTML = `<i class="fa-solid fa-memory"></i> Memory Mode (Not Saved)`;
+                statusEl.className = "mt-2 text-xs font-semibold text-amber-400 flex items-center justify-center gap-2";
+            }
+        }
+
+        function createInitialData() {
+            state.cores = [];
+            state.tasks = [];
+            state.sprint = createDefaultSprint();
+            state.sprintHistory = [];
+            updateSprintUI();
+            saveWorkspace();
+        }
+
+
+if (typeof window !== "undefined") {
+    window.openApogeeDB = openApogeeDB;
+    window.migrateLocalStorageToIndexedDB = migrateLocalStorageToIndexedDB;
+    window.idbSaveWorkspace = idbSaveWorkspace;
+    window.idbSaveFileHandle = idbSaveFileHandle;
+    window.idbDeleteFileHandle = idbDeleteFileHandle;
+    window.restoreWorkspaceFileHandle = restoreWorkspaceFileHandle;
+    window.getWorkspacesList = getWorkspacesList;
+    window.setWorkspacesList = setWorkspacesList;
+    window.getCurrentWorkspaceName = getCurrentWorkspaceName;
+    window.setCurrentWorkspaceName = setCurrentWorkspaceName;
+    window.getWorkspaceStorageKey = getWorkspaceStorageKey;
+    window.updateWorkspaceDropdownUI = updateWorkspaceDropdownUI;
+    window.renderWorkspacePills = renderWorkspacePills;
+    window.switchWorkspaceByIndex = switchWorkspaceByIndex;
+    window.createNewWorkspace = createNewWorkspace;
+    window.createNewWorkspacePrompt = createNewWorkspacePrompt;
+    window.closeAllNavModals = closeAllNavModals;
+    window.openWorkspaceModal = openWorkspaceModal;
+    window.closeWorkspaceModal = closeWorkspaceModal;
+    window.toggleKeyboardShortcutsSetting = toggleKeyboardShortcutsSetting;
+    window.renderWorkspacesManageList = renderWorkspacesManageList;
+    window.handleCreateWorkspaceSubmit = handleCreateWorkspaceSubmit;
+    window.cycleWorkspace = cycleWorkspace;
+    window.switchWorkspace = switchWorkspace;
+    window.duplicateWorkspace = duplicateWorkspace;
+    window.deleteWorkspaceByName = deleteWorkspaceByName;
+    window.saveWorkspace = saveWorkspace;
+    window.loadWorkspace = loadWorkspace;
+    window.updateStatus = updateStatus;
+    window.createInitialData = createInitialData;
+}
+
+export {
+    openApogeeDB,
+    migrateLocalStorageToIndexedDB,
+    idbSaveWorkspace,
+    idbSaveFileHandle,
+    idbDeleteFileHandle,
+    restoreWorkspaceFileHandle,
+    getWorkspacesList,
+    setWorkspacesList,
+    getCurrentWorkspaceName,
+    setCurrentWorkspaceName,
+    getWorkspaceStorageKey,
+    updateWorkspaceDropdownUI,
+    renderWorkspacePills,
+    switchWorkspaceByIndex,
+    createNewWorkspace,
+    createNewWorkspacePrompt,
+    closeAllNavModals,
+    openWorkspaceModal,
+    closeWorkspaceModal,
+    toggleKeyboardShortcutsSetting,
+    renderWorkspacesManageList,
+    handleCreateWorkspaceSubmit,
+    cycleWorkspace,
+    switchWorkspace,
+    duplicateWorkspace,
+    deleteWorkspaceByName,
+    saveWorkspace,
+    loadWorkspace,
+    updateStatus,
+    createInitialData
+};
+

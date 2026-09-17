@@ -1,0 +1,355 @@
+/**
+ * Core Isolation & Solo Mode.
+ * Enables single-core focus, spotlight masking, and camera navigation.
+ */
+
+import { state } from "../core/state.js";
+import { escapeHtml, showToast } from "../core/utils.js";
+
+        /* --- 6. CORE ISOLATION / SOLO MODE --- */
+        let soloCoreId = null;
+
+        function updateSoloCoreButtonUI(coreId) {
+            const btn = document.getElementById('btn-solo-core');
+            if (!btn) return;
+            const isSolo = (soloCoreId === coreId);
+            if (isSolo) {
+                btn.className = "w-full py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md bg-amber-950/70 text-amber-300 border border-amber-500/70 hover:bg-amber-900/80 hover:text-white cursor-pointer";
+                btn.innerHTML = `<i class="fa-solid fa-eye-slash text-amber-400"></i> Exit Solo Mode (Currently Isolated)`;
+            } else {
+                btn.className = "w-full py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md bg-sky-950/60 text-sky-300 border border-sky-500/50 hover:bg-sky-900/70 hover:text-white cursor-pointer";
+                btn.innerHTML = `<i class="fa-solid fa-crosshairs text-sky-400"></i> Solo Core Focus`;
+            }
+        }
+
+        function handleSoloCoreToggle(coreId) {
+            if (!coreId) return;
+            if (soloCoreId === coreId) {
+                exitSoloCore();
+            } else {
+                enterSoloCore(coreId);
+            }
+            updateSoloCoreButtonUI(coreId);
+        }
+
+        function enterSoloCore(coreId) {
+            if (!coreId) return;
+            const core = state.cores.find(c => c.id === coreId);
+            if (!core) return;
+
+            soloCoreId = coreId;
+
+            if (isListView) {
+                toggleListView(false);
+            }
+
+            // Close inspectors / menus if appropriate
+            closeRadialMenu();
+            closeQuickAdd();
+
+            // Focus and frame camera on the solo core and its 3 orbital rings
+            const targetX = (core.fx !== undefined && core.fx !== null && !isNaN(core.fx)) ? core.fx : (core.x || width / 2);
+            const targetY = (core.fy !== undefined && core.fy !== null && !isNaN(core.fy)) ? core.fy : (core.y || height / 2);
+
+            const sidebarOffset = isSidebarCollapsed ? 0 : 320;
+            const availWidth = Math.max(400, width - sidebarOffset);
+            const centerX = sidebarOffset + availWidth / 2;
+            const targetScale = Math.min(1.0, Math.max(0.65, Math.min(availWidth, height) / 820));
+
+            if (svg && d3Zoom) {
+                svg.transition().duration(650).ease(d3.easeCubicOut).call(
+                    d3Zoom.transform,
+                    d3.zoomIdentity.translate(centerX - targetScale * targetX, height / 2 - targetScale * targetY).scale(targetScale)
+                );
+                wakeRenderLoop();
+            }
+
+            // Apply isolation filtering
+            applySoloIsolation();
+
+            // Update Solo HUD Pill
+            const hud = document.getElementById('canvas-solo-hud');
+            const titleEl = document.getElementById('solo-core-title');
+            if (hud) hud.classList.remove('hidden');
+            if (titleEl) titleEl.textContent = core.title || 'Core';
+
+            updateSoloCoreButtonUI(coreId);
+            showToast(`Solo Mode: Focused on "${core.title}"`, "fa-crosshairs", "text-sky-400");
+        }
+
+        function exitSoloCore() {
+            if (!soloCoreId) return;
+            soloCoreId = null;
+
+            applySoloIsolation();
+
+            const hud = document.getElementById('canvas-solo-hud');
+            if (hud) hud.classList.add('hidden');
+
+            const inspectId = document.getElementById('inspect-id')?.value;
+            if (inspectId) updateSoloCoreButtonUI(inspectId);
+
+            zoomToFit(650);
+            showToast("Exited Solo Mode. All cores visible.", "fa-globe", "text-slate-300");
+        }
+
+        function applySoloIsolation() {
+            if (!svg) return;
+
+            if (!soloCoreId) {
+                svg.classed('solo-active', false);
+                if (coreGroup) coreGroup.selectAll(".core-node-group").classed("solo-hidden", false);
+                if (orbitGroup) orbitGroup.selectAll(".core-orbits").classed("solo-hidden", false);
+                if (taskGroup) taskGroup.selectAll(".task-node-group").classed("solo-hidden", false);
+                if (coreLinkGroup) coreLinkGroup.selectAll(".core-connector").classed("solo-hidden", false);
+                if (multiCoreLinkGroup) multiCoreLinkGroup.selectAll(".multi-core-connector").classed("solo-hidden", false);
+                if (taskLinkGroup) taskLinkGroup.selectAll(".task-connector").classed("solo-hidden", false);
+                if (taskPulseGroup) taskPulseGroup.selectAll(".task-pulse").classed("solo-hidden", false);
+                return;
+            }
+
+            svg.classed('solo-active', true);
+
+            // Isolate Cores: only solo core visible
+            if (coreGroup) {
+                coreGroup.selectAll(".core-node-group").each(function(c) {
+                    const isSolo = (c.id === soloCoreId);
+                    d3.select(this).classed("solo-hidden", !isSolo);
+                });
+            }
+
+            // Isolate Orbit Rings: only solo core's rings visible
+            if (orbitGroup) {
+                orbitGroup.selectAll(".core-orbits").each(function(c) {
+                    const isSolo = (c.id === soloCoreId);
+                    d3.select(this).classed("solo-hidden", !isSolo);
+                });
+            }
+
+            // Isolate Tasks: only tasks belonging to solo core visible
+            if (taskGroup) {
+                taskGroup.selectAll(".task-node-group").each(function(t) {
+                    const isSoloTask = t.coreIds && t.coreIds.includes(soloCoreId);
+                    d3.select(this).classed("solo-hidden", !isSoloTask);
+                });
+            }
+
+            // Inter-core links hidden during solo mode
+            if (coreLinkGroup) {
+                coreLinkGroup.selectAll(".core-connector").classed("solo-hidden", true);
+            }
+            if (multiCoreLinkGroup) {
+                multiCoreLinkGroup.selectAll(".multi-core-connector").classed("solo-hidden", true);
+            }
+
+            // Dependency connectors and pulses: only visible if both tasks are in the solo core
+            if (taskLinkGroup) {
+                taskLinkGroup.selectAll(".task-connector").each(function(d) {
+                    const sIn = d.source && d.source.coreIds && d.source.coreIds.includes(soloCoreId);
+                    const tIn = d.target && d.target.coreIds && d.target.coreIds.includes(soloCoreId);
+                    d3.select(this).classed("solo-hidden", !(sIn && tIn));
+                });
+            }
+
+            if (taskPulseGroup) {
+                taskPulseGroup.selectAll(".task-pulse").each(function(d) {
+                    const sIn = d.source && d.source.coreIds && d.source.coreIds.includes(soloCoreId);
+                    const tIn = d.target && d.target.coreIds && d.target.coreIds.includes(soloCoreId);
+                    d3.select(this).classed("solo-hidden", !(sIn && tIn));
+                });
+            }
+        }
+
+        function getIconForType(typeName) {
+            const t = state.workflow.types.find(x => x.name === typeName);
+            return t ? t.icon : 'fa-clipboard-list';
+        }
+
+        function getUrgencyClass(item) {
+            if (!item.endDate || item.status === 'Completed' || item.status === 'Cancelled') return '';
+            const parts = item.endDate.split('-');
+            if (parts.length !== 3) return '';
+            
+            const end = new Date(parts[0], parts[1] - 1, parts[2]);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const diffDays = Math.round((end - today) / (1000 * 60 * 60 * 24));
+            if (diffDays < 0) return 'urgency-overdue';
+            if (diffDays <= 3) return 'urgency-due-soon';
+            return '';
+        }
+
+        function isTaskBlocked(task) {
+            if (!task.dependsOn || task.dependsOn.length === 0) return false;
+            return task.dependsOn.some(depId => {
+                const dep = state.tasks.find(t => t.id === depId);
+                return dep && dep.status !== 'Completed' && dep.status !== 'Cancelled' && dep.status !== 'Archived';
+            });
+        }
+
+        function getCoreHealth(core) {
+            let isRed = false;
+            let isAmber = false;
+
+            if (getUrgencyClass(core) === 'urgency-overdue' && core.status !== 'Completed') {
+                isRed = true;
+            }
+
+            const coreTasks = state.tasks.filter(t => t.coreIds && t.coreIds.includes(core.id));
+            for (const task of coreTasks) {
+                if (task.status === 'Completed' || task.status === 'Cancelled') continue;
+                
+                const urgency = getUrgencyClass(task);
+                if (urgency === 'urgency-overdue') {
+                    isRed = true;
+                }
+                
+                if (urgency === 'urgency-due-soon' || task.status === 'Blocked' || task.status === 'On Hold' || isTaskBlocked(task)) {
+                    isAmber = true;
+                }
+            }
+
+            if (isRed) return 'red';
+            if (isAmber) return 'amber';
+            return 'green';
+        }
+
+        function wouldCreateCycle(taskId, newDependencyIds) {
+            const visited = new Set();
+            const recursionStack = new Set();
+
+            function dfs(nodeId) {
+                if (recursionStack.has(nodeId)) return true;
+                if (visited.has(nodeId)) return false;
+
+                visited.add(nodeId);
+                recursionStack.add(nodeId);
+
+                const deps = (nodeId === taskId) ? newDependencyIds : (state.tasks.find(t => t.id === nodeId)?.dependsOn || []);
+
+                for (const depId of deps) {
+                    if (dfs(depId)) return true;
+                }
+
+                recursionStack.delete(nodeId);
+                return false;
+            }
+            return dfs(taskId);
+        }
+
+        function evaluateTaskUnblocking(preSaveBlocked) {
+            let newlyUnblocked = [];
+            state.tasks.forEach(t => {
+                const wasBlocked = preSaveBlocked.get(t.id);
+                const isNowBlocked = isTaskBlocked(t);
+                
+                if (wasBlocked && !isNowBlocked && t.status !== 'Completed' && t.status !== 'Cancelled') {
+                    newlyUnblocked.push(t);
+                    let promoText = "";
+                    
+                    if (t.phase === 'outer') {
+                        t.phase = 'middle';
+                        if(!t.updates) t.updates = [];
+                        t.updates.push({ date: new Date().toISOString(), text: "Auto-promoted to Up Next (prerequisites cleared)." });
+                        promoText = " and auto-promoted to Up Next";
+                    }
+                    showToast(`Task '${t.title}' is now unblocked${promoText}.`, "fa-unlock", "text-sky-400");
+                }
+            });
+            return newlyUnblocked;
+        }
+
+        function triggerUnblockPing(unblockedTasks) {
+            if (!unblockedTasks || unblockedTasks.length === 0 || isListView) return;
+            unblockedTasks.forEach(t => {
+                const group = d3.select(`#g-${t.id}`);
+                if (!group.empty()) {
+                    group.insert("circle", ":first-child")
+                        .attr("class", "unblock-ping")
+                        .attr("r", 20)
+                        .attr("fill", "none")
+                        .attr("stroke", "#38bdf8") 
+                        .attr("stroke-width", 6)
+                        .style("pointer-events", "none")
+                        .transition()
+                        .duration(1000)
+                        .attr("r", 50)
+                        .style("opacity", 0)
+                        .remove();
+                }
+            });
+        }
+
+        function toggleCoreTasks(coreId, headerEl) {
+            const dropdownId = `core-tasks-${coreId}`;
+            const allDropdowns = document.querySelectorAll('.core-tasks-dropdown');
+            const target = document.getElementById(dropdownId);
+            const isHidden = target.classList.contains('hidden');
+            
+            allDropdowns.forEach(el => {
+                el.classList.add('hidden');
+            });
+            document.querySelectorAll('.chevron-icon').forEach(icon => {
+                icon.style.transform = 'rotate(0deg)';
+            });
+
+            if (isHidden) {
+                target.classList.remove('hidden');
+                if(headerEl) headerEl.querySelector('.chevron-icon').style.transform = 'rotate(180deg)';
+            }
+        }
+
+        function initApp() {
+            openApogeeDB();
+            initCanvas();
+            updateWorkspaceDropdownUI();
+            loadWorkspace();
+            setupEventListeners();
+            updateWorkflowDropdowns();
+            updateAiBadge();
+            initSidebar();
+            if (typeof initOfflineMode === 'function') initOfflineMode();
+            if (typeof initDesktopIntegration === 'function') initDesktopIntegration();
+            if (typeof initCelestialDatePickerEvents === 'function') initCelestialDatePickerEvents();
+            renderLoop();
+            setTimeout(zoomToFit, 100);
+            isFirstLoad = false;
+        }
+
+
+if (typeof window !== "undefined") {
+    window.updateSoloCoreButtonUI = updateSoloCoreButtonUI;
+    window.handleSoloCoreToggle = handleSoloCoreToggle;
+    window.enterSoloCore = enterSoloCore;
+    window.exitSoloCore = exitSoloCore;
+    window.applySoloIsolation = applySoloIsolation;
+    window.applySoloMasking = applySoloIsolation;
+    window.getIconForType = getIconForType;
+    window.getUrgencyClass = getUrgencyClass;
+    window.isTaskBlocked = isTaskBlocked;
+    window.getCoreHealth = getCoreHealth;
+    window.wouldCreateCycle = wouldCreateCycle;
+    window.evaluateTaskUnblocking = evaluateTaskUnblocking;
+    window.triggerUnblockPing = triggerUnblockPing;
+    window.toggleCoreTasks = toggleCoreTasks;
+    window.initApp = initApp;
+}
+
+export {
+    updateSoloCoreButtonUI,
+    handleSoloCoreToggle,
+    enterSoloCore,
+    exitSoloCore,
+    applySoloIsolation,
+    getIconForType,
+    getUrgencyClass,
+    isTaskBlocked,
+    getCoreHealth,
+    wouldCreateCycle,
+    evaluateTaskUnblocking,
+    triggerUnblockPing,
+    toggleCoreTasks,
+    initApp
+};
+
