@@ -631,10 +631,36 @@
             border-color: var(--theme-accent-border) !important;
         }
 
+        /* Floating Frameless Desktop Window Controls (Hidden until hovered) */
+        .window-controls-trigger {
+            position: fixed;
+            top: 0;
+            right: 0;
+            z-index: 100;
+            padding: 12px 16px 14px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            pointer-events: auto;
+        }
+        .window-controls-pill {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-2px);
+            transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .window-controls-trigger:hover .window-controls-pill,
+        .window-controls-pill:hover,
+        .window-controls-pill:focus-within {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            transform: translateY(0) !important;
+        }
+
         /* Print Media Styles for Executive Briefing */
         @media print {
             body { background: white !important; color: black !important; overflow: auto !important; }
-            #main-sidebar, #canvas-container, #canvas-hud, #omarchy-workspaces-bar, #sidebar-toggle-btn, #toast-container, #minimap-hud, #batch-action-dock, #radial-context-menu { display: none !important; }
+            #main-sidebar, #canvas-container, #canvas-hud, #omarchy-workspaces-bar, #sidebar-toggle-btn, #toast-container, #minimap-hud, #batch-action-dock, #radial-context-menu, #desktop-window-controls-zone { display: none !important; }
             #briefing-modal { position: static !important; display: block !important; background: transparent !important; }
             #briefing-content { max-width: 100% !important; border: none !important; box-shadow: none !important; color: black !important; }
             .no-print { display: none !important; }
@@ -652,7 +678,7 @@
     <div id="tauri-top-drag-strip" data-tauri-drag-region class="fixed top-0 left-0 right-0 h-3 z-20 pointer-events-auto select-none hidden" title="Apogee (Drag to move)"></div>
 
     <!-- OMARCHY-STYLE WORKSPACE BAR (TOP RIGHT) -->
-    <div id="omarchy-workspaces-bar" data-tauri-drag-region class="fixed top-4 right-6 z-30 flex items-center gap-1.5 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-2.5 py-1 shadow-2xl select-none transition-all">
+    <div id="omarchy-workspaces-bar" data-tauri-drag-region class="fixed top-4 right-36 z-30 flex items-center gap-1.5 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-2.5 py-1 shadow-2xl select-none transition-all">
         <div id="workspace-pills-container" class="flex items-center gap-1"></div>
         <div class="w-px h-3.5 bg-slate-700/80 mx-0.5"></div>
         <button onclick="createNewWorkspacePrompt()" class="w-6 h-6 rounded-full text-slate-400 hover:text-sky-300 hover:bg-slate-800 text-xs flex items-center justify-center transition-all" title="Create New Workspace">
@@ -668,6 +694,21 @@
         </button>
     </div>
 
+    <!-- DESKTOP WINDOW CONTROLS (Floating Top-Right Frameless Controls, Hidden until Hovered) -->
+    <div id="desktop-window-controls-zone" class="window-controls-trigger select-none">
+        <div id="desktop-window-controls" class="hidden window-controls-pill items-center gap-1.5 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-full px-2 py-1 shadow-2xl transition-all duration-200">
+            <button type="button" onclick="desktopMinimizeWindow()" class="w-6 h-6 rounded-full hover:bg-slate-700/80 text-slate-400 hover:text-slate-100 flex items-center justify-center text-xs transition-colors cursor-pointer" title="Minimize Window">
+                <i class="fa-solid fa-minus text-[9px]"></i>
+            </button>
+            <button type="button" onclick="desktopMaximizeWindow()" class="w-6 h-6 rounded-full hover:bg-slate-700/80 text-slate-400 hover:text-slate-100 flex items-center justify-center text-xs transition-colors cursor-pointer" title="Maximize / Fullscreen">
+                <i class="fa-regular fa-square text-[9px]"></i>
+            </button>
+            <button type="button" onclick="desktopCloseWindow()" class="w-6 h-6 rounded-full hover:bg-rose-600 text-slate-400 hover:text-white flex items-center justify-center text-xs transition-colors cursor-pointer" title="Close Window">
+                <i class="fa-solid fa-xmark text-[11px]"></i>
+            </button>
+        </div>
+    </div>
+
     <div id="toast-container" class="fixed top-16 right-6 z-[200] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- SIDEBAR TOGGLE BUTTON -->
@@ -678,19 +719,6 @@
     <!-- MAIN SIDEBAR -->
     <aside id="main-sidebar" class="fixed left-0 top-0 bottom-0 w-80 glass-panel z-40 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out">
         <div data-tauri-drag-region class="p-5 border-b border-slate-700/70 shrink-0 flex flex-col items-center relative">
-            <!-- DESKTOP WINDOW CONTROLS (Tauri Frameless Mode) -->
-            <div id="desktop-window-controls" class="hidden absolute top-2.5 right-3 items-center gap-1.5 z-10 select-none">
-                <button type="button" onclick="desktopMinimizeWindow()" class="w-5 h-5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 flex items-center justify-center text-[10px] transition-colors" title="Minimize Window">
-                    <i class="fa-solid fa-minus text-[8px]"></i>
-                </button>
-                <button type="button" onclick="desktopMaximizeWindow()" class="w-5 h-5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 flex items-center justify-center text-[10px] transition-colors" title="Maximize / Restore">
-                    <i class="fa-regular fa-square text-[8px]"></i>
-                </button>
-                <button type="button" onclick="desktopCloseWindow()" class="w-5 h-5 rounded-full bg-slate-800 hover:bg-rose-900/80 text-slate-400 hover:text-rose-200 flex items-center justify-center text-[10px] transition-colors" title="Close Window">
-                    <i class="fa-solid fa-xmark text-[10px]"></i>
-                </button>
-            </div>
-
             <div data-tauri-drag-region class="w-44 mb-2 bg-slate-800/40 rounded-xl p-2.5 shadow-inner border border-slate-700/60 flex flex-col items-center backdrop-blur-sm transition-all hover:bg-slate-700/30 hover:border-slate-600/70 cursor-move" title="Apogee (Drag to move window)">
                 <svg class="w-20 h-20 mb-1" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <circle cx="50" cy="50" r="40" stroke="var(--orbit-inner, #38bdf8)" stroke-width="8" class="transition-all duration-500"/>
@@ -2780,7 +2808,8 @@
             return !!(
                 (window.ApogeeDesktop && window.ApogeeDesktop.isTauri) ||
                 (typeof window !== 'undefined' && (typeof window.__TAURI_INTERNALS__ !== 'undefined' || typeof window.__TAURI__ !== 'undefined')) ||
-                (typeof getTauriInvoker === 'function' && getTauriInvoker())
+                (typeof getTauriInvoker === 'function' && getTauriInvoker()) ||
+                (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
             );
         }
 
@@ -12357,7 +12386,16 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
             } else {
                 const invoker = getTauriInvoker();
                 if (invoker) {
-                    try { await invoker('desktop_toggle_maximize'); } catch (e) { console.warn("Maximize error:", e); }
+                    try { await invoker('desktop_toggle_maximize'); return; } catch (e) { console.warn("Maximize error:", e); }
+                }
+                try {
+                    if (!document.fullscreenElement) {
+                        await document.documentElement.requestFullscreen();
+                    } else {
+                        await document.exitFullscreen();
+                    }
+                } catch (e) {
+                    console.warn("Fullscreen toggle error:", e);
                 }
             }
         }
@@ -12368,7 +12406,12 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
             } else {
                 const invoker = getTauriInvoker();
                 if (invoker) {
-                    try { await invoker('desktop_close'); } catch (e) { console.warn("Close error:", e); }
+                    try { await invoker('desktop_close'); return; } catch (e) { console.warn("Close error:", e); }
+                }
+                try {
+                    window.close();
+                } catch (e) {
+                    console.warn("Close error:", e);
                 }
             }
         }

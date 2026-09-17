@@ -20,20 +20,42 @@ export async function minimizeWindow() {
 }
 
 export async function toggleMaximizeWindow() {
-    if (!checkIsTauri()) return;
+    if (checkIsTauri()) {
+        try {
+            await getCurrentWindow().toggleMaximize();
+            return;
+        } catch (e) {
+            try { await invoke('desktop_toggle_maximize'); return; } catch (err) { console.warn("Window maximize fallback error:", err); }
+        }
+    }
     try {
-        await getCurrentWindow().toggleMaximize();
+        if (typeof document !== 'undefined') {
+            if (!document.fullscreenElement) {
+                await document.documentElement.requestFullscreen();
+            } else {
+                await document.exitFullscreen();
+            }
+        }
     } catch (e) {
-        try { await invoke('desktop_toggle_maximize'); } catch (err) { console.warn("Window maximize fallback error:", err); }
+        console.warn("Fullscreen toggle error:", e);
     }
 }
 
 export async function closeWindow() {
-    if (!checkIsTauri()) return;
+    if (checkIsTauri()) {
+        try {
+            await getCurrentWindow().close();
+            return;
+        } catch (e) {
+            try { await invoke('desktop_close'); return; } catch (err) { console.warn("Window close fallback error:", err); }
+        }
+    }
     try {
-        await getCurrentWindow().close();
+        if (typeof window !== 'undefined') {
+            window.close();
+        }
     } catch (e) {
-        try { await invoke('desktop_close'); } catch (err) { console.warn("Window close fallback error:", err); }
+        console.warn("Close error:", e);
     }
 }
 
