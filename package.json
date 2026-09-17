@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "desktop": "tauri dev",
     "build:desktop": "tauri build --no-bundle",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "node test/test-e2e.cjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",

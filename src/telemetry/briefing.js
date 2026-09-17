@@ -10,7 +10,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
         function openExecutiveBriefing() {
             const cores = state.cores || [];
             const tasks = state.tasks || [];
-            const wsName = currentWorkspaceName || 'Default Workspace';
+            const wsName = (typeof currentWorkspaceName !== 'undefined' ? currentWorkspaceName : (typeof window !== 'undefined' ? window.currentWorkspaceName : null)) || 'Default Workspace';
             const todayStr = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
             let onTrack = 0, atRisk = 0, critical = 0;
@@ -131,7 +131,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
         function copyBriefingMarkdown() {
             const cores = state.cores || [];
             const tasks = state.tasks || [];
-            const wsName = currentWorkspaceName || 'Default Workspace';
+            const wsName = (typeof currentWorkspaceName !== 'undefined' ? currentWorkspaceName : (typeof window !== 'undefined' ? window.currentWorkspaceName : null)) || 'Default Workspace';
             const todayStr = new Date().toISOString().split('T')[0];
 
             let md = `# Executive Mission Briefing: ${wsName}\n`;

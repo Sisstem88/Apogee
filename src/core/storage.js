@@ -207,6 +207,7 @@ import { escapeHtml, showToast } from "./utils.js";
 
         function setCurrentWorkspaceName(name) {
             currentWorkspaceName = name;
+            if (typeof window !== 'undefined') window.currentWorkspaceName = name;
             localStorage.setItem('apogee_current_workspace', name);
             updateWorkspaceDropdownUI();
         }
@@ -308,11 +309,15 @@ import { escapeHtml, showToast } from "./utils.js";
             if (typeof closeWorkspaceModal === 'function') closeWorkspaceModal();
             if (typeof closeSprintModal === 'function') closeSprintModal();
             if (typeof closeBriefingModal === 'function') closeBriefingModal();
+            if (typeof closeThemeStudioModal === 'function') closeThemeStudioModal();
             if (typeof closeInspector === 'function') closeInspector();
             if (typeof closeCommandPalette === 'function') closeCommandPalette();
             if (typeof closeShortcutsModal === 'function') closeShortcutsModal();
             if (typeof closeRadialMenu === 'function') closeRadialMenu();
             if (typeof closeQuickAdd === 'function') closeQuickAdd();
+            if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
         }
 
         function openWorkspaceModal() {
@@ -482,6 +487,7 @@ import { escapeHtml, showToast } from "./utils.js";
         function loadWorkspace(workspaceName = null) {
             const name = workspaceName || getCurrentWorkspaceName();
             currentWorkspaceName = name;
+            if (typeof window !== 'undefined') window.currentWorkspaceName = name;
             activeFileHandle = workspaceFileHandles.get(name) || null;
             if (typeof updateDiskSyncUI === 'function') {
                 updateDiskSyncUI(activeFileHandle);

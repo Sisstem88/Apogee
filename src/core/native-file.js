@@ -4,6 +4,14 @@
 import { state } from "./state.js";
 import { escapeHtml, showToast } from "./utils.js";
 
+let currentWorkspaceName = 'Default';
+
+function getActiveWorkspaceName() {
+    return (typeof window !== 'undefined' && window.currentWorkspaceName) 
+        ? window.currentWorkspaceName 
+        : (typeof getCurrentWorkspaceName === 'function' ? getCurrentWorkspaceName() : currentWorkspaceName);
+}
+
         // --- NATIVE .APOGEE FILE MANAGER ENGINE ---
         function getApogeePayload() {
             const cleanCores = state.cores.map(c => ({
@@ -26,7 +34,7 @@ import { escapeHtml, showToast } from "./utils.js";
                 x: t.x, y: t.y, fx: t.fx, fy: t.fy
             }));
 
-            const wsName = currentWorkspaceName || getCurrentWorkspaceName() || "Default";
+            const wsName = getActiveWorkspaceName();
             return {
                 apogeeSignature: "APOGEE_WORKSPACE",
                 version: "1.0.0",
@@ -110,7 +118,7 @@ import { escapeHtml, showToast } from "./utils.js";
                     throw new Error("Native desktop filesystem access requires the Apogee desktop app.");
                 }
 
-                const wsName = currentWorkspaceName || getCurrentWorkspaceName() || "Default";
+                const wsName = getActiveWorkspaceName();
                 activeFilePath = filePath;
                 workspaceFilePaths.set(wsName, filePath);
                 localStorage.setItem('apogee_file_path_' + wsName, filePath);
@@ -129,7 +137,7 @@ import { escapeHtml, showToast } from "./utils.js";
         }
 
         async function quickSaveApogee() {
-            const wsName = currentWorkspaceName || getCurrentWorkspaceName() || "Default";
+            const wsName = getActiveWorkspaceName();
             const currentPath = activeFilePath || workspaceFilePaths.get(wsName);
             if (currentPath) {
                 await saveToApogeeFilePath(currentPath);
@@ -142,7 +150,7 @@ import { escapeHtml, showToast } from "./utils.js";
         }
 
         async function saveApogeeFileAsAction() {
-            const wsName = currentWorkspaceName || getCurrentWorkspaceName() || "Default";
+            const wsName = getActiveWorkspaceName();
             const safeName = (wsName.replace(/[^a-zA-Z0-9_-]/g, '_') || 'workspace') + '.apogee';
             const payload = getApogeePayload();
             const dataString = JSON.stringify(payload, null, 2);
@@ -296,14 +304,18 @@ import { escapeHtml, showToast } from "./utils.js";
                     projectName = filePath.split('/').pop().split('\\').pop().replace(/\.(apogee|json)$/i, '');
                 }
 
-                if (projectName && projectName !== currentWorkspaceName) {
-                    const list = getWorkspacesList();
+                const activeWs = getActiveWorkspaceName();
+                if (projectName && projectName !== activeWs) {
+                    const list = typeof getWorkspacesList === 'function' ? getWorkspacesList() : ['Default'];
                     if (!list.includes(projectName)) {
                         list.push(projectName);
-                        saveWorkspacesList(list);
+                        if (typeof setWorkspacesList === 'function') setWorkspacesList(list);
+                        else if (typeof saveWorkspacesList === 'function') saveWorkspacesList(list);
                     }
                     currentWorkspaceName = projectName;
-                    saveCurrentWorkspaceName(projectName);
+                    if (typeof window !== 'undefined') window.currentWorkspaceName = projectName;
+                    if (typeof setCurrentWorkspaceName === 'function') setCurrentWorkspaceName(projectName);
+                    else if (typeof saveCurrentWorkspaceName === 'function') saveCurrentWorkspaceName(projectName);
                 }
 
                 // Restore state properties safely
@@ -334,7 +346,7 @@ import { escapeHtml, showToast } from "./utils.js";
                 });
 
                 if (filePath) {
-                    const wsName = currentWorkspaceName || getCurrentWorkspaceName() || "Default";
+                    const wsName = getActiveWorkspaceName();
                     activeFilePath = filePath;
                     workspaceFilePaths.set(wsName, filePath);
                     localStorage.setItem('apogee_file_path_' + wsName, filePath);
@@ -450,7 +462,7 @@ import { escapeHtml, showToast } from "./utils.js";
 
                 if (!handle) return;
                 activeFileHandle = handle;
-                const wsName = currentWorkspaceName || getCurrentWorkspaceName();
+                const wsName = getActiveWorkspaceName();
                 workspaceFileHandles.set(wsName, handle);
 
                 if (typeof idbSaveFileHandle === 'function') {
@@ -468,7 +480,7 @@ import { escapeHtml, showToast } from "./utils.js";
         }
 
         function unlinkLocalFile() {
-            const wsName = currentWorkspaceName || getCurrentWorkspaceName();
+            const wsName = getActiveWorkspaceName();
             activeFileHandle = null;
             activeFilePath = null;
             workspaceFileHandles.delete(wsName);
@@ -544,7 +556,7 @@ import { escapeHtml, showToast } from "./utils.js";
         }
 
         function initDesktopIntegration() {
-            const wsName = currentWorkspaceName || getCurrentWorkspaceName() || "Default";
+            const wsName = getActiveWorkspaceName();
             const savedPath = localStorage.getItem('apogee_file_path_' + wsName);
             if (savedPath) {
                 activeFilePath = savedPath;

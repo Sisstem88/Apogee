@@ -5,6 +5,7 @@
 
 import { state } from "../core/state.js";
 import { escapeHtml, showToast } from "../core/utils.js";
+import { orbitRadii } from "../core/constants.js";
 
 let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup, linkGroup, coreGroup, taskGroup;
 

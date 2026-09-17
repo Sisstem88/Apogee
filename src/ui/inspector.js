@@ -346,7 +346,7 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
         function closeInspector() { 
             if (typeof closeCelestialDatePicker === 'function') closeCelestialDatePicker();
             document.getElementById('inspector-panel').classList.add('hidden'); 
-            lastOpenedId = null;
+            if (typeof window !== 'undefined') window.lastOpenedId = null;
             if (document.activeElement && typeof document.activeElement.blur === 'function') {
                 document.activeElement.blur();
             }
@@ -615,7 +615,7 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
             if (catIn) catIn.value = '';
             if (statIn) statIn.value = '';
             if (typeIn) typeIn.value = '';
-            switchWorkflowTab(currentWorkflowTab || 'structures');
+            switchWorkflowTab((typeof currentWorkflowTab !== 'undefined' ? currentWorkflowTab : (typeof window !== 'undefined' ? window.currentWorkflowTab : null)) || 'structures');
         }
 
         function closeWorkflowSettings() {

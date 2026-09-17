@@ -55,6 +55,11 @@ if (typeof window !== 'undefined') {
     window.isSidebarCollapsed = false;
     window.soloCoreId = null;
     window.currentEditingBlueprintId = null;
+    window.orbitRadii = { inner: 160, middle: 320, outer: 480 };
+    window.lastOpenedId = null;
+    window.lastOpenedTime = 0;
+    window.currentWorkspaceName = 'Default';
+    window.currentWorkflowTab = 'structures';
 }
 
 // 1. Platform & Desktop Bridge
@@ -62,6 +67,7 @@ import { checkIsTauri, isDesktopApp, isStandalonePWA } from './bridge/platform.j
 import desktop from './bridge/desktop-bridge.js';
 
 // 2. Core Utilities & State
+import { orbitRadii } from './core/constants.js';
 import { escapeHtml, hexToRgba, getContrastColor, lightenOrDarkenColor, showToast } from './core/utils.js';
 import { state, getState, setState, createDefaultSprint, createInitialState, updateSprintUI } from './core/state.js';
 

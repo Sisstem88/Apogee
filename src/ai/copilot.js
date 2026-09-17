@@ -458,9 +458,15 @@ import { escapeHtml, showToast } from "../core/utils.js";
         function openInspector(data, type) {
             if (!data) return;
             const now = Date.now();
-            if (lastOpenedId === data.id && (now - lastOpenedTime) < 200) return;
+            const lastId = (typeof window !== 'undefined' && window.lastOpenedId !== undefined) ? window.lastOpenedId : lastOpenedId;
+            const lastTime = (typeof window !== 'undefined' && window.lastOpenedTime !== undefined) ? window.lastOpenedTime : lastOpenedTime;
+            if (lastId === data.id && (now - lastTime) < 200) return;
             lastOpenedId = data.id;
             lastOpenedTime = now;
+            if (typeof window !== 'undefined') {
+                window.lastOpenedId = data.id;
+                window.lastOpenedTime = now;
+            }
 
             const panel = document.getElementById('inspector-panel');
             panel.classList.remove('hidden');

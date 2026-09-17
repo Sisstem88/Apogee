@@ -1,0 +1,260 @@
+const { spawn } = require('child_process');
+const fs = require('fs');
+
+async function run() {
+    console.log("🚀 Starting Headless Chromium CDP Test Runner...");
+
+    // 1. Read the user's real backup
+    const backupContent = fs.readFileSync('/home/james/Backuptest.apogee', 'utf8');
+    const backupJson = JSON.parse(backupContent);
+
+    // 2. Launch Chromium
+    const chrome = spawn('/usr/bin/chromium', [
+        '--headless=new',
+        '--remote-debugging-port=9333',
+        '--no-sandbox',
+        '--disable-gpu',
+        '--disable-dev-shm-usage', '--allow-file-access-from-files', '--disable-web-security',
+        '--user-data-dir=/tmp/chrome-test-profile-' + Date.now(),
+        'about:blank'
+    ]);
+
+    let closed = false;
+    function cleanup() {
+        if (!closed) {
+            closed = true;
+            try { chrome.kill(); } catch (e) {}
+        }
+    }
+    process.on('exit', cleanup);
+    process.on('SIGINT', cleanup);
+
+    // Wait for CDP port
+    let wsEndpoint = null;
+    for (let i = 0; i < 30; i++) {
+        await new Promise(r => setTimeout(r, 200));
+        try {
+            const res = await fetch('http://127.0.0.1:9333/json/version');
+            const data = await res.json();
+            wsEndpoint = data.webSocketDebuggerUrl;
+            if (wsEndpoint) break;
+        } catch (e) {}
+    }
+
+    if (!wsEndpoint) {
+        console.error("❌ Failed to connect to Chromium CDP endpoint.");
+        cleanup();
+        process.exit(1);
+    }
+    console.log("Connected to Chromium CDP:", wsEndpoint);
+
+    // Get page websocket
+    const listRes = await fetch('http://127.0.0.1:9333/json/list');
+    const pages = await listRes.json();
+    const targetPage = pages.find(p => p.type === 'page') || pages[0];
+    console.log("Selected target page:", targetPage.title, targetPage.url);
+    const pageWsUrl = targetPage.webSocketDebuggerUrl;
+
+    const ws = new WebSocket(pageWsUrl);
+    let msgId = 1;
+    const pending = new Map();
+
+    function send(method, params = {}) {
+        return new Promise((resolve, reject) => {
+            const id = msgId++;
+            pending.set(id, { resolve, reject });
+            ws.send(JSON.stringify({ id, method, params }));
+        });
+    }
+
+    const consoleLogs = [];
+    const errors = [];
+
+    ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.id && pending.has(msg.id)) {
+            const { resolve, reject } = pending.get(msg.id);
+            pending.delete(msg.id);
+            if (msg.error) reject(msg.error);
+            else resolve(msg.result);
+        } else if (msg.method === 'Runtime.consoleAPICalled') {
+            const text = (msg.params.args || []).map(a => a.value || JSON.stringify(a)).join(' ');
+            consoleLogs.push({ type: msg.params.type, text });
+            if (msg.params.type === 'error') {
+                errors.push(`Console Error: ${text}`);
+            }
+        } else if (msg.method === 'Runtime.exceptionThrown') {
+            const text = msg.params.exceptionDetails.text + ' ' + (msg.params.exceptionDetails.exception?.description || '');
+            errors.push(`Runtime Exception: ${text}`);
+        }
+    };
+
+    await new Promise((resolve) => {
+        ws.onopen = resolve;
+    });
+
+    await send('Page.enable');
+    await send('Runtime.enable');
+
+    // Seed localStorage with user's Destiny Game backup before page load
+    await send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `
+            try {
+                const backup = ${JSON.stringify(backupJson)};
+                localStorage.setItem('orbitalWorkspace', JSON.stringify(backup.state));
+                localStorage.setItem('orbitalWorkspace_Default', JSON.stringify(backup.state));
+                localStorage.setItem('apogee_current_workspace', 'Default');
+                localStorage.setItem('apogee_workspaces_list', JSON.stringify(['Default']));
+            } catch(e) {
+                console.error("Seed error:", e);
+            }
+        `
+    });
+
+    const evalScript = async (expr) => {
+        const res = await send('Runtime.evaluate', {
+            expression: expr,
+            awaitPromise: true,
+            returnByValue: true
+        });
+        if (res.exceptionDetails) {
+            throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
+        }
+        return res.result?.value;
+    };
+
+    console.log("Navigating to file:///home/james/Projects/Apogee/apogee.html...");
+    await send('Page.navigate', { url: 'file:///home/james/Projects/Apogee/apogee.html' });
+
+    // Wait for page load and simulation
+    await new Promise(r => setTimeout(r, 2000));
+
+    console.log("CURRENT URL:", await evalScript("document.location.href"));
+    console.log("BODY HTML LEN:", await evalScript("document.body.innerHTML.length"));
+    console.log("DOC TITLE:", await evalScript("document.title"));
+
+    const testResults = [];
+
+    // Test 1: App Initialized
+    try {
+        const isInit = await evalScript(`typeof window.initApp === 'function' && !!window.state`);
+        testResults.push({ name: 'App Initialized & State exists', pass: isInit });
+    } catch (e) {
+        testResults.push({ name: 'App Initialized & State exists', pass: false, error: e.message });
+    }
+
+    // Test 2: User Cores Loaded
+    try {
+        const coreCount = await evalScript(`window.state.cores.length`);
+        const firstCoreTitle = await evalScript(`window.state.cores[0]?.title`);
+        testResults.push({
+            name: `User Cores Loaded: count=${coreCount}, first="${firstCoreTitle}"`,
+            pass: coreCount >= 1 && firstCoreTitle === 'Destiny Game'
+        });
+    } catch (e) {
+        testResults.push({ name: 'User Cores Loaded', pass: false, error: e.message });
+    }
+
+    // Test 3: Canvas SVG Render
+    try {
+        const svgCores = await evalScript(`document.querySelectorAll('.core-node-group').length`);
+        const svgTasks = await evalScript(`document.querySelectorAll('.task-node-group').length`);
+        const svgOrbits = await evalScript(`document.querySelectorAll('.orbit-ring').length`);
+        testResults.push({
+            name: `Canvas SVG Render: cores=${svgCores}, tasks=${svgTasks}, orbits=${svgOrbits}`,
+            pass: svgCores >= 1 && svgTasks >= 1 && svgOrbits >= 3
+        });
+    } catch (e) {
+        testResults.push({ name: 'Canvas SVG Render', pass: false, error: e.message });
+    }
+
+    // Test 4: Modals and Drawers (All must open without ReferenceError)
+    const modalsToTest = [
+        { name: 'Inspector Drawer', fn: `openInspector(window.state.cores[0], 'core'); !document.getElementById('inspector-panel').classList.contains('hidden')` },
+        { name: 'Dashboard Modal', fn: `openDashboard(); !document.getElementById('dashboard-modal').classList.contains('hidden')` },
+        { name: 'Workspace Modal', fn: `openWorkspaceModal(); !document.getElementById('workspace-manager-modal').classList.contains('hidden')` },
+        { name: 'Sprint Modal', fn: `openSprintModal(); !document.getElementById('sprint-modal').classList.contains('hidden')` },
+        { name: 'Vault Modal', fn: `openVault(); !document.getElementById('vault-modal').classList.contains('hidden')` },
+        { name: 'Backup Modal', fn: `openBackup(); !document.getElementById('backup-modal').classList.contains('hidden')` },
+        { name: 'AI Settings Modal', fn: `openAiSettings(); !document.getElementById('ai-settings-modal').classList.contains('hidden')` },
+        { name: 'Workflow Settings Modal', fn: `openWorkflowSettings(); !document.getElementById('workflow-settings-modal').classList.contains('hidden')` },
+        { name: 'Theme Studio Modal', fn: `openThemeStudioModal(); !document.getElementById('theme-studio-modal').classList.contains('hidden')` },
+        { name: 'Command Palette', fn: `openCommandPalette(); !document.getElementById('command-palette-modal').classList.contains('hidden')` },
+        { name: 'Executive Briefing', fn: `openExecutiveBriefing(); !document.getElementById('briefing-modal').classList.contains('hidden')` }
+    ];
+
+    for (const m of modalsToTest) {
+        try {
+            const opened = await evalScript(m.fn);
+            testResults.push({ name: `Modal: ${m.name}`, pass: !!opened });
+            // Close it
+            await evalScript(`if (typeof closeAllNavModals === 'function') closeAllNavModals(); if (typeof closeInspector === 'function') closeInspector();`);
+        } catch (e) {
+            testResults.push({ name: `Modal: ${m.name}`, pass: false, error: e.message });
+        }
+    }
+
+    // Test 5: Hotkey ESC & ?
+    try {
+        await evalScript(`
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
+        `);
+        const shortcutsOpen = await evalScript(`!document.getElementById('shortcuts-modal').classList.contains('hidden')`);
+        testResults.push({ name: `Hotkey: '?' opens Shortcuts modal`, pass: shortcutsOpen });
+        await evalScript(`
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        `);
+        const shortcutsClosed = await evalScript(`document.getElementById('shortcuts-modal').classList.contains('hidden')`);
+        testResults.push({ name: `Hotkey: 'Escape' closes modal`, pass: shortcutsClosed });
+    } catch (e) {
+        testResults.push({ name: `Hotkeys`, pass: false, error: e.message });
+    }
+
+    // Test 6: Create New Core & Task via Sidebar Forms
+    try {
+        await evalScript(`
+            document.getElementById('core-title').value = 'Automated Test Core';
+            document.getElementById('add-core-form').dispatchEvent(new Event('submit'));
+        `);
+        const newCoreCount = await evalScript(`window.state.cores.length`);
+        testResults.push({ name: `Add Core Action: cores=${newCoreCount}`, pass: newCoreCount === 2 });
+
+        await evalScript(`
+            const cb = document.querySelector('.form-core-check');
+            if (cb) cb.checked = true;
+            document.getElementById('task-title').value = 'Automated Test Task';
+            document.getElementById('add-task-form').dispatchEvent(new Event('submit'));
+        `);
+        const newTaskCount = await evalScript(`window.state.tasks.length`);
+        testResults.push({ name: `Add Task Action: tasks=${newTaskCount}`, pass: newTaskCount === 2 });
+    } catch (e) {
+        testResults.push({ name: `Add Core/Task Actions`, pass: false, error: e.message });
+    }
+
+    console.log("\n==================== TEST RESULTS ====================");
+    let allPassed = true;
+    for (const t of testResults) {
+        if (t.pass) {
+            console.log(`✅ PASS: ${t.name}`);
+        } else {
+            allPassed = false;
+            console.log(`❌ FAIL: ${t.name} -> ${t.error || 'Assertion failed'}`);
+        }
+    }
+
+    if (errors.length > 0) {
+        console.log("\n⚠️ Runtime Errors Recorded:");
+        errors.forEach(err => console.log(`  - ${err}`));
+        allPassed = false;
+    } else {
+        console.log("\n🎉 ZERO Runtime Exceptions or Errors!");
+    }
+
+    cleanup();
+    process.exit(allPassed ? 0 : 1);
+}
+
+run().catch(err => {
+    console.error("Runner failed:", err);
+    process.exit(1);
+});

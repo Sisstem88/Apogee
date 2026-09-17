@@ -76,6 +76,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
 
         function switchWorkflowTab(tabName) {
             currentWorkflowTab = tabName;
+            if (typeof window !== 'undefined') window.currentWorkflowTab = tabName;
             const structBtn = document.getElementById('wf-tab-structures-btn');
             const bpBtn = document.getElementById('wf-tab-blueprints-btn');
             const ehBtn = document.getElementById('wf-tab-event-horizon-btn');
