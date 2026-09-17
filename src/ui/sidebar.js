@@ -39,7 +39,8 @@
             localStorage.setItem('apogee_sidebar_collapsed', isSidebarCollapsed ? 'true' : 'false');
             
             setTimeout(() => {
-                if (!isListView) {
+                const isList = (typeof window !== 'undefined' && window.isListView);
+                if (!isList && typeof zoomToFit === 'function') {
                     zoomToFit();
                 }
             }, 320);
@@ -83,6 +84,13 @@
                 } else {
                     icon.classList.remove('expanded');
                     icon.classList.add('collapsed');
+                }
+            }
+
+            if (key === 'workspace' && newState) {
+                const toggle = document.getElementById('view-mode-toggle');
+                if (toggle) {
+                    toggle.checked = !!(typeof window !== 'undefined' ? window.isListView : false);
                 }
             }
 
@@ -132,6 +140,11 @@
                 toggleSidebarSection(key, sidebarSectionStates[key]);
             });
             updateToggleAllSectionsButton();
+
+            const viewToggle = document.getElementById('view-mode-toggle');
+            if (viewToggle) {
+                viewToggle.checked = !!(typeof window !== 'undefined' ? window.isListView : false);
+            }
 
             const taskTitleEl = document.getElementById('task-title');
             if (taskTitleEl) {

@@ -132,8 +132,7 @@ let paletteSelectedIndex = 0;
                     action: () => openSelectedTaskQuickHUD() 
                 },
 
-                // View & Canvas Controls
-                { id: 'view_toggle', title: 'Toggle Canvas / List View', subtitle: 'Switch between orbital canvas and flat table view', category: 'View', icon: 'fa-table-list', iconColor: 'text-sky-400', shortcut: 'L', action: () => toggleListView(!isListView) },
+                { id: 'view_toggle', title: 'Toggle Canvas / List View', subtitle: 'Switch between orbital canvas and flat table view', category: 'View', icon: 'fa-table-list', iconColor: 'text-sky-400', shortcut: 'L', action: () => (typeof window.toggleListView === 'function' ? window.toggleListView() : toggleListView()) },
                 { id: 'view_sidebar', title: 'Toggle Sidebar Navigation', subtitle: 'Collapse or expand the left sidebar', category: 'View', icon: 'fa-bars', iconColor: 'text-slate-400', shortcut: 'Ctrl+B', action: () => toggleSidebar() },
                 { id: 'view_zoomfit', title: 'Zoom to Fit Entire Universe', subtitle: 'Fit all cores and satellites into view', category: 'View', icon: 'fa-expand', iconColor: 'text-indigo-400', shortcut: 'Z', action: () => zoomToFit() },
                 ...(typeof soloCoreId !== 'undefined' && soloCoreId ? [{

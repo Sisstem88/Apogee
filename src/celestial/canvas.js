@@ -1847,7 +1847,7 @@ let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup
                 if (e.key === 'l' || e.key === 'L') {
                     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
                         e.preventDefault();
-                        if (typeof window.toggleListView === 'function') window.toggleListView(!window.isListView);
+                        if (typeof window.toggleListView === 'function') window.toggleListView();
                         return;
                     }
                 }

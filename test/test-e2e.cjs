@@ -231,6 +231,57 @@ async function run() {
         testResults.push({ name: `Add Core/Task Actions`, pass: false, error: e.message });
     }
 
+    // Test 7: List View Toggle Keybinding ('L') & Workspace Settings Checkbox Synchronization
+    try {
+        // Initially in canvas view
+        const initialIsList = await evalScript(`!!window.isListView`);
+        const initialToggleChecked = await evalScript(`document.getElementById('view-mode-toggle').checked`);
+        
+        // 1. Press 'L' to turn ON List View
+        await evalScript(`
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', bubbles: true }));
+        `);
+        const isListAfter1stL = await evalScript(`window.isListView === true`);
+        const toggleCheckedAfter1stL = await evalScript(`document.getElementById('view-mode-toggle').checked === true`);
+        const listViewDisplayed = await evalScript(`document.getElementById('list-view-container').style.display !== 'none'`);
+
+        testResults.push({ 
+            name: `List View: 'L' key turns ON list view & syncs toggle checkbox`, 
+            pass: isListAfter1stL && toggleCheckedAfter1stL && listViewDisplayed 
+        });
+
+        // 2. Press 'L' again to turn OFF List View (back to canvas)
+        await evalScript(`
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', bubbles: true }));
+        `);
+        const isListAfter2ndL = await evalScript(`window.isListView === false`);
+        const toggleCheckedAfter2ndL = await evalScript(`document.getElementById('view-mode-toggle').checked === false`);
+        const canvasDisplayed = await evalScript(`document.getElementById('canvas-container').style.display !== 'none'`);
+
+        testResults.push({ 
+            name: `List View: 'L' key turns OFF list view & restores canvas`, 
+            pass: isListAfter2ndL && toggleCheckedAfter2ndL && canvasDisplayed 
+        });
+
+        // 3. Workspace Settings section expansion sync test
+        // Turn ON list view
+        await evalScript(`window.toggleListView(true)`);
+        // Expand workspace section in sidebar
+        await evalScript(`toggleSidebarSection('workspace', true)`);
+        const toggleInExpandedWorkspaceWhenActive = await evalScript(`document.getElementById('view-mode-toggle').checked === true`);
+        
+        // Turn OFF list view
+        await evalScript(`window.toggleListView(false)`);
+        const toggleInExpandedWorkspaceWhenInactive = await evalScript(`document.getElementById('view-mode-toggle').checked === false`);
+
+        testResults.push({ 
+            name: `Workspace Settings: flat list toggle checkbox copies active/inactive state on expansion`, 
+            pass: toggleInExpandedWorkspaceWhenActive && toggleInExpandedWorkspaceWhenInactive 
+        });
+    } catch (e) {
+        testResults.push({ name: `List View Toggle & Sync`, pass: false, error: e.message });
+    }
+
     console.log("\n==================== TEST RESULTS ====================");
     let allPassed = true;
     for (const t of testResults) {

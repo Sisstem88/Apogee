@@ -8,24 +8,71 @@ import { escapeHtml } from "../core/utils.js";
 
 export let isListView = false;
 
-export function toggleListView(showList) {
-    isListView = showList;
+let canvasDisplayTimeout = null;
+let listViewDisplayTimeout = null;
+
+export function toggleListView(showList = null) {
+    const current = (typeof window !== 'undefined' && typeof window.isListView === 'boolean') ? window.isListView : isListView;
+    const target = (typeof showList === 'boolean') ? showList : !current;
+
+    isListView = target;
+    if (typeof window !== 'undefined') {
+        window.isListView = target;
+    }
+
+    const toggle = document.getElementById('view-mode-toggle');
+    if (toggle && toggle.checked !== target) {
+        toggle.checked = target;
+    }
+
+    if (canvasDisplayTimeout) clearTimeout(canvasDisplayTimeout);
+    if (listViewDisplayTimeout) clearTimeout(listViewDisplayTimeout);
+
     const hud = document.getElementById('canvas-hud');
-    if (showList) {
-        document.getElementById('canvas-container').style.opacity = '0';
-        setTimeout(() => document.getElementById('canvas-container').style.display = 'none', 300);
-        document.getElementById('list-view-container').style.display = 'block';
-        setTimeout(() => document.getElementById('list-view-container').style.opacity = '1', 10);
+    const canvasContainer = document.getElementById('canvas-container');
+    const listViewContainer = document.getElementById('list-view-container');
+
+    if (target) {
+        if (canvasContainer) {
+            canvasContainer.style.opacity = '0';
+            canvasDisplayTimeout = setTimeout(() => {
+                if (window.isListView) {
+                    canvasContainer.style.display = 'none';
+                }
+            }, 300);
+        }
+        if (listViewContainer) {
+            listViewContainer.style.display = 'block';
+            listViewDisplayTimeout = setTimeout(() => {
+                if (window.isListView) {
+                    listViewContainer.style.opacity = '1';
+                }
+            }, 10);
+        }
         if (hud) hud.style.display = 'none';
         if (typeof window.updateCanvasEmptyState === 'function') window.updateCanvasEmptyState();
         renderListView();
     } else {
-        document.getElementById('list-view-container').style.opacity = '0';
-        setTimeout(() => document.getElementById('list-view-container').style.display = 'none', 300);
-        document.getElementById('canvas-container').style.display = 'block';
-        setTimeout(() => document.getElementById('canvas-container').style.opacity = '1', 10);
+        if (listViewContainer) {
+            listViewContainer.style.opacity = '0';
+            listViewDisplayTimeout = setTimeout(() => {
+                if (!window.isListView) {
+                    listViewContainer.style.display = 'none';
+                }
+            }, 300);
+        }
+        if (canvasContainer) {
+            canvasContainer.style.display = 'block';
+            canvasDisplayTimeout = setTimeout(() => {
+                if (!window.isListView) {
+                    canvasContainer.style.opacity = '1';
+                }
+            }, 10);
+        }
         if (hud) hud.style.display = 'flex';
+        if (typeof window.updateCanvasEmptyState === 'function') window.updateCanvasEmptyState();
         if (typeof window.restartSimulation === 'function') window.restartSimulation();
+        if (typeof window.wakeRenderLoop === 'function') window.wakeRenderLoop();
         if (typeof window.zoomToFit === 'function') setTimeout(window.zoomToFit, 100);
     }
 }
