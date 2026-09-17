@@ -1,4 +1,5 @@
 use tauri_plugin_dialog::DialogExt;
+use tauri::{Manager, Emitter};
 
 #[tauri::command]
 async fn pick_apogee_open_file(app: tauri::AppHandle) -> Result<Option<String>, String> {
@@ -60,11 +61,49 @@ fn desktop_close(window: tauri::Window) -> Result<(), String> {
     window.close().map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn get_initial_open_file() -> Option<String> {
+    for arg in std::env::args().skip(1) {
+        if (arg.ends_with(".apogee") || arg.ends_with(".json")) && !arg.starts_with('-') {
+            let path = std::path::Path::new(&arg);
+            if path.exists() {
+                if let Ok(abs) = std::fs::canonicalize(path) {
+                    return Some(abs.to_string_lossy().to_string());
+                }
+                return Some(arg);
+            }
+        }
+    }
+    None
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+            // Forward file argument to running instance
+            for arg in argv.iter().skip(1) {
+                if (arg.ends_with(".apogee") || arg.ends_with(".json")) && !arg.starts_with('-') {
+                    let path = std::path::Path::new(arg);
+                    let abs_path = if path.is_absolute() {
+                        arg.clone()
+                    } else if let Ok(cwd_buf) = std::env::current_dir() {
+                        cwd_buf.join(path).to_string_lossy().to_string()
+                    } else {
+                        arg.clone()
+                    };
+                    let _ = app.emit("open-workspace-file", abs_path);
+                    break;
+                }
+            }
+        }))
         .invoke_handler(tauri::generate_handler![
             pick_apogee_open_file,
             pick_apogee_save_file,
@@ -72,7 +111,8 @@ pub fn run() {
             read_apogee_file,
             desktop_minimize,
             desktop_toggle_maximize,
-            desktop_close
+            desktop_close,
+            get_initial_open_file
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {

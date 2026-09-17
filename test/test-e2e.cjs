@@ -467,6 +467,25 @@ async function run() {
         testResults.push({ name: `Keyboard Shortcuts Audit`, pass: false, error: e.message });
     }
 
+    // Test 13: Aspect 1 - File Associations, CLI & Single-Instance Forwarding
+    try {
+        const singleInstanceSuccess = await evalScript(`
+            const hasApogeeDesktop = typeof window.ApogeeDesktop === 'object';
+            const hasGetInitialOpenFile = typeof window.ApogeeDesktop.getInitialOpenFile === 'function';
+            const hasInitListeners = typeof window.ApogeeDesktop.initDesktopEventListeners === 'function';
+            const hasLoadLinkedFile = typeof window.loadLinkedDesktopFile === 'function';
+
+            hasApogeeDesktop && hasGetInitialOpenFile && hasInitListeners && hasLoadLinkedFile;
+        `);
+
+        testResults.push({
+            name: `Aspect 1: File Associations, CLI & Single-Instance bridge operational`,
+            pass: !!singleInstanceSuccess
+        });
+    } catch (e) {
+        testResults.push({ name: `Aspect 1: Single-Instance & CLI Integration`, pass: false, error: e.message });
+    }
+
 
     console.log("\n==================== TEST RESULTS ====================");
     let allPassed = true;

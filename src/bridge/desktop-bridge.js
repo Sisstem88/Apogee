@@ -2,6 +2,7 @@ import * as dialog from '@tauri-apps/plugin-dialog';
 import * as fs from '@tauri-apps/plugin-fs';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { listen } from '@tauri-apps/api/event';
 
 export function checkIsTauri() {
     return typeof window !== 'undefined' && (
@@ -78,6 +79,33 @@ export async function safeInvoke(cmd, args) {
     return null;
 }
 
+export async function getInitialOpenFile() {
+    if (!checkIsTauri()) return null;
+    try {
+        return await safeInvoke('get_initial_open_file');
+    } catch (e) {
+        console.warn("getInitialOpenFile error:", e);
+        return null;
+    }
+}
+
+export async function initDesktopEventListeners(onOpenFile) {
+    if (!checkIsTauri()) return;
+    if (typeof window === 'undefined' || !window.__TAURI_INTERNALS__ || typeof window.__TAURI_INTERNALS__.transformCallback !== 'function') {
+        return;
+    }
+    try {
+        await listen('open-workspace-file', (event) => {
+            console.log("Desktop event: open-workspace-file", event.payload);
+            if (event.payload && typeof onOpenFile === 'function') {
+                onOpenFile(event.payload);
+            }
+        });
+    } catch (e) {
+        console.warn("Failed to register desktop listeners:", e);
+    }
+}
+
 export const desktop = {
     get isTauri() {
         return checkIsTauri();
@@ -88,7 +116,9 @@ export const desktop = {
     getCurrentWindow: () => (checkIsTauri() ? getCurrentWindow() : null),
     minimize: minimizeWindow,
     toggleMaximize: toggleMaximizeWindow,
-    close: closeWindow
+    close: closeWindow,
+    getInitialOpenFile,
+    initDesktopEventListeners
 };
 
 if (typeof window !== 'undefined') {

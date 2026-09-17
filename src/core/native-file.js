@@ -700,27 +700,56 @@ function getActiveWorkspaceName() {
         }
 
         async function initDesktopIntegration() {
-            const wsName = getActiveWorkspaceName();
-            const savedPath = localStorage.getItem('apogee_file_path_' + wsName);
-            if (savedPath) {
-                activeFilePath = savedPath;
-                if (typeof window !== 'undefined') window.activeFilePath = savedPath;
-                workspaceFilePaths.set(wsName, savedPath);
-                if (typeof window !== 'undefined' && window.workspaceFilePaths) window.workspaceFilePaths.set(wsName, savedPath);
-                updateDiskSyncUIWithFilePath(savedPath);
-                updateDesktopWindowTitle(savedPath);
+            const isDesktop = isDesktopApp() || checkIsTauri();
+            let initialPathLoaded = false;
 
-                if (isDesktopApp() || checkIsTauri()) {
-                    try {
-                        await loadLinkedDesktopFile(savedPath);
-                    } catch (e) {
-                        console.warn("Auto-load linked desktop file error:", e);
+            if (isDesktop && window.ApogeeDesktop) {
+                try {
+                    const initialPath = await window.ApogeeDesktop.getInitialOpenFile();
+                    if (initialPath) {
+                        console.log("Desktop launched with file:", initialPath);
+                        await loadLinkedDesktopFile(initialPath);
+                        initialPathLoaded = true;
+                    }
+                } catch (e) {
+                    console.warn("Error getting initial open file:", e);
+                }
+
+                if (typeof window.ApogeeDesktop.initDesktopEventListeners === 'function') {
+                    window.ApogeeDesktop.initDesktopEventListeners(
+                        async (filePath) => {
+                            console.log("Single-instance forwarded file:", filePath);
+                            if (filePath) {
+                                showToast("Opening workspace from disk...", "fa-folder-open", "text-sky-400");
+                                await loadLinkedDesktopFile(filePath);
+                            }
+                        }
+                    );
+                }
+            }
+
+            if (!initialPathLoaded) {
+                const wsName = getActiveWorkspaceName();
+                const savedPath = localStorage.getItem('apogee_file_path_' + wsName);
+                if (savedPath) {
+                    activeFilePath = savedPath;
+                    if (typeof window !== 'undefined') window.activeFilePath = savedPath;
+                    workspaceFilePaths.set(wsName, savedPath);
+                    if (typeof window !== 'undefined' && window.workspaceFilePaths) window.workspaceFilePaths.set(wsName, savedPath);
+                    updateDiskSyncUIWithFilePath(savedPath);
+                    updateDesktopWindowTitle(savedPath);
+
+                    if (isDesktop) {
+                        try {
+                            await loadLinkedDesktopFile(savedPath);
+                        } catch (e) {
+                            console.warn("Auto-load linked desktop file error:", e);
+                        }
                     }
                 }
             }
 
             // Enable frameless window controls & drag strip in Tauri
-            const isDesktop = isDesktopApp();
             if (isDesktop) {
                 const winControls = document.getElementById('desktop-window-controls');
                 if (winControls) {
@@ -754,7 +783,6 @@ function getActiveWorkspaceName() {
                 }
             });
         }
-
 
 if (typeof window !== "undefined") {
     window.quickSaveApogee = quickSaveApogee;
