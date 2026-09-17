@@ -273,7 +273,6 @@ async function run() {
         // Turn OFF list view
         await evalScript(`window.toggleListView(false)`);
         const toggleInExpandedWorkspaceWhenInactive = await evalScript(`document.getElementById('view-mode-toggle').checked === false`);
-
         testResults.push({ 
             name: `Workspace Settings: flat list toggle checkbox copies active/inactive state on expansion`, 
             pass: toggleInExpandedWorkspaceWhenActive && toggleInExpandedWorkspaceWhenInactive 
@@ -281,6 +280,53 @@ async function run() {
     } catch (e) {
         testResults.push({ name: `List View Toggle & Sync`, pass: false, error: e.message });
     }
+
+    // Test 8: Desktop Native Integration & Window Controls
+    try {
+        const desktopFunctionsExist = await evalScript(`
+            typeof window.initDesktopIntegration === 'function' &&
+            typeof window.quickSaveApogee === 'function' &&
+            typeof window.openApogeeFileAction === 'function' &&
+            typeof window.saveApogeeFileAsAction === 'function' &&
+            typeof window.desktopMinimizeWindow === 'function' &&
+            typeof window.desktopMaximizeWindow === 'function' &&
+            typeof window.desktopCloseWindow === 'function'
+        `);
+        testResults.push({ name: `Desktop Integration: Native bridge functions exposed`, pass: desktopFunctionsExist });
+
+        // Simulate desktop app mode to verify frameless window controls activation
+        await evalScript(`
+            window.__TAURI__ = {};
+            window.initDesktopIntegration();
+        `);
+        const winControlsVisible = await evalScript(`
+            !document.getElementById('desktop-window-controls').classList.contains('hidden')
+        `);
+        const topDragVisible = await evalScript(`
+            !document.getElementById('tauri-top-drag-strip').classList.contains('hidden')
+        `);
+        testResults.push({ 
+            name: `Desktop Integration: Frameless window controls and drag strip activate in desktop mode`, 
+            pass: winControlsVisible && topDragVisible 
+        });
+
+        // Command palette includes desktop actions when in desktop mode
+        await evalScript(`
+            window.openCommandPalette();
+            window.updateCommandPaletteResults('window');
+        `);
+        const commandPaletteHasDesktop = await evalScript(`
+            Array.from(document.querySelectorAll('.cmd-palette-item')).some(el => el.textContent.includes('Minimize') || el.textContent.includes('Maximize'))
+        `);
+        await evalScript(`window.closeCommandPalette();`);
+        testResults.push({ 
+            name: `Desktop Integration: Command palette contains desktop window actions`, 
+            pass: commandPaletteHasDesktop 
+        });
+    } catch (e) {
+        testResults.push({ name: `Desktop Integration`, pass: false, error: e.message });
+    }
+
 
     console.log("\n==================== TEST RESULTS ====================");
     let allPassed = true;

@@ -3,10 +3,17 @@
  */
 import { state } from "./state.js";
 import { escapeHtml, showToast } from "./utils.js";
+import { isDesktopApp, checkIsTauri } from "../bridge/platform.js";
 
 let currentWorkspaceName = 'Default';
+let activeFilePath = null;
+let workspaceFilePaths = new Map();
+let activeFileHandle = null;
+let workspaceFileHandles = new Map();
+let autoSaveApogeeDiskTimeout = null;
 
 function getActiveWorkspaceName() {
+
     return (typeof window !== 'undefined' && window.currentWorkspaceName) 
         ? window.currentWorkspaceName 
         : (typeof getCurrentWorkspaceName === 'function' ? getCurrentWorkspaceName() : currentWorkspaceName);
@@ -103,7 +110,8 @@ function getActiveWorkspaceName() {
             } else {
                 updateDiskSyncUI(null);
             }
-            updateStatus(true);
+            if (typeof window.updateStatus === 'function') window.updateStatus(true);
+            else if (typeof updateStatus === 'function') updateStatus(true);
         }
 
         async function saveToApogeeFilePath(filePath) {
@@ -354,18 +362,37 @@ function getActiveWorkspaceName() {
                     updateDesktopWindowTitle(filePath);
                 }
 
-                saveWorkspace();
-                updateSprintUI();
-                renderWorkspacePills();
-                updateCoreUILists();
-                restartSimulation();
-                if (isListView) renderListView();
-                setTimeout(() => zoomToFit(500), 100);
+                if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
+                else if (typeof saveWorkspace === 'function') saveWorkspace();
+
+                if (typeof window.updateSprintUI === 'function') window.updateSprintUI();
+                else if (typeof updateSprintUI === 'function') updateSprintUI();
+
+                if (typeof window.renderWorkspacePills === 'function') window.renderWorkspacePills();
+                else if (typeof renderWorkspacePills === 'function') renderWorkspacePills();
+
+                if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
+                else if (typeof updateCoreUILists === 'function') updateCoreUILists();
+
+                if (typeof window.restartSimulation === 'function') window.restartSimulation();
+                else if (typeof restartSimulation === 'function') restartSimulation();
+
+                if (window.isListView && typeof window.renderListView === 'function') window.renderListView();
+                else if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') renderListView();
+
+                setTimeout(() => {
+                    if (typeof window.zoomToFit === 'function') window.zoomToFit(500);
+                    else if (typeof zoomToFit === 'function') zoomToFit(500);
+                }, 100);
 
                 const base = filePath ? filePath.split('/').pop().split('\\').pop() : (projectName || 'Workspace');
                 showToast(`Loaded "${base}" successfully!`, "fa-folder-open", "text-emerald-400");
-                closeBackup();
-                closeWorkspaceModal();
+
+                if (typeof window.closeBackup === 'function') window.closeBackup();
+                else if (typeof closeBackup === 'function') closeBackup();
+
+                if (typeof window.closeWorkspaceModal === 'function') window.closeWorkspaceModal();
+                else if (typeof closeWorkspaceModal === 'function') closeWorkspaceModal();
             } catch (err) {
                 console.error("Load Apogee file error:", err);
                 showToast(`Failed to parse file: ${err.message}`, "fa-triangle-exclamation", "text-rose-400");
@@ -493,7 +520,8 @@ function getActiveWorkspaceName() {
 
             updateDiskSyncUI(null);
             updateDesktopWindowTitle(null);
-            updateStatus(true);
+            if (typeof window.updateStatus === 'function') window.updateStatus(true);
+            else if (typeof updateStatus === 'function') updateStatus(true);
             showToast("Disk file unlinked.", "fa-info-circle", "text-slate-300");
         }
 
@@ -610,7 +638,17 @@ if (typeof window !== "undefined") {
     window.saveToApogeeFilePath = saveToApogeeFilePath;
     window.getApogeePayload = getApogeePayload;
     window.autoSaveToApogeeFile = autoSaveToApogeeFile;
+    window.initDesktopIntegration = initDesktopIntegration;
+    window.linkLocalFile = linkLocalFile;
+    window.unlinkLocalFile = unlinkLocalFile;
+    window.requestDiskPermission = requestDiskPermission;
+    window.updateDiskSyncUI = updateDiskSyncUI;
+    window.updateDiskSyncUIWithFilePath = updateDiskSyncUIWithFilePath;
+    window.desktopMinimizeWindow = desktopMinimizeWindow;
+    window.desktopMaximizeWindow = desktopMaximizeWindow;
+    window.desktopCloseWindow = desktopCloseWindow;
 }
+
 export {
     quickSaveApogee,
     saveApogeeFileAsAction,
@@ -618,5 +656,15 @@ export {
     loadApogeeFileData,
     saveToApogeeFilePath,
     getApogeePayload,
-    autoSaveToApogeeFile
+    autoSaveToApogeeFile,
+    initDesktopIntegration,
+    linkLocalFile,
+    unlinkLocalFile,
+    requestDiskPermission,
+    updateDiskSyncUI,
+    updateDiskSyncUIWithFilePath,
+    desktopMinimizeWindow,
+    desktopMaximizeWindow,
+    desktopCloseWindow
 };
+

@@ -22,8 +22,15 @@ export function isDesktopApp() {
     return !!(checkIsTauri() || isStandalonePWA());
 }
 
+if (typeof window !== 'undefined') {
+    window.checkIsTauri = checkIsTauri;
+    window.isStandalonePWA = isStandalonePWA;
+    window.isDesktopApp = isDesktopApp;
+}
+
 export default {
     checkIsTauri,
     isStandalonePWA,
     isDesktopApp
 };
+

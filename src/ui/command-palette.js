@@ -5,6 +5,7 @@
 
 import { state } from "../core/state.js";
 import { escapeHtml, showToast } from "../core/utils.js";
+import { isDesktopApp } from "../bridge/platform.js";
 
 let paletteResults = [];
 let paletteSelectedIndex = 0;
