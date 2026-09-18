@@ -12,6 +12,10 @@ let currentQuickAddData = null;
 
         /* --- 1. IN-CANVAS QUICK-ADD ("SPAWN SATELLITE") --- */
         function handleCanvasDblClick(e) {
+            if (state.isCanvasLocked) {
+                showToast("Canvas is locked (Alt+L to unlock)", "fa-lock", "text-amber-400");
+                return;
+            }
             const gNode = (window.g && typeof window.g.node === 'function') ? window.g.node() : document.querySelector('#canvas-container svg g');
             const [canvasX, canvasY] = (typeof d3 !== 'undefined' && gNode) ? d3.pointer(e, gNode) : [e.clientX, e.clientY];
             

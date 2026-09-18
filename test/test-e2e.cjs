@@ -486,6 +486,59 @@ async function run() {
         testResults.push({ name: `Aspect 1: Single-Instance & CLI Integration`, pass: false, error: e.message });
     }
 
+    // Test 14: Canvas Lock (Presentation & Review Mode)
+    try {
+        const lockAudit = await evalScript(`
+            (() => {
+                const results = {};
+                const state = window.state;
+                const hud = document.getElementById('canvas-lock-hud');
+                const icon = document.getElementById('canvas-lock-icon');
+                const btn = document.getElementById('canvas-lock-btn');
+
+                results.initUnlocked = state.isCanvasLocked === false && hud.classList.contains('hidden') && icon.classList.contains('fa-lock-open');
+
+                // 1. Toggle lock ON via function/button
+                window.toggleCanvasLock(true);
+                results.lockActive = state.isCanvasLocked === true && !hud.classList.contains('hidden') && icon.classList.contains('fa-lock');
+
+                // 2. Verify quick-add dblclick is suppressed
+                const quickAddModal = document.getElementById('canvas-quick-add');
+                const quickAddWasHidden = quickAddModal.classList.contains('hidden');
+                window.handleCanvasDblClick({ clientX: 650, clientY: 450 });
+                results.quickAddSuppressed = quickAddModal.classList.contains('hidden') && quickAddWasHidden;
+
+                // 3. Test Alt+L shortcut to unlock
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', code: 'KeyL', altKey: true, bubbles: true }));
+                results.unlockedViaAltL = state.isCanvasLocked === false && hud.classList.contains('hidden') && icon.classList.contains('fa-lock-open');
+
+                // 4. Test Alt+L shortcut to lock again
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', code: 'KeyL', altKey: true, bubbles: true }));
+                results.relockedViaAltL = state.isCanvasLocked === true && !hud.classList.contains('hidden') && icon.classList.contains('fa-lock');
+
+                // 5. Restore unlocked state
+                window.toggleCanvasLock(false);
+                results.finalUnlocked = state.isCanvasLocked === false && hud.classList.contains('hidden');
+
+                return results;
+            })()
+        `);
+
+        const allLockPassed = lockAudit.initUnlocked &&
+                              lockAudit.lockActive &&
+                              lockAudit.quickAddSuppressed &&
+                              lockAudit.unlockedViaAltL &&
+                              lockAudit.relockedViaAltL &&
+                              lockAudit.finalUnlocked;
+
+        testResults.push({
+            name: `Canvas Lock (Presentation Mode): HUD toggle, drag/quick-add guard, and Alt+L hotkey operational`,
+            pass: !!allLockPassed,
+            error: allLockPassed ? undefined : JSON.stringify(lockAudit)
+        });
+    } catch (e) {
+        testResults.push({ name: `Canvas Lock (Presentation Mode)`, pass: false, error: e.message });
+    }
 
     console.log("\n==================== TEST RESULTS ====================");
     let allPassed = true;

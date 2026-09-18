@@ -257,6 +257,48 @@ let activeTasks = [];
             showToast("Restored orbital balance and cores!", "fa-arrows-rotate", "text-amber-400");
         }
 
+        function toggleCanvasLock(forceValue) {
+            if (typeof forceValue === 'boolean') {
+                state.isCanvasLocked = forceValue;
+            } else {
+                state.isCanvasLocked = !state.isCanvasLocked;
+            }
+
+            const hudBanner = document.getElementById('canvas-lock-hud');
+            const lockBtn = document.getElementById('canvas-lock-btn');
+            const lockIcon = document.getElementById('canvas-lock-icon');
+
+            if (state.isCanvasLocked) {
+                if (hudBanner) {
+                    hudBanner.classList.remove('hidden');
+                }
+                if (lockBtn) {
+                    lockBtn.classList.add('text-amber-400', 'border', 'border-amber-500/40', 'bg-amber-500/10');
+                    lockBtn.classList.remove('text-slate-400');
+                    lockBtn.setAttribute('title', 'Unlock Canvas (Alt+L)');
+                }
+                if (lockIcon) {
+                    lockIcon.classList.remove('fa-lock-open');
+                    lockIcon.classList.add('fa-lock');
+                }
+                showToast("Canvas Locked (Presentation Mode)", "fa-lock", "text-amber-400");
+            } else {
+                if (hudBanner) {
+                    hudBanner.classList.add('hidden');
+                }
+                if (lockBtn) {
+                    lockBtn.classList.remove('text-amber-400', 'border', 'border-amber-500/40', 'bg-amber-500/10');
+                    lockBtn.classList.add('text-slate-400');
+                    lockBtn.setAttribute('title', 'Lock Canvas (Alt+L)');
+                }
+                if (lockIcon) {
+                    lockIcon.classList.remove('fa-lock');
+                    lockIcon.classList.add('fa-lock-open');
+                }
+                showToast("Canvas Unlocked", "fa-lock-open", "text-emerald-400");
+            }
+        }
+
         function zoomToFit(duration = 750) {
             if (isListView) return;
             let targetCores = state.cores.filter(c => c.status !== 'Completed');
@@ -1135,6 +1177,7 @@ let activeTasks = [];
         let dragCandidateCore = null;
 
         function dragstarted(e, d) { 
+            if (state.isCanvasLocked) return;
             wakeRenderLoop();
             if (e.sourceEvent && e.sourceEvent.target && e.sourceEvent.target.closest && e.sourceEvent.target.closest('.moon-dot')) {
                 return;
@@ -1156,6 +1199,7 @@ let activeTasks = [];
         }
 
         function dragged(e, d) { 
+            if (state.isCanvasLocked) return;
             if (e.sourceEvent && e.sourceEvent.target && e.sourceEvent.target.closest && e.sourceEvent.target.closest('.moon-dot')) {
                 return;
             }
@@ -1224,6 +1268,7 @@ let activeTasks = [];
         }
 
         function dragended(e, d) { 
+            if (state.isCanvasLocked) return;
             if (e.sourceEvent && e.sourceEvent.target && e.sourceEvent.target.closest && e.sourceEvent.target.closest('.moon-dot')) {
                 dragStartPos = null;
                 hasDragged = false;
@@ -1740,6 +1785,13 @@ let activeTasks = [];
                     return;
                 }
 
+                // Alt+L: Toggle Canvas Lock (Presentation & Review Mode)
+                if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'l' || e.key === 'L')) {
+                    e.preventDefault();
+                    toggleCanvasLock();
+                    return;
+                }
+
                 // File Shortcuts: Ctrl+S (Save), Ctrl+Shift+S (Save As), Ctrl+O (Open)
                 if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 's' || e.key === 'S')) {
                     e.preventDefault();
@@ -1846,18 +1898,30 @@ let activeTasks = [];
                 // Snap selected satellite to orbit (1: Inner/Focus, 2: Middle/Up-Next, 3: Outer/Backlog)
                 if (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') {
                     e.preventDefault();
+                    if (state.isCanvasLocked) {
+                        showToast('Canvas is locked (Alt+L to unlock)', 'fa-lock', 'text-amber-400');
+                        return;
+                    }
                     if (typeof window.snapSelectedTaskOrbit === 'function') window.snapSelectedTaskOrbit('inner');
                     else if (typeof snapSelectedTaskOrbit === 'function') snapSelectedTaskOrbit('inner');
                     return;
                 }
                 if (e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2') {
                     e.preventDefault();
+                    if (state.isCanvasLocked) {
+                        showToast('Canvas is locked (Alt+L to unlock)', 'fa-lock', 'text-amber-400');
+                        return;
+                    }
                     if (typeof window.snapSelectedTaskOrbit === 'function') window.snapSelectedTaskOrbit('middle');
                     else if (typeof snapSelectedTaskOrbit === 'function') snapSelectedTaskOrbit('middle');
                     return;
                 }
                 if (e.key === '3' || e.code === 'Digit3' || e.code === 'Numpad3') {
                     e.preventDefault();
+                    if (state.isCanvasLocked) {
+                        showToast('Canvas is locked (Alt+L to unlock)', 'fa-lock', 'text-amber-400');
+                        return;
+                    }
                     if (typeof window.snapSelectedTaskOrbit === 'function') window.snapSelectedTaskOrbit('outer');
                     else if (typeof snapSelectedTaskOrbit === 'function') snapSelectedTaskOrbit('outer');
                     return;
@@ -1878,6 +1942,10 @@ let activeTasks = [];
                 if (e.key === 'c' || e.key === 'C') {
                     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
                         e.preventDefault();
+                        if (state.isCanvasLocked) {
+                            showToast('Canvas is locked (Alt+L to unlock)', 'fa-lock', 'text-amber-400');
+                            return;
+                        }
                         if (typeof window.toggleSelectedTaskCompletion === 'function') {
                             window.toggleSelectedTaskCompletion();
                         } else if (typeof toggleSelectedTaskCompletion === 'function') {
@@ -1909,6 +1977,10 @@ let activeTasks = [];
                         const selectedTaskIds = window.selectedTaskIds || new Set();
                         if (selectedTaskIds.size > 0) {
                             e.preventDefault();
+                            if (state.isCanvasLocked) {
+                                showToast('Canvas is locked (Alt+L to unlock)', 'fa-lock', 'text-amber-400');
+                                return;
+                            }
                             if (typeof window.batchDeleteSelected === 'function') {
                                 window.batchDeleteSelected();
                             } else if (typeof batchDeleteSelected === 'function') {
@@ -2019,6 +2091,7 @@ if (typeof window !== "undefined") {
     window.canvasZoomReset = canvasZoomReset;
     window.canvasZoomFit = canvasZoomFit;
     window.canvasRelaxLayout = canvasRelaxLayout;
+    window.toggleCanvasLock = toggleCanvasLock;
     window.zoomToFit = zoomToFit;
     window.updateCanvasEmptyState = updateCanvasEmptyState;
     window.focusAddCore = focusAddCore;
@@ -2037,6 +2110,7 @@ export {
     canvasZoomReset,
     canvasZoomFit,
     canvasRelaxLayout,
+    toggleCanvasLock,
     zoomToFit,
     updateCanvasEmptyState,
     focusAddCore,

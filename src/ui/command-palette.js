@@ -136,6 +136,16 @@ let paletteSelectedIndex = 0;
                 { id: 'view_toggle', title: 'Toggle Canvas / List View', subtitle: 'Switch between orbital canvas and flat table view', category: 'View', icon: 'fa-table-list', iconColor: 'text-sky-400', shortcut: 'L', action: () => (typeof window.toggleListView === 'function' ? window.toggleListView() : toggleListView()) },
                 { id: 'view_sidebar', title: 'Toggle Sidebar Navigation', subtitle: 'Collapse or expand the left sidebar', category: 'View', icon: 'fa-bars', iconColor: 'text-slate-400', shortcut: 'Ctrl+B', action: () => toggleSidebar() },
                 { id: 'view_zoomfit', title: 'Zoom to Fit Entire Universe', subtitle: 'Fit all cores and satellites into view', category: 'View', icon: 'fa-expand', iconColor: 'text-indigo-400', shortcut: 'Z', action: () => zoomToFit() },
+                { 
+                    id: 'cmd_toggle_canvas_lock', 
+                    title: state.isCanvasLocked ? 'Unlock Canvas (Exit Presentation Mode)' : 'Lock Canvas (Presentation & Review Mode)', 
+                    subtitle: state.isCanvasLocked ? 'Re-enable drag, drop, and edit capabilities on canvas' : 'Freeze node dragging and quick-add for presentations and reviews', 
+                    category: 'View', 
+                    icon: state.isCanvasLocked ? 'fa-lock-open' : 'fa-lock', 
+                    iconColor: 'text-amber-400', 
+                    shortcut: 'Alt+L', 
+                    action: () => (typeof window.toggleCanvasLock === 'function' ? window.toggleCanvasLock() : null) 
+                },
                 ...(typeof soloCoreId !== 'undefined' && soloCoreId ? [{
                     id: 'cmd_exit_solo',
                     title: 'Exit Solo Core Mode',

@@ -651,6 +651,16 @@
         </button>
     </div>
 
+    <!-- CANVAS LOCKED HUD BANNER -->
+    <div id="canvas-lock-hud" class="fixed top-6 left-1/2 -translate-x-1/2 z-30 hidden flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-md border border-amber-500/60 shadow-2xl text-xs text-slate-200 select-none">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+        <span class="flex items-center gap-1.5"><i class="fa-solid fa-lock text-amber-400"></i> Canvas Locked (Presentation Mode)</span>
+        <span class="text-slate-600">|</span>
+        <button type="button" onclick="toggleCanvasLock(false)" class="text-slate-300 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800 transition-colors flex items-center gap-1 font-semibold">
+            <span>Unlock</span> <kbd class="px-1 text-[10px] bg-slate-800 border border-slate-600 rounded text-slate-400 font-mono">Alt+L</kbd>
+        </button>
+    </div>
+
     <!-- CANVAS ZOOM & NAVIGATION HUD -->
     <div id="canvas-hud" class="fixed bottom-6 right-6 z-30 flex flex-col items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 shadow-2xl transition-all select-none gap-1">
         <button onclick="canvasZoomIn()" title="Zoom In (+)" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none">
@@ -668,6 +678,10 @@
         </button>
         <button onclick="canvasRelaxLayout()" title="Unpin Cores & Restore Orbital Balance" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-300 hover:text-amber-400 hover:bg-slate-800 transition-colors focus:outline-none">
             <i class="fa-solid fa-arrows-rotate text-xs"></i>
+        </button>
+        <div class="w-6 h-px bg-slate-700/70 my-0.5"></div>
+        <button onclick="toggleCanvasLock()" title="Lock Canvas (Alt+L)" id="canvas-lock-btn" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-800 transition-colors focus:outline-none">
+            <i class="fa-solid fa-lock-open text-xs" id="canvas-lock-icon"></i>
         </button>
     </div>
 
@@ -1681,6 +1695,10 @@
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-200">Toggle Canvas / List View</span>
                                 <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">L</kbd>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-200">Toggle Canvas Lock (View-Only)</span>
+                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Alt+L</kbd>
                             </div>
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-200">Toggle Sidebar Navigation</span>

@@ -23,6 +23,7 @@ export function createInitialState() {
         eventHorizonEnabled: true,
         eventHorizonDays: 30,
         keyboardShortcutsEnabled: true,
+        isCanvasLocked: false,
         sprint: createDefaultSprint(),
         sprintHistory: [],
         workflow: {
