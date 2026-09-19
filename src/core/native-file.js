@@ -296,6 +296,7 @@ function getActiveWorkspaceName() {
                 if (parsed && parsed.apogeeSignature === 'APOGEE_WORKSPACE' && parsed.state) {
                     targetData = parsed.state;
                     projectName = parsed.workspaceName;
+                    if (typeof window !== 'undefined' && parsed.savedAt) window._lastLoadedSavedAt = parsed.savedAt;
                 } else if (parsed && (parsed.cores || parsed.tasks)) {
                     targetData = parsed;
                 } else if (parsed && parsed.data && parsed.data.cores) {
@@ -760,6 +761,25 @@ function getActiveWorkspaceName() {
                 if (topDrag) {
                     topDrag.classList.remove('hidden');
                 }
+
+                // Auto-refresh canvas when window gains focus if disk file was updated (e.g. by apogee CLI or git hook)
+                window.addEventListener('focus', async () => {
+                    const curPath = activeFilePath || (typeof window !== 'undefined' && window.activeFilePath);
+                    if (curPath && typeof loadLinkedDesktopFile === 'function') {
+                        const invoker = getTauriInvoker();
+                        if (invoker) {
+                            try {
+                                const diskContent = await invoker('read_apogee_file', { path: curPath });
+                                if (diskContent) {
+                                    const parsed = JSON.parse(diskContent);
+                                    if (parsed.savedAt && parsed.savedAt !== window._lastLoadedSavedAt) {
+                                        loadApogeeFileData(diskContent, curPath);
+                                    }
+                                }
+                            } catch (e) {}
+                        }
+                    }
+                });
             }
 
             // Window Drag & Drop for .apogee and .json files

@@ -74,6 +74,27 @@ npm run build:desktop  # Compiles native desktop executable
 
 ---
 
+## Developer CLI Companion (Phase 2)
+
+Apogee includes a sub-millisecond command-line interface that allows you to manage tasks and integrate sprint status directly into your terminal and git workflow without opening the graphical canvas:
+
+```bash
+apogee status                       # Display active Focus orbit, Cores, Up Next, and Blockers
+apogee done <id>                    # Complete an orbiter (aliases: close, finish)
+apogee focus <id>                   # Promote an orbiter to the Focus ring (In Progress)
+apogee add "Title" [flags]          # Quick-launch a satellite into orbit
+apogee hook install                 # Install git commit-msg hook into current repository
+apogee hook parse <msg|file>        # Process commit messages for task directives
+```
+
+### Git Commit Directives
+When the commit hook is installed (`apogee hook install`), tasks advance automatically upon committing code:
+* `[apogee:close:T-12]` or `[apogee:done:T-12]` — Marks task `T-12` completed.
+* `[apogee:focus:T-12]` — Promotes task `T-12` to the inner Focus orbit.
+* `fixes #T-12` or `closes #T-12` — Standard GitHub/Linear commit syntax.
+
+---
+
 ## Repository Structure
 
 ```text

@@ -29,17 +29,29 @@ async fn pick_apogee_save_file(app: tauri::AppHandle, default_name: Option<Strin
     rx.await.map_err(|e| format!("Dialog communication error: {}", e))
 }
 
+fn record_last_workspace(path: &str) {
+    if let Ok(home) = std::env::var("HOME") {
+        let conf_dir = std::path::PathBuf::from(home).join(".config/apogee");
+        let _ = std::fs::create_dir_all(&conf_dir);
+        let _ = std::fs::write(conf_dir.join("last_workspace.path"), path);
+    }
+}
+
 #[tauri::command]
 fn save_apogee_file(path: String, content: String) -> Result<(), String> {
     if let Some(parent) = std::path::Path::new(&path).parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    std::fs::write(&path, content).map_err(|e| format!("Failed to write file {}: {}", path, e))
+    std::fs::write(&path, &content).map_err(|e| format!("Failed to write file {}: {}", path, e))?;
+    record_last_workspace(&path);
+    Ok(())
 }
 
 #[tauri::command]
 fn read_apogee_file(path: String) -> Result<String, String> {
-    std::fs::read_to_string(&path).map_err(|e| format!("Failed to read file {}: {}", path, e))
+    let content = std::fs::read_to_string(&path).map_err(|e| format!("Failed to read file {}: {}", path, e))?;
+    record_last_workspace(&path);
+    Ok(content)
 }
 
 #[tauri::command]
