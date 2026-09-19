@@ -24,6 +24,9 @@ export function createInitialState() {
         eventHorizonDays: 30,
         keyboardShortcutsEnabled: true,
         isCanvasLocked: false,
+        orbitalClusteringEnabled: true,
+        orbitalClusterThreshold: 8,
+        focusFilter: null,
         sprint: createDefaultSprint(),
         sprintHistory: [],
         workflow: {

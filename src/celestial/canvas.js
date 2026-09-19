@@ -8,9 +8,14 @@ import { escapeHtml, showToast } from "../core/utils.js";
 import { orbitRadii } from "../core/constants.js";
 import { saveWorkspace } from "../core/storage.js";
 
-let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup, linkGroup, coreGroup, taskGroup;
+let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup, linkGroup, coreGroup, taskGroup, clusterGroup;
 let activeCores = [];
 let activeTasks = [];
+let activeClusters = [];
+
+function getActiveClusters() {
+    return activeClusters;
+}
 
         /* --- CANVAS EMPTY STATE & NAVIGATION HELPERS --- */
         function updateCanvasEmptyState() {
@@ -216,6 +221,8 @@ let activeTasks = [];
             window.coreGroup = coreGroup;
             taskGroup = g.append("g").attr("class", "tasks");
             window.taskGroup = taskGroup;
+            clusterGroup = g.append("g").attr("class", "orbital-clusters");
+            window.clusterGroup = clusterGroup;
 
             simulation = d3.forceSimulation()
                 .force("charge", d3.forceManyBody().strength(d => d.isCore ? -300 : -150))
@@ -296,6 +303,295 @@ let activeTasks = [];
                     lockIcon.classList.add('fa-lock-open');
                 }
                 showToast("Canvas Unlocked", "fa-lock-open", "text-emerald-400");
+            }
+        }
+
+        /* --- 5. FOCUS ISOLATION FILTERS (Phase 1: Shift+1, Shift+2, Shift+3, Shift+B) --- */
+        function setFocusFilter(type) {
+            if (!['inner', 'middle', 'outer', 'blockers'].includes(type)) return;
+            state.focusFilter = type;
+            applyFocusFilter();
+            updateFocusFilterHUD();
+            
+            const labels = {
+                inner: 'Active Ring (Inner)',
+                middle: 'Up Next Ring (Middle)',
+                outer: 'Backlog Ring (Outer)',
+                blockers: 'Critical Blocker Path'
+            };
+            const icons = {
+                inner: { icon: 'fa-bullseye', color: 'text-emerald-400' },
+                middle: { icon: 'fa-circle-dot', color: 'text-sky-400' },
+                outer: { icon: 'fa-inbox', color: 'text-indigo-400' },
+                blockers: { icon: 'fa-lock', color: 'text-rose-400' }
+            };
+            const cfg = icons[type] || { icon: 'fa-bullseye', color: 'text-emerald-400' };
+            showToast(`Focus Filter: ${labels[type]}`, cfg.icon, cfg.color);
+        }
+
+        function clearFocusFilter() {
+            if (!state.focusFilter) return;
+            state.focusFilter = null;
+            applyFocusFilter();
+            updateFocusFilterHUD();
+            showToast("Isolation Filter Cleared (All Orbits Visible)", "fa-eye", "text-slate-300");
+        }
+
+        function toggleFocusFilter(type) {
+            if (state.focusFilter === type) {
+                clearFocusFilter();
+            } else {
+                setFocusFilter(type);
+            }
+        }
+
+        function updateFocusFilterHUD() {
+            const hud = document.getElementById('canvas-filter-hud');
+            const label = document.getElementById('canvas-filter-label');
+            const ping = document.getElementById('canvas-filter-ping');
+            if (!hud) return;
+
+            if (!state.focusFilter) {
+                hud.classList.add('hidden');
+                return;
+            }
+
+            hud.classList.remove('hidden');
+            
+            const filterConfig = {
+                inner: {
+                    text: 'Focus: Active Ring (Inner)',
+                    icon: 'fa-bullseye',
+                    colorClass: 'text-emerald-400',
+                    pingClass: 'bg-emerald-400'
+                },
+                middle: {
+                    text: 'Focus: Up Next Ring (Middle)',
+                    icon: 'fa-circle-dot',
+                    colorClass: 'text-sky-400',
+                    pingClass: 'bg-sky-400'
+                },
+                outer: {
+                    text: 'Focus: Backlog Ring (Outer)',
+                    icon: 'fa-inbox',
+                    colorClass: 'text-indigo-400',
+                    pingClass: 'bg-indigo-400'
+                },
+                blockers: {
+                    text: 'Focus: Critical Blocker Path',
+                    icon: 'fa-lock',
+                    colorClass: 'text-rose-400',
+                    pingClass: 'bg-rose-500'
+                }
+            };
+
+            const cfg = filterConfig[state.focusFilter] || filterConfig.inner;
+            if (label) {
+                label.innerHTML = `<i class="fa-solid ${cfg.icon} ${cfg.colorClass}"></i> ${escapeHtml(cfg.text)}`;
+            }
+            if (ping) {
+                ping.className = `w-2 h-2 rounded-full ${cfg.pingClass} animate-ping`;
+            }
+        }
+
+        function applyFocusFilter() {
+            if (!svg) return;
+            const filter = state.focusFilter;
+            
+            if (!filter) {
+                svg.classed('focus-filter-active', false);
+                if (taskGroup) taskGroup.selectAll(".task-node-group").classed("filter-dimmed", false);
+                if (orbitGroup) {
+                    orbitGroup.selectAll(".orbit-ring").classed("filter-dimmed", false);
+                    orbitGroup.selectAll(".core-orbits").classed("filter-dimmed", false);
+                }
+                if (taskLinkGroup) taskLinkGroup.selectAll(".task-connector").classed("filter-dimmed", false);
+                if (taskPulseGroup) taskPulseGroup.selectAll(".task-pulse").classed("filter-dimmed", false);
+                if (clusterGroup) clusterGroup.selectAll(".cluster-node-group").classed("filter-dimmed", false);
+                return;
+            }
+
+            svg.classed('focus-filter-active', true);
+
+            // Build blocker set if filter is 'blockers'
+            let blockerTaskIds = new Set();
+            if (filter === 'blockers') {
+                activeTasks.forEach(t => {
+                    const isBlocked = (typeof isTaskBlocked === 'function') && isTaskBlocked(t);
+                    const isWell = (typeof getBlockerWellInfo === 'function') && getBlockerWellInfo(t.id).isWell;
+                    const isExplicitBlocked = t.status === 'Blocked';
+                    const hasDependencies = (t.dependsOn && t.dependsOn.length > 0);
+                    const isBlockingOthers = activeTasks.some(other => (other.dependsOn || []).includes(t.id));
+
+                    if (isBlocked || isWell || isExplicitBlocked || hasDependencies || isBlockingOthers) {
+                        blockerTaskIds.add(t.id);
+                    }
+                });
+            }
+
+            // Filter Tasks
+            if (taskGroup) {
+                taskGroup.selectAll(".task-node-group").each(function(t) {
+                    let isMatch = false;
+                    if (filter === 'inner') isMatch = (t.phase === 'inner');
+                    else if (filter === 'middle') isMatch = (t.phase === 'middle');
+                    else if (filter === 'outer') isMatch = (t.phase === 'outer');
+                    else if (filter === 'blockers') isMatch = blockerTaskIds.has(t.id);
+
+                    d3.select(this).classed("filter-dimmed", !isMatch);
+                });
+            }
+
+            // Filter Orbit Rings
+            if (orbitGroup) {
+                orbitGroup.selectAll(".orbit-ring").each(function() {
+                    const ringEl = d3.select(this);
+                    let isMatch = true;
+                    if (filter === 'inner') isMatch = ringEl.classed('orbit-inner');
+                    else if (filter === 'middle') isMatch = ringEl.classed('orbit-middle');
+                    else if (filter === 'outer') isMatch = ringEl.classed('orbit-outer');
+                    else if (filter === 'blockers') isMatch = true;
+                    ringEl.classed("filter-dimmed", !isMatch);
+                });
+            }
+
+            // Filter Connectors
+            if (taskLinkGroup) {
+                taskLinkGroup.selectAll(".task-connector").each(function(d) {
+                    let isMatch = false;
+                    if (filter === 'blockers') {
+                        const sMatch = d.source && blockerTaskIds.has(d.source.id);
+                        const tMatch = d.target && blockerTaskIds.has(d.target.id);
+                        isMatch = (sMatch || tMatch);
+                    } else {
+                        const sMatch = d.source && d.source.phase === filter;
+                        const tMatch = d.target && d.target.phase === filter;
+                        isMatch = (sMatch && tMatch);
+                    }
+                    d3.select(this).classed("filter-dimmed", !isMatch);
+                });
+            }
+
+            if (taskPulseGroup) {
+                taskPulseGroup.selectAll(".task-pulse").each(function(d) {
+                    let isMatch = false;
+                    if (filter === 'blockers') {
+                        const sMatch = d.source && blockerTaskIds.has(d.source.id);
+                        const tMatch = d.target && blockerTaskIds.has(d.target.id);
+                        isMatch = (sMatch || tMatch);
+                    } else {
+                        const sMatch = d.source && d.source.phase === filter;
+                        const tMatch = d.target && d.target.phase === filter;
+                        isMatch = (sMatch && tMatch);
+                    }
+                    d3.select(this).classed("filter-dimmed", !isMatch);
+                });
+            }
+
+            // Filter Clusters
+            if (clusterGroup) {
+                clusterGroup.selectAll(".cluster-node-group").each(function(cl) {
+                    let isMatch = false;
+                    if (filter === 'blockers') {
+                        isMatch = cl.tasks.some(t => blockerTaskIds.has(t.id));
+                    } else {
+                        isMatch = (cl.phase === filter);
+                    }
+                    d3.select(this).classed("filter-dimmed", !isMatch);
+                });
+            }
+        }
+
+        /* --- 6. ORBITAL CLUSTERING ENGINE & POPOVER (Phase 1: Alt+C) --- */
+        function toggleOrbitalClustering(forceValue) {
+            if (typeof forceValue === 'boolean') {
+                state.orbitalClusteringEnabled = forceValue;
+            } else {
+                state.orbitalClusteringEnabled = (state.orbitalClusteringEnabled === false);
+            }
+            
+            closeClusterPopover();
+            
+            const btn = document.getElementById('canvas-cluster-btn');
+            if (btn) {
+                if (state.orbitalClusteringEnabled !== false) {
+                    btn.classList.add('text-sky-400');
+                    btn.classList.remove('text-slate-400');
+                    btn.setAttribute('title', 'Orbital Clustering Active (Alt+C to disable)');
+                } else {
+                    btn.classList.remove('text-sky-400');
+                    btn.classList.add('text-slate-400');
+                    btn.setAttribute('title', 'Orbital Clustering Disabled (Alt+C to enable)');
+                }
+            }
+            
+            restartSimulation(0.3);
+            showToast(state.orbitalClusteringEnabled !== false ? "Orbital Clustering Enabled (>8 Orbiters Grouped)" : "Orbital Clustering Disabled (All Satellites Expanded)", "fa-boxes-stacked", "text-sky-400");
+        }
+
+        function openClusterPopover(cluster, clientX, clientY) {
+            const popover = document.getElementById('orbital-cluster-popover');
+            const titleEl = document.getElementById('cluster-popover-title');
+            const listEl = document.getElementById('cluster-popover-list');
+            if (!popover || !listEl) return;
+
+            if (titleEl) {
+                titleEl.textContent = `${cluster.phaseLabel} Orbit Cluster (${cluster.tasks.length} Orbiters)`;
+            }
+
+            listEl.innerHTML = cluster.tasks.map(t => {
+                const urgency = (typeof getUrgencyClass === 'function') ? getUrgencyClass(t) : '';
+                let badgeHtml = '';
+                if (t.status === 'Completed') {
+                    badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] bg-emerald-950 text-emerald-300 border border-emerald-700/60 font-semibold">Done</span>`;
+                } else if (urgency === 'urgency-overdue') {
+                    badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] bg-rose-950 text-rose-300 border border-rose-700/60 font-semibold">Overdue</span>`;
+                } else if ((typeof isTaskBlocked === 'function') && isTaskBlocked(t)) {
+                    badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] bg-rose-950 text-rose-300 border border-rose-700/60 font-semibold">Blocked</span>`;
+                } else {
+                    badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(t.status || 'Active')}</span>`;
+                }
+
+                const pts = t.oeiFib || 1;
+
+                return `
+                    <div class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 flex items-center justify-between gap-2 transition-colors">
+                        <div class="flex flex-col min-w-0 flex-1">
+                            <span class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(t.title || 'Untitled')}</span>
+                            <div class="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
+                                <span class="font-mono text-sky-400">${pts} pts</span>
+                                <span>•</span>
+                                <span>${escapeHtml(t.type || 'Task')}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${badgeHtml}
+                            <button type="button" onclick="openInspectorForClusteredTask('${t.id}')" class="p-1.5 rounded bg-slate-700 hover:bg-sky-600 text-slate-300 hover:text-white transition-colors cursor-pointer" title="Inspect Orbiter">
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Position popover safely inside viewport
+            const posX = Math.min(window.innerWidth - 340, Math.max(20, (clientX || window.innerWidth / 2) - 160));
+            const posY = Math.min(window.innerHeight - 320, Math.max(60, (clientY || window.innerHeight / 2) - 80));
+            popover.style.left = `${posX}px`;
+            popover.style.top = `${posY}px`;
+            popover.classList.remove('hidden');
+        }
+
+        function closeClusterPopover() {
+            const popover = document.getElementById('orbital-cluster-popover');
+            if (popover) popover.classList.add('hidden');
+        }
+
+        function openInspectorForClusteredTask(taskId) {
+            closeClusterPopover();
+            const task = state.tasks.find(t => t.id === taskId);
+            if (task && typeof openInspector === 'function') {
+                openInspector(task, 'task');
             }
         }
 
@@ -427,6 +723,7 @@ let activeTasks = [];
                 }
             }
 
+            activeClusters = [];
             activeCores.forEach(core => {
                 ['inner', 'middle', 'outer'].forEach(phase => {
                     const phaseTasks = activeTasks.filter(t => t.coreIds && t.coreIds[0] === core.id && t.phase === phase);
@@ -435,36 +732,97 @@ let activeTasks = [];
                     const n = phaseTasks.length;
                     let effectiveRadius = orbitRadii[phase];
                     
-                    if (n > 4) {
-                        effectiveRadius += (n - 4) * 15;
-                    }
-                    
-                    phaseTasks.forEach((t, i) => {
-                        if (t.idealAngleOffset === undefined || t.idealAngleOffset === null) {
-                            t.idealAngleOffset = (i / n) * 2 * Math.PI;
-                        }
-                        t.effectiveRadius = effectiveRadius;
-                    });
+                    const clusterThreshold = state.orbitalClusterThreshold || 8;
+                    const shouldCluster = (state.orbitalClusteringEnabled !== false) && (n > clusterThreshold);
 
-                    // Orbital Repulsion & Smart Spacing: enforce minimum angular gap to prevent satellites from stacking
-                    if (n > 1) {
-                        const minAngularGap = (2 * Math.PI) / n * 0.75;
-                        phaseTasks.sort((a, b) => {
-                            const angA = ((a.idealAngleOffset % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-                            const angB = ((b.idealAngleOffset % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-                            return angA - angB;
+                    if (shouldCluster) {
+                        // Prioritize primary tasks to keep individually visible (top 6)
+                        const prioritized = [...phaseTasks].sort((a, b) => {
+                            const aSel = (selectedTaskIds && selectedTaskIds.has(a.id)) ? 1 : 0;
+                            const bSel = (selectedTaskIds && selectedTaskIds.has(b.id)) ? 1 : 0;
+                            if (aSel !== bSel) return bSel - aSel;
+
+                            const aUrg = getUrgencyClass(a) ? 1 : 0;
+                            const bUrg = getUrgencyClass(b) ? 1 : 0;
+                            if (aUrg !== bUrg) return bUrg - aUrg;
+
+                            const aBlock = (isTaskBlocked(a) || getBlockerWellInfo(a.id).isWell || a.status === 'Blocked') ? 1 : 0;
+                            const bBlock = (isTaskBlocked(b) || getBlockerWellInfo(b.id).isWell || b.status === 'Blocked') ? 1 : 0;
+                            if (aBlock !== bBlock) return bBlock - aBlock;
+
+                            const aPts = a.oeiFib || 1;
+                            const bPts = b.oeiFib || 1;
+                            if (aPts !== bPts) return bPts - aPts;
+
+                            return a.id.localeCompare(b.id);
                         });
-                        for (let i = 1; i < n; i++) {
-                            const prev = phaseTasks[i - 1];
-                            const cur = phaseTasks[i];
-                            let gap = cur.idealAngleOffset - prev.idealAngleOffset;
-                            if (gap < minAngularGap) {
-                                cur.idealAngleOffset = prev.idealAngleOffset + minAngularGap;
+
+                        const primaryCount = 6;
+                        const primaryTasks = prioritized.slice(0, primaryCount);
+                        const clusteredTasks = prioritized.slice(primaryCount);
+
+                        effectiveRadius += 30;
+
+                        const totalSlots = primaryTasks.length + 1;
+                        primaryTasks.forEach((t, i) => {
+                            t._isClustered = false;
+                            t.effectiveRadius = effectiveRadius;
+                            t.idealAngleOffset = (i / totalSlots) * 2 * Math.PI;
+                        });
+
+                        const clusterAngle = (primaryTasks.length / totalSlots) * 2 * Math.PI;
+                        clusteredTasks.forEach(t => {
+                            t._isClustered = true;
+                            t.effectiveRadius = effectiveRadius;
+                            t.idealAngleOffset = clusterAngle;
+                        });
+
+                        const clusterId = `cluster-${core.id}-${phase}`;
+                        activeClusters.push({
+                            id: clusterId,
+                            coreId: core.id,
+                            phase: phase,
+                            phaseLabel: phase === 'inner' ? 'Active' : (phase === 'middle' ? 'Up Next' : 'Backlog'),
+                            tasks: clusteredTasks,
+                            effectiveRadius: effectiveRadius,
+                            idealAngleOffset: clusterAngle,
+                            x: (core.x || width/2) + Math.cos(clusterAngle) * effectiveRadius,
+                            y: (core.y || height/2) + Math.sin(clusterAngle) * effectiveRadius
+                        });
+                    } else {
+                        if (n > 4) {
+                            effectiveRadius += (n - 4) * 15;
+                        }
+                        
+                        phaseTasks.forEach((t, i) => {
+                            t._isClustered = false;
+                            if (t.idealAngleOffset === undefined || t.idealAngleOffset === null) {
+                                t.idealAngleOffset = (i / n) * 2 * Math.PI;
+                            }
+                            t.effectiveRadius = effectiveRadius;
+                        });
+
+                        // Orbital Repulsion & Smart Spacing: enforce minimum angular gap to prevent satellites from stacking
+                        if (n > 1) {
+                            const minAngularGap = (2 * Math.PI) / n * 0.75;
+                            phaseTasks.sort((a, b) => {
+                                const angA = ((a.idealAngleOffset % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                                const angB = ((b.idealAngleOffset % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                                return angA - angB;
+                            });
+                            for (let i = 1; i < n; i++) {
+                                const prev = phaseTasks[i - 1];
+                                const cur = phaseTasks[i];
+                                let gap = cur.idealAngleOffset - prev.idealAngleOffset;
+                                if (gap < minAngularGap) {
+                                    cur.idealAngleOffset = prev.idealAngleOffset + minAngularGap;
+                                }
                             }
                         }
                     }
                 });
             });
+            window.activeClusters = activeClusters;
             
             activeTasks.forEach(task => {
                 const well = getBlockerWellInfo(task.id);
@@ -787,6 +1145,7 @@ let activeTasks = [];
                 .append("xhtml:div").attr("class", "telemetry-card-content-wrapper");
             
             const taskUpdate = taskEnter.merge(taskNodes);
+            taskUpdate.classed("clustered-satellite-hidden", d => !!d._isClustered);
             
             taskUpdate.select("circle.task-node")
                 .attr("fill", d => {
@@ -963,6 +1322,53 @@ let activeTasks = [];
                 }
             });
 
+            // Render Orbital Cluster nodes (Phase 1)
+            if (clusterGroup) {
+                const clusterNodes = clusterGroup.selectAll(".cluster-node-group").data(activeClusters, d => d.id);
+                clusterNodes.exit().transition().duration(400).style("opacity", 0).remove();
+
+                const clusterEnter = clusterNodes.enter().append("g").attr("class", "cluster-node-group")
+                    .attr("id", d => `g-${d.id}`)
+                    .attr("transform", d => `translate(${d.x},${d.y})`)
+                    .on("click", (e, d) => {
+                        e.stopPropagation();
+                        openClusterPopover(d, e.clientX, e.clientY);
+                    });
+
+                clusterEnter.append("circle").attr("class", "cluster-aura")
+                    .attr("r", 28)
+                    .attr("fill", "none")
+                    .attr("stroke", "#38bdf8")
+                    .attr("stroke-width", 1.5)
+                    .attr("stroke-dasharray", "4 3");
+
+                clusterEnter.append("circle").attr("class", "cluster-node")
+                    .attr("r", 20)
+                    .attr("fill", "#0f172a")
+                    .attr("stroke", "#38bdf8")
+                    .attr("stroke-width", 2);
+
+                clusterEnter.append("foreignObject")
+                    .attr("x", -15).attr("y", -15).attr("width", 30).attr("height", 30)
+                    .append("xhtml:div").attr("class", "w-full h-full flex items-center justify-center text-sky-400 text-xs pointer-events-none")
+                    .html(`<i class="fa-solid fa-boxes-stacked"></i>`);
+
+                clusterEnter.append("foreignObject").attr("class", "cluster-badge")
+                    .attr("x", -20).attr("y", -28).attr("width", 40).attr("height", 16)
+                    .append("xhtml:div").attr("class", "cluster-badge-text text-[9px] font-mono font-bold text-sky-200 bg-sky-950/90 border border-sky-500/60 rounded-full px-1 py-0.5 text-center shadow-lg pointer-events-none");
+
+                clusterEnter.append("text").attr("class", "node-label font-display")
+                    .attr("dy", "32px")
+                    .attr("text-anchor", "middle")
+                    .attr("fill", "#94a3b8")
+                    .style("font-size", "10px")
+                    .style("pointer-events", "none");
+
+                const clusterUpdate = clusterEnter.merge(clusterNodes);
+                clusterUpdate.select(".cluster-badge-text").text(d => `+${d.tasks.length}`);
+                clusterUpdate.select(".node-label").text(d => `${d.phaseLabel} Cluster`);
+            }
+
             const allNodes = [...activeCores, ...activeTasks];
             simulation.nodes(allNodes);
             
@@ -995,6 +1401,7 @@ let activeTasks = [];
             
             if (currentSearchQuery) applySearchFilter();
             if (typeof applySoloIsolation === 'function') applySoloIsolation();
+            if (typeof applyFocusFilter === 'function') applyFocusFilter();
             updateCanvasEmptyState();
         }
 
@@ -1051,6 +1458,26 @@ let activeTasks = [];
                     }
                 }
             });
+
+            if (activeClusters && activeClusters.length > 0) {
+                activeClusters.forEach(cl => {
+                    const core0 = activeCores.find(c => c.id === cl.coreId);
+                    if (core0) {
+                        const speed = cl.phase === 'inner' ? 1.5 : (cl.phase === 'middle' ? 1 : 0.5);
+                        cl.x = core0.x + Math.cos(orbitalTime * speed + cl.idealAngleOffset) * cl.effectiveRadius;
+                        cl.y = core0.y + Math.sin(orbitalTime * speed + cl.idealAngleOffset) * cl.effectiveRadius;
+                    }
+                });
+                activeTasks.forEach(d => {
+                    if (d._isClustered) {
+                        const cl = activeClusters.find(c => c.phase === d.phase && c.coreId === (d.coreIds && d.coreIds[0]));
+                        if (cl) {
+                            d.x = cl.x;
+                            d.y = cl.y;
+                        }
+                    }
+                });
+            }
 
             lodFrameCounter++;
             const shouldUpdateConnectors = (currentLoD !== 'low') || (lodFrameCounter % 3 === 0);
@@ -1157,6 +1584,7 @@ let activeTasks = [];
             coreGroup.selectAll(".core-node-group").attr("transform", d => `translate(${d.x},${d.y})`);
             orbitGroup.selectAll(".core-orbits").attr("transform", d => `translate(${d.x},${d.y})`);
             taskGroup.selectAll(".task-node-group").attr("transform", d => `translate(${d.x},${d.y})`);
+            if (clusterGroup) clusterGroup.selectAll(".cluster-node-group").attr("transform", d => `translate(${d.x},${d.y})`);
 
             // Adaptive Render Loop Sleep Controller:
             // When animations are disabled and D3 simulation has settled (alpha < 0.005)
@@ -1857,6 +2285,15 @@ let activeTasks = [];
                     closeQuickAdd();
                     closeInspector();
 
+                    if (typeof closeClusterPopover === 'function') {
+                        closeClusterPopover();
+                    }
+
+                    if (state.focusFilter) {
+                        clearFocusFilter();
+                        return;
+                    }
+
                     if (selectedTaskIds && selectedTaskIds.size > 0) {
                         clearSelection();
                     }
@@ -1895,9 +2332,14 @@ let activeTasks = [];
                     return;
                 }
 
-                // Snap selected satellite to orbit (1: Inner/Focus, 2: Middle/Up-Next, 3: Outer/Backlog)
+                // Shift+1, Shift+2, Shift+3: Focus Isolation Filters
+                // 1, 2, 3: Snap selected satellite to orbit (1: Inner/Focus, 2: Middle/Up-Next, 3: Outer/Backlog)
                 if (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1') {
                     e.preventDefault();
+                    if (e.shiftKey) {
+                        toggleFocusFilter('inner');
+                        return;
+                    }
                     if (state.isCanvasLocked) {
                         showToast('Canvas is locked (Alt+L to unlock)', 'fa-lock', 'text-amber-400');
                         return;
@@ -1908,6 +2350,10 @@ let activeTasks = [];
                 }
                 if (e.key === '2' || e.code === 'Digit2' || e.code === 'Numpad2') {
                     e.preventDefault();
+                    if (e.shiftKey) {
+                        toggleFocusFilter('middle');
+                        return;
+                    }
                     if (state.isCanvasLocked) {
                         showToast('Canvas is locked (Alt+L to unlock)', 'fa-lock', 'text-amber-400');
                         return;
@@ -1918,6 +2364,10 @@ let activeTasks = [];
                 }
                 if (e.key === '3' || e.code === 'Digit3' || e.code === 'Numpad3') {
                     e.preventDefault();
+                    if (e.shiftKey) {
+                        toggleFocusFilter('outer');
+                        return;
+                    }
                     if (state.isCanvasLocked) {
                         showToast('Canvas is locked (Alt+L to unlock)', 'fa-lock', 'text-amber-400');
                         return;
@@ -1938,9 +2388,16 @@ let activeTasks = [];
                     return;
                 }
 
+                // Alt+C: Toggle Orbital Clustering (Phase 1)
+                if (e.altKey && (e.key === 'c' || e.key === 'C')) {
+                    e.preventDefault();
+                    toggleOrbitalClustering();
+                    return;
+                }
+
                 // C: Toggle Status (In Progress / Completed)
                 if (e.key === 'c' || e.key === 'C') {
-                    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+                    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
                         e.preventDefault();
                         if (state.isCanvasLocked) {
                             showToast('Canvas is locked (Alt+L to unlock)', 'fa-lock', 'text-amber-400');
@@ -2063,8 +2520,14 @@ let activeTasks = [];
                     }
                 }
 
+                // Shift+B: Critical Blocker Path Isolation
                 // B: Morning Standup Briefing
                 if (e.key === 'b' || e.key === 'B') {
+                    if (e.shiftKey) {
+                        e.preventDefault();
+                        toggleFocusFilter('blockers');
+                        return;
+                    }
                     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
                         e.preventDefault();
                         if (typeof window.openExecutiveBriefing === 'function') window.openExecutiveBriefing();
@@ -2098,6 +2561,24 @@ if (typeof window !== "undefined") {
     window.renderTaskTelemetryCardHtml = renderTaskTelemetryCardHtml;
     window.setupEventListeners = setupEventListeners;
     window.updateLoD = updateLoD;
+    window.toggleFocusFilter = toggleFocusFilter;
+    window.setFocusFilter = setFocusFilter;
+    window.clearFocusFilter = clearFocusFilter;
+    window.applyFocusFilter = applyFocusFilter;
+    window.toggleOrbitalClustering = toggleOrbitalClustering;
+    window.openClusterPopover = openClusterPopover;
+    window.closeClusterPopover = closeClusterPopover;
+    window.openInspectorForClusteredTask = openInspectorForClusteredTask;
+    window.getActiveClusters = () => activeClusters;
+    try {
+        Object.defineProperty(window, 'activeClusters', {
+            get() { return activeClusters; },
+            set(v) { activeClusters = v; },
+            configurable: true
+        });
+    } catch(e) {
+        window.activeClusters = activeClusters;
+    }
 }
 
 export {
@@ -2116,5 +2597,14 @@ export {
     focusAddCore,
     renderTaskTelemetryCardHtml,
     setupEventListeners,
-    updateLoD
+    updateLoD,
+    toggleFocusFilter,
+    setFocusFilter,
+    clearFocusFilter,
+    applyFocusFilter,
+    toggleOrbitalClustering,
+    openClusterPopover,
+    closeClusterPopover,
+    openInspectorForClusteredTask,
+    getActiveClusters
 };

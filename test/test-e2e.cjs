@@ -540,6 +540,179 @@ async function run() {
         testResults.push({ name: `Canvas Lock (Presentation Mode)`, pass: false, error: e.message });
     }
 
+    // Test 15: Focus Isolation Filters (Shift+1, Shift+2, Shift+3, Shift+B, Escape)
+    try {
+        const filterAudit = await evalScript(`
+            (() => {
+                const results = {};
+                const hud = document.getElementById('canvas-filter-hud');
+                const label = document.getElementById('canvas-filter-label');
+
+                // 1. Initially no focus filter
+                results.initNoFilter = (window.state.focusFilter === null || window.state.focusFilter === undefined) && hud.classList.contains('hidden');
+
+                // 2. Press Shift+1 (Inner / Active Ring)
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', code: 'Digit1', shiftKey: true, bubbles: true }));
+                results.shift1Active = (window.state.focusFilter === 'inner') && !hud.classList.contains('hidden') && label.textContent.includes('Active Ring');
+                results.shift1SvgFiltering = document.querySelector('#canvas-container svg.focus-filter-active') !== null;
+
+                // 3. Press Shift+2 (Middle / Up Next Ring)
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', code: 'Digit2', shiftKey: true, bubbles: true }));
+                results.shift2Active = (window.state.focusFilter === 'middle') && !hud.classList.contains('hidden') && label.textContent.includes('Up Next Ring');
+
+                // 4. Press Shift+3 (Outer / Backlog Ring)
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: '3', code: 'Digit3', shiftKey: true, bubbles: true }));
+                results.shift3Active = (window.state.focusFilter === 'outer') && !hud.classList.contains('hidden') && label.textContent.includes('Backlog Ring');
+
+                // 5. Press Shift+B (Critical Blocker Path)
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'B', code: 'KeyB', shiftKey: true, bubbles: true }));
+                results.shiftBActive = (window.state.focusFilter === 'blockers') && !hud.classList.contains('hidden') && label.textContent.includes('Critical Blocker Path');
+
+                // 6. Press Escape to clear filter
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                results.escClearsFilter = (window.state.focusFilter === null) && hud.classList.contains('hidden') && (document.querySelector('#canvas-container svg.focus-filter-active') === null);
+
+                return results;
+            })()
+        `);
+
+        const allFiltersPassed = filterAudit.initNoFilter &&
+                                 filterAudit.shift1Active &&
+                                 filterAudit.shift1SvgFiltering &&
+                                 filterAudit.shift2Active &&
+                                 filterAudit.shift3Active &&
+                                 filterAudit.shiftBActive &&
+                                 filterAudit.escClearsFilter;
+
+        testResults.push({
+            name: `Focus Isolation Filters: Shift+1/2/3, Shift+B, HUD indicators & Esc reset`,
+            pass: !!allFiltersPassed,
+            error: allFiltersPassed ? undefined : JSON.stringify(filterAudit)
+        });
+    } catch (e) {
+        testResults.push({ name: `Focus Isolation Filters`, pass: false, error: e.message });
+    }
+
+    // Test 16: Orbital Density & Backlog Clustering (Threshold >8, Cluster Node, Popover Drawer, Alt+C Toggle)
+    try {
+        const clusterAudit = await evalScript(`
+            (async () => {
+                const results = {};
+                const coreId = window.state.cores[0].id;
+                const popover = document.getElementById('orbital-cluster-popover');
+
+                // 1. Initial State: orbitalClusteringEnabled is true, cluster threshold is 8
+                results.initialConfig = (window.state.orbitalClusteringEnabled !== false) && (window.state.orbitalClusterThreshold === 8);
+
+                // Count existing outer tasks for this core
+                const existingOuterCount = window.state.tasks.filter(t => t.coreIds && t.coreIds[0] === coreId && t.phase === 'outer').length;
+
+                // 2. Add 10 tasks to the outer orbit of core 0 to trigger clustering (>8 threshold)
+                const baseId = Date.now();
+                for (let i = 0; i < 10; i++) {
+                    window.state.tasks.push({
+                        id: 'cluster-test-task-' + baseId + '-' + i,
+                        title: 'Backlog Item ' + (i + 1),
+                        coreIds: [coreId],
+                        phase: 'outer',
+                        status: 'Planned',
+                        type: 'Story',
+                        oeiFib: (i % 5) + 1,
+                        x: 0,
+                        y: 0
+                    });
+                }
+
+                // Restart simulation to trigger layout recalculation
+                window.restartSimulation(0.3);
+
+                // Total outer tasks = existingOuterCount + 10. Top 6 stay visible, remaining cluster.
+                const expectedClustered = (existingOuterCount + 10) - 6;
+
+                // 3. Verify clustering occurred
+                const clusters = window.getActiveClusters ? window.getActiveClusters() : window.activeClusters;
+                results.clusterFormed = Array.isArray(clusters) && clusters.length >= 1;
+                
+                const outerCluster = clusters ? clusters.find(c => c.phase === 'outer' && c.coreId === coreId) : null;
+                results.hasOuterCluster = !!outerCluster;
+                results.clusterTaskCount = outerCluster ? outerCluster.tasks.length : 0;
+                results.clusterTasksCountCorrect = (results.clusterTaskCount === expectedClustered);
+
+                // Check cluster SVG element and badge text
+                const clusterSvgNodes = document.querySelectorAll('.cluster-node-group');
+                results.clusterSvgExists = clusterSvgNodes.length >= 1;
+                const badgeEl = clusterSvgNodes[0] ? clusterSvgNodes[0].querySelector('.cluster-badge-text') : null;
+                results.badgeCorrect = badgeEl ? badgeEl.textContent.trim() === ('+' + expectedClustered) : false;
+
+                // 4. Test opening cluster popover drawer
+                window.openClusterPopover(outerCluster, 400, 300);
+                results.popoverOpened = !popover.classList.contains('hidden');
+                const titleEl = document.getElementById('cluster-popover-title');
+                results.popoverTitle = titleEl ? titleEl.textContent : '';
+                const taskItems = document.querySelectorAll('#cluster-popover-list > div');
+                results.popoverItemsRendered = (taskItems.length === expectedClustered);
+
+                // 5. Test clicking a task inspector button from popover
+                const firstClusteredTaskId = outerCluster.tasks[0].id;
+                window.openInspectorForClusteredTask(firstClusteredTaskId);
+                results.inspectorOpened = !document.getElementById('inspector-panel').classList.contains('hidden');
+                results.popoverClosedOnInspect = popover.classList.contains('hidden');
+                window.closeInspector();
+
+                // 6. Test Alt+C shortcut to disable orbital clustering
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', altKey: true, bubbles: true }));
+                await new Promise(r => setTimeout(r, 450));
+
+                results.disabledViaAltC = (window.state.orbitalClusteringEnabled === false);
+                const clustersAfterDisable = window.getActiveClusters ? window.getActiveClusters() : window.activeClusters;
+                results.clustersEmptyWhenDisabled = (!clustersAfterDisable || clustersAfterDisable.length === 0);
+                const clusterSvgAfterDisable = document.querySelectorAll('.cluster-node-group');
+                results.clusterSvgRemovedWhenDisabled = (clusterSvgAfterDisable.length === 0);
+
+                // 7. Test Alt+C shortcut to re-enable orbital clustering
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', altKey: true, bubbles: true }));
+                await new Promise(r => setTimeout(r, 450));
+
+                results.reenabledViaAltC = (window.state.orbitalClusteringEnabled === true);
+                const clustersAfterReenable = window.getActiveClusters ? window.getActiveClusters() : window.activeClusters;
+                results.clustersRestoredWhenReenabled = (clustersAfterReenable && clustersAfterReenable.length >= 1);
+                const clusterSvgAfterReenable = document.querySelectorAll('.cluster-node-group');
+                results.clusterSvgRestored = (clusterSvgAfterReenable.length >= 1);
+
+                // Cleanup added test tasks so we leave state clean
+                window.state.tasks = window.state.tasks.filter(t => !t.id.startsWith('cluster-test-task-' + baseId));
+                window.restartSimulation(0.3);
+
+                return results;
+            })()
+        `);
+
+        const allClusteringPassed = clusterAudit.initialConfig &&
+                                    clusterAudit.clusterFormed &&
+                                    clusterAudit.hasOuterCluster &&
+                                    clusterAudit.clusterTasksCountCorrect &&
+                                    clusterAudit.clusterSvgExists &&
+                                    clusterAudit.badgeCorrect &&
+                                    clusterAudit.popoverOpened &&
+                                    clusterAudit.popoverItemsRendered &&
+                                    clusterAudit.inspectorOpened &&
+                                    clusterAudit.popoverClosedOnInspect &&
+                                    clusterAudit.disabledViaAltC &&
+                                    clusterAudit.clustersEmptyWhenDisabled &&
+                                    clusterAudit.clusterSvgRemovedWhenDisabled &&
+                                    clusterAudit.reenabledViaAltC &&
+                                    clusterAudit.clustersRestoredWhenReenabled &&
+                                    clusterAudit.clusterSvgRestored;
+
+        testResults.push({
+            name: `Orbital Clustering: Threshold (>8), SVG cluster node (+4 badge), popover drawer, inspector handoff & Alt+C toggle`,
+            pass: !!allClusteringPassed,
+            error: allClusteringPassed ? undefined : JSON.stringify(clusterAudit)
+        });
+    } catch (e) {
+        testResults.push({ name: `Orbital Density & Backlog Clustering`, pass: false, error: e.message });
+    }
+
     console.log("\n==================== TEST RESULTS ====================");
     let allPassed = true;
     for (const t of testResults) {

@@ -146,6 +146,66 @@ let paletteSelectedIndex = 0;
                     shortcut: 'Alt+L', 
                     action: () => (typeof window.toggleCanvasLock === 'function' ? window.toggleCanvasLock() : null) 
                 },
+                {
+                    id: 'cmd_toggle_clustering',
+                    title: state.orbitalClusteringEnabled !== false ? 'Disable Orbital Clustering' : 'Enable Orbital Clustering',
+                    subtitle: state.orbitalClusteringEnabled !== false ? 'Spread all satellites across rings even when density > 8' : 'Condense crowded orbits (>8 tasks) into cluster nodes',
+                    category: 'View',
+                    icon: 'fa-boxes-stacked',
+                    iconColor: 'text-sky-400',
+                    shortcut: 'Alt+C',
+                    action: () => (typeof window.toggleOrbitalClustering === 'function' ? window.toggleOrbitalClustering() : null)
+                },
+                {
+                    id: 'cmd_filter_inner',
+                    title: 'Filter: Focus Active Ring (Inner)',
+                    subtitle: 'Dim all outer orbits and spotlight active WIP tasks',
+                    category: 'View',
+                    icon: 'fa-bullseye',
+                    iconColor: 'text-emerald-400',
+                    shortcut: 'Shift+1',
+                    action: () => (typeof window.toggleFocusFilter === 'function' ? window.toggleFocusFilter('inner') : null)
+                },
+                {
+                    id: 'cmd_filter_middle',
+                    title: 'Filter: Focus Up Next Ring (Middle)',
+                    subtitle: 'Dim active and backlog orbits to spotlight staging tasks',
+                    category: 'View',
+                    icon: 'fa-circle-dot',
+                    iconColor: 'text-sky-400',
+                    shortcut: 'Shift+2',
+                    action: () => (typeof window.toggleFocusFilter === 'function' ? window.toggleFocusFilter('middle') : null)
+                },
+                {
+                    id: 'cmd_filter_outer',
+                    title: 'Filter: Focus Backlog Ring (Outer)',
+                    subtitle: 'Dim inner orbits to focus purely on backlog roadmap',
+                    category: 'View',
+                    icon: 'fa-inbox',
+                    iconColor: 'text-indigo-400',
+                    shortcut: 'Shift+3',
+                    action: () => (typeof window.toggleFocusFilter === 'function' ? window.toggleFocusFilter('outer') : null)
+                },
+                {
+                    id: 'cmd_filter_blockers',
+                    title: 'Filter: Focus Critical Blocker Path',
+                    subtitle: 'Spotlight tasks in dependency blocker chains and Blocker Wells',
+                    category: 'View',
+                    icon: 'fa-lock',
+                    iconColor: 'text-rose-400',
+                    shortcut: 'Shift+B',
+                    action: () => (typeof window.toggleFocusFilter === 'function' ? window.toggleFocusFilter('blockers') : null)
+                },
+                ...(state.focusFilter ? [{
+                    id: 'cmd_clear_filter',
+                    title: 'Filter: Clear Isolation Filter',
+                    subtitle: 'Restore full visibility to all orbital rings and nodes',
+                    category: 'View',
+                    icon: 'fa-eye',
+                    iconColor: 'text-slate-300',
+                    shortcut: 'Esc',
+                    action: () => (typeof window.clearFocusFilter === 'function' ? window.clearFocusFilter() : null)
+                }] : []),
                 ...(typeof soloCoreId !== 'undefined' && soloCoreId ? [{
                     id: 'cmd_exit_solo',
                     title: 'Exit Solo Core Mode',

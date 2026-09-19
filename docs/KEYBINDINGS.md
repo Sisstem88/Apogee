@@ -45,7 +45,13 @@ These shortcuts are active when interacting with the celestial canvas and naviga
 | **`M`** | **Telemetry Dashboard** | Opens the Telemetry dashboard, Flow Metrics, and Blocker Radar. |
 | **`B`** | **Daily Standup Briefing** | Generates an executive 1-click summary for standups and syncs. |
 | **`?`** | **Shortcuts Cheatsheet** | Displays this comprehensive hotkey reference dialog. |
-| **`Escape`** | **Deselect / Exit Solo Mode** | Clears selections, exits Core Solo Mode, closes open inspectors, radial menus, and dialogs. |
+| **`Shift + 1`** | **Focus Active Ring (Inner)** | Highlights active Focus satellites, dimming secondary rings and links. |
+| **`Shift + 2`** | **Focus Up Next Ring (Middle)** | Highlights Up Next satellites, dimming active and backlog rings. |
+| **`Shift + 3`** | **Focus Backlog Ring (Outer)** | Highlights Backlog satellites, dimming active and staging rings. |
+| **`Shift + B`** | **Focus Critical Blocker Path** | Spotlights tasks in dependency blocker chains & Blocker Wells. |
+| **`Alt + C`** | **Toggle Orbital Clustering** | Condenses crowded orbits (>8 tasks) into expandable cluster nodes. |
+| **`Alt + L`** | **Toggle Canvas Lock** | Presentation mode: prevents accidental drag/drop or node shifts. |
+| **`Escape`** | **Clear Filters / Deselect / Exit Solo** | Clears focus filter, cluster popovers, selections, and exits Solo Mode. |
 
 > [!TIP]
 > **Zero Input Collisions:** Whenever your cursor is inside any task title, description, comment log, or search input, single-key canvas shortcuts are automatically bypassed so you can type freely without accidental actions.

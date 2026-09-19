@@ -389,6 +389,54 @@
             50% { border-color: rgba(56, 189, 248, 0.9); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6), 0 0 25px rgba(56, 189, 248, 0.45); }
         }
 
+        /* Focus Isolation Filters (Phase 1: Shift+1, Shift+2, Shift+3, Shift+B) */
+        .focus-filter-active .task-node-group.filter-dimmed {
+            opacity: 0.12 !important;
+            filter: blur(0.5px) grayscale(30%);
+            pointer-events: none !important;
+            transition: opacity 0.3s ease, filter 0.3s ease;
+        }
+        .focus-filter-active .orbit-ring.filter-dimmed,
+        .focus-filter-active .core-orbits.filter-dimmed {
+            opacity: 0.15 !important;
+            transition: opacity 0.3s ease;
+        }
+        .focus-filter-active .task-connector.filter-dimmed,
+        .focus-filter-active .task-pulse.filter-dimmed {
+            opacity: 0.06 !important;
+            transition: opacity 0.3s ease;
+        }
+        .focus-filter-active .cluster-node-group.filter-dimmed {
+            opacity: 0.15 !important;
+            pointer-events: none !important;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Orbital Density & Backlog Clustering (Phase 1) */
+        .clustered-satellite-hidden {
+            display: none !important;
+            pointer-events: none !important;
+        }
+        .cluster-node-group {
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .cluster-node-group:hover .cluster-aura {
+            opacity: 0.65;
+            filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.7));
+        }
+        .cluster-node-group:hover .cluster-node {
+            stroke-width: 2.5;
+            stroke: #38bdf8;
+        }
+        #orbital-cluster-popover {
+            animation: cluster-popover-in 0.2s ease-out;
+        }
+        @keyframes cluster-popover-in {
+            from { opacity: 0; transform: scale(0.95) translateY(4px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
         /* ==========================================================================
            GLOBAL COMPREHENSIVE THEME OVERRIDES
            Applies selected theme across all panels, menus, inputs, and modals

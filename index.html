@@ -661,6 +661,18 @@
         </button>
     </div>
 
+    <!-- CANVAS FOCUS FILTER HUD BANNER -->
+    <div id="canvas-filter-hud" class="fixed top-6 left-1/2 -translate-x-1/2 z-30 hidden flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-md border border-sky-500/60 shadow-2xl text-xs text-slate-200 select-none">
+        <span id="canvas-filter-ping" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <span id="canvas-filter-label" class="flex items-center gap-1.5 text-white font-semibold">
+            <i class="fa-solid fa-bullseye text-emerald-400"></i> Focus: Active Ring
+        </span>
+        <span class="text-slate-600">|</span>
+        <button type="button" onclick="clearFocusFilter()" class="text-slate-300 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800 transition-colors flex items-center gap-1 font-semibold">
+            <span>Clear Filter</span> <kbd class="px-1 text-[10px] bg-slate-800 border border-slate-600 rounded text-slate-400 font-mono">Esc</kbd>
+        </button>
+    </div>
+
     <!-- CANVAS ZOOM & NAVIGATION HUD -->
     <div id="canvas-hud" class="fixed bottom-6 right-6 z-30 flex flex-col items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 shadow-2xl transition-all select-none gap-1">
         <button onclick="canvasZoomIn()" title="Zoom In (+)" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none">
@@ -680,9 +692,32 @@
             <i class="fa-solid fa-arrows-rotate text-xs"></i>
         </button>
         <div class="w-6 h-px bg-slate-700/70 my-0.5"></div>
+        <button onclick="toggleOrbitalClustering()" title="Toggle Orbital Clustering (Alt+C)" id="canvas-cluster-btn" class="w-9 h-9 flex items-center justify-center rounded-lg text-sky-400 hover:text-sky-300 hover:bg-slate-800 transition-colors focus:outline-none">
+            <i class="fa-solid fa-boxes-stacked text-xs" id="canvas-cluster-icon"></i>
+        </button>
         <button onclick="toggleCanvasLock()" title="Lock Canvas (Alt+L)" id="canvas-lock-btn" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-800 transition-colors focus:outline-none">
             <i class="fa-solid fa-lock-open text-xs" id="canvas-lock-icon"></i>
         </button>
+    </div>
+
+    <!-- ORBITAL CLUSTER POPOVER (Phase 1) -->
+    <div id="orbital-cluster-popover" class="fixed z-40 hidden select-none w-80 max-w-[90vw] glass-panel bg-slate-900/95 border border-sky-500/50 rounded-xl p-3 shadow-2xl backdrop-blur-md flex flex-col gap-2 ring-1 ring-sky-400/20">
+        <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
+            <div class="flex items-center gap-1.5 text-xs font-bold text-white">
+                <i class="fa-solid fa-boxes-stacked text-sky-400"></i>
+                <span id="cluster-popover-title">Orbital Cluster</span>
+            </div>
+            <button type="button" onclick="closeClusterPopover()" class="text-slate-400 hover:text-white transition-colors text-xs p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div id="cluster-popover-list" class="flex flex-col gap-1.5 max-h-60 overflow-y-auto pr-1 text-xs text-slate-300">
+            <!-- Dynamically populated tasks -->
+        </div>
+        <div class="pt-2 border-t border-slate-700/50 flex justify-between items-center text-[10px] text-slate-400">
+            <span>Alt+C to toggle all clusters</span>
+            <button type="button" onclick="toggleOrbitalClustering()" class="text-sky-400 hover:underline">Toggle All</button>
+        </div>
     </div>
 
     <!-- IN-CANVAS QUICK-ADD MODAL -->
@@ -1735,6 +1770,39 @@
                                 <span class="text-slate-200">Deselect / Close Active Modal</span>
                                 <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Esc</kbd>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Focus Isolation & Orbital Density (Phase 1) -->
+                <div class="space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-layer-group"></i> Focus Isolation & Orbital Clustering
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-900/60 border border-slate-800 rounded-xl p-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-200">Focus Active Ring (Inner)</span>
+                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-emerald-400">Shift+1</kbd>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-200">Focus Up Next Ring (Middle)</span>
+                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-sky-400">Shift+2</kbd>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-200">Focus Backlog Ring (Outer)</span>
+                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-indigo-400">Shift+3</kbd>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-200">Focus Critical Blocker Path</span>
+                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-rose-400">Shift+B</kbd>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-200">Toggle Orbital Clustering</span>
+                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-amber-400">Alt+C</kbd>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-200">Clear Isolation Filter</span>
+                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Esc</kbd>
                         </div>
                     </div>
                 </div>

@@ -105,6 +105,9 @@ import { escapeHtml, showToast } from "../core/utils.js";
                 if (multiCoreLinkGroup) multiCoreLinkGroup.selectAll(".multi-core-connector").classed("solo-hidden", false);
                 if (taskLinkGroup) taskLinkGroup.selectAll(".task-connector").classed("solo-hidden", false);
                 if (taskPulseGroup) taskPulseGroup.selectAll(".task-pulse").classed("solo-hidden", false);
+                const cGroup = (typeof clusterGroup !== 'undefined' ? clusterGroup : (typeof window !== 'undefined' ? window.clusterGroup : null));
+                if (cGroup) cGroup.selectAll(".cluster-node-group").classed("solo-hidden", false);
+                if (typeof window !== 'undefined' && typeof window.applyFocusFilter === 'function') window.applyFocusFilter();
                 return;
             }
 
@@ -134,6 +137,15 @@ import { escapeHtml, showToast } from "../core/utils.js";
                 });
             }
 
+            // Isolate Clusters: only clusters belonging to solo core visible
+            const cGroup = (typeof clusterGroup !== 'undefined' ? clusterGroup : (typeof window !== 'undefined' ? window.clusterGroup : null));
+            if (cGroup) {
+                cGroup.selectAll(".cluster-node-group").each(function(d) {
+                    const isSolo = (d.coreId === soloCoreId);
+                    d3.select(this).classed("solo-hidden", !isSolo);
+                });
+            }
+
             // Inter-core links hidden during solo mode
             if (coreLinkGroup) {
                 coreLinkGroup.selectAll(".core-connector").classed("solo-hidden", true);
@@ -157,6 +169,10 @@ import { escapeHtml, showToast } from "../core/utils.js";
                     const tIn = d.target && d.target.coreIds && d.target.coreIds.includes(soloCoreId);
                     d3.select(this).classed("solo-hidden", !(sIn && tIn));
                 });
+            }
+
+            if (typeof window !== 'undefined' && typeof window.applyFocusFilter === 'function') {
+                window.applyFocusFilter();
             }
         }
 
