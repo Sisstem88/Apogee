@@ -597,6 +597,7 @@ function getActiveClusters() {
 
         function zoomToFit(duration = 750) {
             if (isListView) return;
+            if (!svg || !d3Zoom) return;
             let targetCores = state.cores.filter(c => c.status !== 'Completed');
             if (targetCores.length === 0) targetCores = state.cores;
 
@@ -2272,6 +2273,7 @@ function getActiveClusters() {
                         { id: 'backup-modal', close: closeBackup },
                         { id: 'vault-modal', close: closeVault },
                         { id: 'workspace-manager-modal', close: closeWorkspaceModal },
+                        { id: 'celestial-prompt-modal', close: () => { if (typeof closeCelestialPrompt === 'function') closeCelestialPrompt(false); } },
                         { id: 'theme-studio-modal', close: closeThemeStudioModal }
                     ];
                     for (const m of modalList) {

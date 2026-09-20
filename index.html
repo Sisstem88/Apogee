@@ -816,6 +816,40 @@
         </div>
     </div>
 
+    <!-- CELESTIAL IN-APP PROMPT MODAL (NO ROUTE / NO TAURI ORIGIN) -->
+    <div id="celestial-prompt-modal" class="fixed inset-0 z-[110] hidden flex justify-center items-center">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeCelestialPrompt(false)"></div>
+        <div class="relative w-11/12 max-w-sm glass-modal border border-slate-600 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-slate-700/80 flex justify-between items-center bg-slate-800/80 rounded-t-xl">
+                <div class="flex items-center gap-2.5">
+                    <div id="celestial-prompt-icon-badge" class="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 text-xs">
+                        <i id="celestial-prompt-icon" class="fa-solid fa-folder-plus"></i>
+                    </div>
+                    <div>
+                        <h3 id="celestial-prompt-title" class="text-sm font-bold font-display text-white">Create New Workspace</h3>
+                        <p id="celestial-prompt-subtitle" class="text-[11px] text-slate-400 hidden"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCelestialPrompt(false)" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="celestial-prompt-form" onsubmit="event.preventDefault(); submitCelestialPrompt();" class="p-4 space-y-3.5">
+                <div>
+                    <label id="celestial-prompt-label" for="celestial-prompt-input" class="block text-xs font-medium text-slate-300 mb-1.5">Enter a name for the new workspace:</label>
+                    <input type="text" id="celestial-prompt-input" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none transition-colors" autocomplete="off">
+                </div>
+                <div class="flex justify-end items-center gap-2 pt-1">
+                    <button type="button" onclick="closeCelestialPrompt(false)" id="celestial-prompt-cancel-btn" class="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-medium transition-colors cursor-pointer">Cancel</button>
+                    <button type="submit" id="celestial-prompt-confirm-btn" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shadow cursor-pointer">
+                        <i id="celestial-prompt-btn-icon" class="fa-solid fa-plus text-[10px]"></i>
+                        <span id="celestial-prompt-confirm-text">Create Workspace</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- WORKSPACE MANAGER MODAL -->
     <div id="workspace-manager-modal" class="fixed inset-0 z-[100] hidden flex justify-center items-center">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeWorkspaceModal()"></div>

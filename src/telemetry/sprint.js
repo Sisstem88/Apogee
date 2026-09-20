@@ -40,6 +40,34 @@ import { escapeHtml, showToast } from "../core/utils.js";
 
         function editSprintNumber() {
             const current = state.sprint?.number || 1;
+            const openPromptFn = typeof openCelestialPrompt === 'function' ? openCelestialPrompt : (typeof window !== 'undefined' ? window.openCelestialPrompt : null);
+            if (typeof openPromptFn === 'function') {
+                openPromptFn({
+                    title: 'Sprint Cycle',
+                    subtitle: 'Set active sprint ceremony number',
+                    label: 'Set sprint number:',
+                    icon: 'fa-flag-checkered',
+                    defaultValue: String(current),
+                    placeholder: '1',
+                    confirmText: 'Set Sprint',
+                    confirmIcon: 'fa-check',
+                    onConfirm: (input) => {
+                        const num = parseInt(input);
+                        if (!isNaN(num) && num >= 1) {
+                            state.sprint = state.sprint || createDefaultSprint();
+                            state.sprint.number = num;
+                            saveWorkspace();
+                            updateSprintUI();
+                            renderSprintModalContent();
+                            showToast(`Sprint number set to Sprint ${num}.`, "fa-check", "text-emerald-400");
+                        } else {
+                            showToast("Please enter a valid sprint number (1 or greater).", "fa-triangle-exclamation", "text-amber-400");
+                        }
+                    }
+                });
+                return;
+            }
+
             const input = prompt("Set sprint number:", current);
             if (input === null) return;
             const num = parseInt(input);

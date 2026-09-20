@@ -309,6 +309,104 @@ let workspaceFilePaths = new Map();
             return true;
         }
 
+        let activeCelestialPromptResolver = null;
+
+        function closeCelestialPrompt(cancelled = true) {
+            const modal = document.getElementById('celestial-prompt-modal');
+            if (modal) modal.classList.add('hidden');
+            if (activeCelestialPromptResolver) {
+                const resolver = activeCelestialPromptResolver;
+                activeCelestialPromptResolver = null;
+                if (cancelled && typeof resolver.onCancel === 'function') {
+                    resolver.onCancel();
+                }
+            }
+        }
+
+        function submitCelestialPrompt() {
+            const input = document.getElementById('celestial-prompt-input');
+            const val = input ? input.value : '';
+            const modal = document.getElementById('celestial-prompt-modal');
+            if (modal) modal.classList.add('hidden');
+            if (activeCelestialPromptResolver) {
+                const resolver = activeCelestialPromptResolver;
+                activeCelestialPromptResolver = null;
+                if (typeof resolver.onConfirm === 'function') {
+                    resolver.onConfirm(val);
+                }
+            }
+        }
+
+        function openCelestialPrompt({
+            title = 'Input Required',
+            subtitle = '',
+            label = 'Enter value:',
+            icon = 'fa-pen-to-square',
+            defaultValue = '',
+            placeholder = '',
+            confirmText = 'Confirm',
+            confirmIcon = 'fa-check',
+            onConfirm = null,
+            onCancel = null
+        } = {}) {
+            closeAllNavModals();
+
+            const modal = document.getElementById('celestial-prompt-modal');
+            if (!modal) {
+                let res;
+                try {
+                    res = prompt(label || title, defaultValue);
+                } catch (e) {
+                    res = null;
+                }
+                if (res !== null && typeof onConfirm === 'function') onConfirm(res);
+                else if (res === null && typeof onCancel === 'function') onCancel();
+                return;
+            }
+
+            activeCelestialPromptResolver = { onConfirm, onCancel };
+
+            const titleEl = document.getElementById('celestial-prompt-title');
+            if (titleEl) titleEl.textContent = title;
+
+            const subtitleEl = document.getElementById('celestial-prompt-subtitle');
+            if (subtitleEl) {
+                if (subtitle) {
+                    subtitleEl.textContent = subtitle;
+                    subtitleEl.classList.remove('hidden');
+                } else {
+                    subtitleEl.classList.add('hidden');
+                }
+            }
+
+            const iconEl = document.getElementById('celestial-prompt-icon');
+            if (iconEl) iconEl.className = `fa-solid ${icon}`;
+
+            const labelEl = document.getElementById('celestial-prompt-label');
+            if (labelEl) labelEl.textContent = label;
+
+            const inputEl = document.getElementById('celestial-prompt-input');
+            if (inputEl) {
+                inputEl.value = defaultValue;
+                inputEl.placeholder = placeholder || defaultValue || '';
+            }
+
+            const confirmTextEl = document.getElementById('celestial-prompt-confirm-text');
+            if (confirmTextEl) confirmTextEl.textContent = confirmText;
+
+            const confirmIconEl = document.getElementById('celestial-prompt-btn-icon');
+            if (confirmIconEl) confirmIconEl.className = `fa-solid ${confirmIcon} text-[10px]`;
+
+            modal.classList.remove('hidden');
+
+            if (inputEl) {
+                setTimeout(() => {
+                    inputEl.focus();
+                    inputEl.select();
+                }, 50);
+            }
+        }
+
         function createNewWorkspacePrompt() {
             const list = getWorkspacesList();
             let nextNum = list.length + 1;
@@ -316,19 +414,25 @@ let workspaceFilePaths = new Map();
                 nextNum++;
             }
             const defaultName = `Workspace ${nextNum}`;
-            let name;
-            try {
-                name = prompt("Enter a name for the new workspace:", defaultName);
-            } catch (e) {
-                openWorkspaceModal();
-                return;
-            }
-            if (name === null) return; // User cancelled
-            const finalName = name.trim() || defaultName;
-            createNewWorkspace(finalName);
+
+            openCelestialPrompt({
+                title: 'Create New Workspace',
+                subtitle: 'Initialize an isolated celestial project canvas',
+                label: 'Enter a name for the new workspace:',
+                icon: 'fa-folder-plus',
+                defaultValue: defaultName,
+                placeholder: `e.g. ${defaultName}, Mobile App, Q4 Roadmap`,
+                confirmText: 'Create Workspace',
+                confirmIcon: 'fa-plus',
+                onConfirm: (name) => {
+                    const finalName = (name || '').trim() || defaultName;
+                    createNewWorkspace(finalName);
+                }
+            });
         }
 
         function closeAllNavModals() {
+            if (typeof closeCelestialPrompt === 'function') closeCelestialPrompt(false);
             if (typeof closeDashboard === 'function') closeDashboard();
             if (typeof closeWorkflowSettings === 'function') closeWorkflowSettings();
             if (typeof closeVault === 'function') closeVault();
@@ -838,6 +942,9 @@ if (typeof window !== "undefined") {
     window.switchWorkspace = switchWorkspace;
     window.duplicateWorkspace = duplicateWorkspace;
     window.deleteWorkspaceByName = deleteWorkspaceByName;
+    window.openCelestialPrompt = openCelestialPrompt;
+    window.closeCelestialPrompt = closeCelestialPrompt;
+    window.submitCelestialPrompt = submitCelestialPrompt;
     window.saveWorkspace = saveWorkspace;
     window.loadWorkspace = loadWorkspace;
     window.updateStatus = updateStatus;
@@ -862,6 +969,9 @@ export {
     switchWorkspaceByIndex,
     createNewWorkspace,
     createNewWorkspacePrompt,
+    openCelestialPrompt,
+    closeCelestialPrompt,
+    submitCelestialPrompt,
     closeAllNavModals,
     openWorkspaceModal,
     closeWorkspaceModal,

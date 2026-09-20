@@ -96,8 +96,8 @@ async function run() {
     await send('Page.enable');
     await send('Runtime.enable');
 
-    // Seed localStorage with user's Destiny Game backup before page load
-    await send('Page.addScriptToEvaluateOnNewDocument', {
+    // Seed localStorage with user's Destiny Game backup before initial page load
+    const seedScript = await send('Page.addScriptToEvaluateOnNewDocument', {
         source: `
             try {
                 const backup = ${JSON.stringify(backupJson)};
@@ -128,6 +128,11 @@ async function run() {
 
     // Wait for page load and simulation
     await new Promise(r => setTimeout(r, 2000));
+
+    // Remove seed script so future page reloads test true persistence without re-injecting initial data
+    if (seedScript && seedScript.identifier) {
+        await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: seedScript.identifier });
+    }
 
     console.log("CURRENT URL:", await evalScript("document.location.href"));
     console.log("BODY HTML LEN:", await evalScript("document.body.innerHTML.length"));
@@ -711,6 +716,75 @@ async function run() {
         });
     } catch (e) {
         testResults.push({ name: `Orbital Density & Backlog Clustering`, pass: false, error: e.message });
+    }
+
+    // Test 14: In-App Celestial Prompt Modal (Zero browser route / Zero window.prompt)
+    try {
+        const promptAudit = await evalScript(`
+            (function() {
+                // Ensure native window.prompt is guarded against being invoked
+                let nativePromptCalled = false;
+                window.prompt = function() {
+                    nativePromptCalled = true;
+                    throw new Error("window.prompt was invoked!");
+                };
+
+                // 1. Click top-bar '+' button to launch prompt
+                const addBtn = document.querySelector('button[title="Create New Workspace"]');
+                if (!addBtn) return { error: 'Add button not found' };
+                addBtn.click();
+
+                const promptModal = document.getElementById('celestial-prompt-modal');
+                const isPromptVisible = promptModal && !promptModal.classList.contains('hidden');
+                const promptTitle = document.getElementById('celestial-prompt-title')?.textContent;
+                const promptLabel = document.getElementById('celestial-prompt-label')?.textContent;
+                const promptInput = document.getElementById('celestial-prompt-input');
+                const defaultVal = promptInput?.value;
+
+                // 2. Test Escape key dismissal
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                const isDismissedOnEsc = promptModal && promptModal.classList.contains('hidden');
+
+                // 3. Re-open and create new workspace "Nebula Project"
+                addBtn.click();
+                promptInput.value = 'Nebula Project';
+                document.getElementById('celestial-prompt-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+                const isClosedAfterSubmit = promptModal && promptModal.classList.contains('hidden');
+                const currentWs = window.getCurrentWorkspaceName();
+                const wsList = window.getWorkspacesList();
+                const wsCreated = wsList.includes('Nebula Project') && currentWs === 'Nebula Project';
+
+                return {
+                    nativePromptCalled,
+                    isPromptVisible,
+                    promptTitle,
+                    promptLabel,
+                    defaultVal,
+                    isDismissedOnEsc,
+                    isClosedAfterSubmit,
+                    wsCreated,
+                    currentWs
+                };
+            })()
+        `);
+
+        const promptPassed = !promptAudit.nativePromptCalled &&
+                             promptAudit.isPromptVisible &&
+                             promptAudit.promptTitle === 'Create New Workspace' &&
+                             promptAudit.promptLabel === 'Enter a name for the new workspace:' &&
+                             promptAudit.defaultVal.startsWith('Workspace ') &&
+                             promptAudit.isDismissedOnEsc &&
+                             promptAudit.isClosedAfterSubmit &&
+                             promptAudit.wsCreated;
+
+        testResults.push({
+            name: `In-App Workspace Prompt: Celestial modal replaces browser prompt (zero tauri/route leakage, Esc cancel & creation)`,
+            pass: !!promptPassed,
+            error: promptPassed ? undefined : JSON.stringify(promptAudit)
+        });
+    } catch (e) {
+        testResults.push({ name: `In-App Workspace Prompt`, pass: false, error: e.message });
     }
 
     console.log("\n==================== TEST RESULTS ====================");
