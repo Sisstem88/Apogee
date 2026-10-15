@@ -172,6 +172,16 @@ function getActiveClusters() {
             gradCorona.append("stop").attr("offset", "85%").attr("stop-color", "var(--theme-accent, #38bdf8)").attr("stop-opacity", "0.15");
             gradCorona.append("stop").attr("offset", "100%").attr("stop-color", "transparent").attr("stop-opacity", "0");
 
+            // Supernova Pulsar Relativistic Light Beam linear gradient
+            const gradPulsar = defs.append("linearGradient")
+                .attr("id", "pulsar-beam-gradient")
+                .attr("x1", "0%").attr("y1", "0%")
+                .attr("x2", "0%").attr("y2", "100%");
+            gradPulsar.append("stop").attr("offset", "0%").attr("stop-color", "var(--core-glow, #38bdf8)").attr("stop-opacity", "0.95");
+            gradPulsar.append("stop").attr("offset", "25%").attr("stop-color", "var(--core-stroke, #38bdf8)").attr("stop-opacity", "0.65");
+            gradPulsar.append("stop").attr("offset", "75%").attr("stop-color", "var(--theme-accent, #38bdf8)").attr("stop-opacity", "0.2");
+            gradPulsar.append("stop").attr("offset", "100%").attr("stop-color", "transparent").attr("stop-opacity", "0");
+
             d3Zoom = d3.zoom().scaleExtent([0.1, 4])
                 .filter(event => !event.shiftKey && event.type !== 'dblclick' && !event.button)
                 .on("zoom", (e) => {
@@ -1104,18 +1114,74 @@ function getActiveClusters() {
 
             const activePalette = (typeof getAllThemes === 'function' ? getAllThemes()[state.theme] : palettes[state.theme]) || palettes.default;
 
-            // 1. Solar Corona Layer (100% completion aura & flares)
-            const coronaGroup = coreEnter.append("g").attr("class", "core-corona-container").style("display", "none").style("opacity", 0);
-            coronaGroup.append("circle").attr("class", "core-corona-halo").attr("r", 72).attr("cx", 0).attr("cy", 0);
-            const flaresGroup = coronaGroup.append("g").attr("class", "core-corona-flares");
-            for (let i = 0; i < 12; i++) {
-                const angle = (i / 12) * 360;
-                const rayLen = (i % 2 === 0) ? 26 : 18;
+            // 1. Completion Visual Layer (Solar Prominence, Supernova Pulsar, Dyson Swarm, and Hybrid)
+            const completionGroup = coreEnter.append("g").attr("class", "core-completion-layer core-corona-container").style("display", "none").style("opacity", 0);
+
+            // Layer A: Solar Prominence & Corona
+            const coronaSubGroup = completionGroup.append("g").attr("class", "layer-corona");
+            coronaSubGroup.append("circle").attr("class", "core-corona-halo").attr("r", 72).attr("cx", 0).attr("cy", 0);
+            const flaresGroup = coronaSubGroup.append("g").attr("class", "core-corona-flares");
+            for (let i = 0; i < 16; i++) {
+                const angle = (i / 16) * 360;
+                const rayLen = (i % 2 === 0) ? 28 : 18;
                 flaresGroup.append("line")
                     .attr("class", "corona-ray")
                     .attr("x1", 0).attr("y1", -42)
                     .attr("x2", 0).attr("y2", -(42 + rayLen))
                     .attr("transform", `rotate(${angle})`);
+            }
+            const loopsGroup = coronaSubGroup.append("g").attr("class", "core-coronal-loops");
+            [0, 90, 180, 270].forEach(deg => {
+                loopsGroup.append("path")
+                    .attr("class", "coronal-loop")
+                    .attr("d", "M -16 -41 C -32 -68, 12 -74, 22 -38")
+                    .attr("transform", `rotate(${deg})`);
+            });
+
+            // Layer B: Supernova Pulsar Relativistic Sweeping Beams
+            const pulsarSubGroup = completionGroup.append("g").attr("class", "layer-pulsar");
+            const pulsarRotator = pulsarSubGroup.append("g").attr("class", "pulsar-beam-rotator");
+            pulsarRotator.append("path")
+                .attr("class", "pulsar-beam-cone")
+                .attr("d", "M -6 -35 L -34 -155 L 34 -155 L 6 -35 Z")
+                .attr("fill", "url(#pulsar-beam-gradient)");
+            pulsarRotator.append("path")
+                .attr("class", "pulsar-beam-cone")
+                .attr("d", "M -6 35 L -34 155 L 34 155 L 6 35 Z")
+                .attr("fill", "url(#pulsar-beam-gradient)");
+            pulsarRotator.append("line")
+                .attr("class", "pulsar-jet-line")
+                .attr("x1", 0).attr("y1", -36)
+                .attr("x2", 0).attr("y2", -165);
+            pulsarRotator.append("line")
+                .attr("class", "pulsar-jet-line")
+                .attr("x1", 0).attr("y1", 36)
+                .attr("x2", 0).attr("y2", 165);
+            pulsarRotator.append("circle")
+                .attr("class", "pulsar-polar-spark")
+                .attr("cx", 0).attr("cy", -40).attr("r", 3);
+            pulsarRotator.append("circle")
+                .attr("class", "pulsar-polar-spark")
+                .attr("cx", 0).attr("cy", 40).attr("r", 3);
+
+            // Layer C: Dyson Swarm Engineering Matrix
+            const dysonSubGroup = completionGroup.append("g").attr("class", "layer-dyson");
+            dysonSubGroup.append("polygon")
+                .attr("class", "dyson-hex-shield")
+                .attr("points", "0,-84 72,-42 72,42 0,84 -72,42 -72,-42");
+            dysonSubGroup.append("circle")
+                .attr("class", "dyson-ring-inner")
+                .attr("r", 58).attr("cx", 0).attr("cy", 0);
+            dysonSubGroup.append("circle")
+                .attr("class", "dyson-ring-outer")
+                .attr("r", 76).attr("cx", 0).attr("cy", 0);
+            const collectorsGroup = dysonSubGroup.append("g").attr("class", "dyson-collectors-group");
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * 360;
+                collectorsGroup.append("polygon")
+                    .attr("class", "dyson-collector-node")
+                    .attr("points", "0,-5 5,0 0,5 -5,0")
+                    .attr("transform", `rotate(${angle}) translate(0, -76)`);
             }
 
             // 2. Concentric Iteration Rings Layer
@@ -1131,18 +1197,47 @@ function getActiveClusters() {
             coreUpdate.each(function(d) {
                 const group = d3.select(this);
                 const iterData = typeof getCoreIterations === 'function' ? getCoreIterations(d, state.tasks) : { isCoreCompleted: false, iterations: [], currentIteration: 1, totalTasks: 0 };
+                const isCompleted = iterData.isCoreCompleted && iterData.totalTasks > 0;
+                const completionLayer = group.select(".core-completion-layer");
+                const selectedStyle = state.coreCompletionStyle || 'hybrid';
                 
-                // 1. Update Solar Corona
-                const corona = group.select(".core-corona-container");
-                if (iterData.isCoreCompleted && iterData.totalTasks > 0) {
-                    corona.style("display", "block")
-                          .style("opacity", 1);
-                    corona.select(".core-corona-halo").attr("fill", "url(#corona-glow-gradient)");
-                    corona.selectAll(".corona-ray")
-                        .attr("stroke", activePalette.core || activePalette.accent || "#38bdf8");
+                // 1. Update Core Completion Styles
+                if (isCompleted) {
+                    completionLayer.style("display", "block")
+                                   .style("opacity", 1);
+                    
+                    const showCorona = (selectedStyle === 'solar' || selectedStyle === 'hybrid');
+                    const showPulsar = (selectedStyle === 'pulsar' || selectedStyle === 'hybrid');
+                    const showDyson = (selectedStyle === 'dyson' || selectedStyle === 'hybrid');
+
+                    const layerCorona = completionLayer.select(".layer-corona");
+                    layerCorona.style("display", showCorona ? "block" : "none");
+                    if (showCorona) {
+                        layerCorona.select(".core-corona-halo").attr("fill", "url(#corona-glow-gradient)");
+                        layerCorona.selectAll(".corona-ray").attr("stroke", activePalette.core || activePalette.accent || "#38bdf8");
+                        layerCorona.selectAll(".coronal-loop").attr("stroke", activePalette.accent || activePalette.core || "#38bdf8");
+                    }
+
+                    const layerPulsar = completionLayer.select(".layer-pulsar");
+                    layerPulsar.style("display", showPulsar ? "block" : "none");
+                    if (showPulsar) {
+                        layerPulsar.selectAll(".pulsar-jet-line").attr("stroke", activePalette.accent || "#38bdf8");
+                        layerPulsar.selectAll(".pulsar-polar-spark").attr("fill", activePalette.core || "#ffffff");
+                    }
+
+                    const layerDyson = completionLayer.select(".layer-dyson");
+                    layerDyson.style("display", showDyson ? "block" : "none");
+                    if (showDyson) {
+                        layerDyson.select(".dyson-hex-shield").attr("stroke", activePalette.core || "#38bdf8");
+                        layerDyson.select(".dyson-ring-inner").attr("stroke", activePalette.core || "#38bdf8");
+                        layerDyson.select(".dyson-ring-outer").attr("stroke", activePalette.accent || "#38bdf8");
+                        layerDyson.selectAll(".dyson-collector-node")
+                            .attr("fill", activePalette.accent || "#38bdf8")
+                            .attr("stroke", activePalette.bg || "#0f172a");
+                    }
                 } else {
-                    corona.style("display", "none")
-                          .style("opacity", 0);
+                    completionLayer.style("display", "none")
+                                   .style("opacity", 0);
                 }
                 
                 // 2. Update Concentric Iteration Rings
@@ -1202,7 +1297,15 @@ function getActiveClusters() {
                 let tooltipText = d.title;
                 if (iterData.totalTasks > 0) {
                     tooltipText += `\nIteration ${iterData.currentIteration}: ${iterData.completedTasks}/${iterData.totalTasks} absorbed (${Math.round(iterData.overallProgress * 100)}%)`;
-                    if (iterData.isCoreCompleted) tooltipText += `\n🌟 Solar Corona Active (100% Completed)`;
+                    if (iterData.isCoreCompleted) {
+                        const styleNames = {
+                            solar: 'Solar Prominence (Living Sun)',
+                            pulsar: 'Supernova Pulsar (Cosmic Beacon)',
+                            dyson: 'Dyson Swarm (Engineering Matrix)',
+                            hybrid: 'Stellar Hybrid (Crown of Creation)'
+                        };
+                        tooltipText += `\n🌟 Core Complete: ${styleNames[selectedStyle] || 'Stellar Hybrid'}`;
+                    }
                 }
                 group.attr("title", tooltipText);
             });
@@ -1293,6 +1396,16 @@ function getActiveClusters() {
                     if (outerTasks.length > 4) r += (outerTasks.length - 4) * 15;
                     return -(r + 55) - 8;
                 });
+
+            // Smoothly collapse / hide orbital lanes when core achieves 100% accretion
+            orbitUpdate.each(function(d) {
+                const group = d3.select(this);
+                const iterData = typeof getCoreIterations === 'function' ? getCoreIterations(d, state.tasks) : { isCoreCompleted: false, totalTasks: 0 };
+                const isCompleted = iterData.isCoreCompleted && iterData.totalTasks > 0;
+                group.classed("core-orbits-collapsed", isCompleted)
+                    .style("opacity", isCompleted ? 0 : 1)
+                    .style("pointer-events", isCompleted ? "none" : "all");
+            });
 
             const taskNodes = taskGroup.selectAll(".task-node-group").data(activeTasks, d => d.id);
             taskNodes.exit().transition().duration(800).attr("transform", d => `translate(${d.x},${d.y}) scale(0.001)`).style("opacity", 0).remove();

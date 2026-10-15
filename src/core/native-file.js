@@ -72,6 +72,7 @@ function getDefaultWorkspaceDirectory() {
                     cores: cleanCores,
                     tasks: cleanTasks,
                     theme: state.theme,
+                    coreCompletionStyle: state.coreCompletionStyle || 'hybrid',
                     animationsEnabled: state.animationsEnabled,
                     animationSpeed: state.animationSpeed,
                     blockerWellsEnabled: state.blockerWellsEnabled !== false,
@@ -483,11 +484,15 @@ function getDefaultWorkspaceDirectory() {
                     if (ksToggle) ksToggle.checked = state.keyboardShortcutsEnabled;
                 }
 
-                // Synchronize active cores
-                const activeCores = state.cores.filter(c => c.status !== 'Completed');
+                state.coreCompletionStyle = targetData.coreCompletionStyle || 'hybrid';
+                if (typeof updateCoreCompletionStyleUI === 'function') updateCoreCompletionStyleUI();
+                else if (typeof window !== 'undefined' && typeof window.updateCoreCompletionStyleUI === 'function') window.updateCoreCompletionStyleUI();
+
+                // Synchronize active cores (keep completed cores visible on celestial canvas)
+                const activeCores = state.cores.filter(c => c.status !== 'Archived');
                 if (typeof window !== 'undefined') {
                     window.activeCores = activeCores;
-                    window.activeTasks = state.tasks.filter(t => Array.isArray(t.coreIds) && t.coreIds.some(cid => activeCores.find(c => c.id === cid)) && t.status !== 'Archived');
+                    window.activeTasks = state.tasks.filter(t => Array.isArray(t.coreIds) && t.coreIds.some(cid => activeCores.find(c => c.id === cid)) && t.status !== 'Archived' && !t.absorbed);
                 }
 
                 state.cores.forEach((c, i) => {
@@ -535,7 +540,7 @@ function getDefaultWorkspaceDirectory() {
                 const storageKey = typeof getWorkspaceStorageKey === 'function' ? getWorkspaceStorageKey(wsName) : ('orbitalWorkspace_' + wsName);
                 const cleanCores = state.cores.map(c => ({ id: c.id, title: c.title, category: c.category, desc: c.desc, status: c.status, owner: c.owner, stakeholder: c.stakeholder, createdAt: c.createdAt, endDate: c.endDate, reviewDate: c.reviewDate, updates: c.updates, valAmount: c.valAmount, valUnit: c.valUnit, valType: c.valType, linkedCores: c.linkedCores || [], anchorAngle: c.anchorAngle, currentIteration: c.currentIteration || 1, x: c.x, y: c.y, fx: c.fx, fy: c.fy }));
                 const cleanTasks = state.tasks.map(t => ({ id: t.id, title: t.title, category: t.category, desc: t.desc, phase: t.phase, type: t.type, coreIds: t.coreIds, dependsOn: t.dependsOn || [], tags: t.tags || [], status: t.status, owner: t.owner, stakeholder: t.stakeholder, createdAt: t.createdAt, lastTouchedAt: t.lastTouchedAt || null, archivedAt: t.archivedAt || null, endDate: t.endDate, reviewDate: t.reviewDate, updates: t.updates, valAmount: t.valAmount, valUnit: t.valUnit, valType: t.valType, oeiTime: t.oeiTime, oeiComp: t.oeiComp, oeiCoord: t.oeiCoord, oeiFib: t.oeiFib, sprintCompleted: t.sprintCompleted || null, moons: (t.moons || []).map(m => ({ id: m.id, title: m.title, completed: !!m.completed, createdAt: m.createdAt })), gitBranch: t.gitBranch || null, gitCommit: t.gitCommit || null, absorbed: !!t.absorbed, iteration: t.iteration || 1, absorbedAt: t.absorbedAt || null, x: t.x, y: t.y, fx: t.fx, fy: t.fy }));
-                const dataString = JSON.stringify({ cores: cleanCores, tasks: cleanTasks, theme: state.theme, animationsEnabled: state.animationsEnabled, animationSpeed: state.animationSpeed, blockerWellsEnabled: state.blockerWellsEnabled !== false, eventHorizonEnabled: state.eventHorizonEnabled !== false, eventHorizonDays: state.eventHorizonDays || 30, keyboardShortcutsEnabled: state.keyboardShortcutsEnabled !== false, sprint: state.sprint, sprintHistory: state.sprintHistory, workflow: state.workflow, taskTemplates: state.taskTemplates });
+                const dataString = JSON.stringify({ cores: cleanCores, tasks: cleanTasks, theme: state.theme, coreCompletionStyle: state.coreCompletionStyle || 'hybrid', animationsEnabled: state.animationsEnabled, animationSpeed: state.animationSpeed, blockerWellsEnabled: state.blockerWellsEnabled !== false, eventHorizonEnabled: state.eventHorizonEnabled !== false, eventHorizonDays: state.eventHorizonDays || 30, keyboardShortcutsEnabled: state.keyboardShortcutsEnabled !== false, sprint: state.sprint, sprintHistory: state.sprintHistory, workflow: state.workflow, taskTemplates: state.taskTemplates });
                 localStorage.setItem(storageKey, dataString);
                 if (wsName === 'Default') localStorage.setItem('orbitalWorkspace', dataString);
                 if (typeof idbSaveWorkspace === 'function') {

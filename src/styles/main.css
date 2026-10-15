@@ -172,7 +172,22 @@
         .core-node { cursor: grab; transition: fill 0.3s ease, stroke 0.4s ease; }
         .core-node:active { cursor: grabbing; }
 
-        /* Solar Corona (100% Core Completion Aura) */
+        /* Orbit ring smooth collapse on core completion */
+        .core-orbits {
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .core-orbits.core-orbits-collapsed {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        /* Core Completion Visual Styles (Solar, Pulsar, Dyson, Hybrid) */
+        .core-completion-layer {
+            pointer-events: none;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 1. Solar Prominence & Coronal Loops */
         @keyframes corona-pulse {
             0%, 100% { transform: scale(1); opacity: 0.8; filter: drop-shadow(0 0 18px var(--core-glow, rgba(56, 189, 248, 0.5))); }
             50% { transform: scale(1.09); opacity: 1; filter: drop-shadow(0 0 30px var(--core-glow, rgba(56, 189, 248, 0.85))); }
@@ -184,6 +199,10 @@
         @keyframes corona-flares-shimmer {
             0%, 100% { opacity: 0.65; stroke-width: 2px; }
             50% { opacity: 1; stroke-width: 2.8px; }
+        }
+        @keyframes coronal-loop-pulse {
+            0%, 100% { stroke-dashoffset: 0; opacity: 0.65; transform: scale(1); }
+            50% { stroke-dashoffset: 14; opacity: 1; transform: scale(1.06); }
         }
         .core-corona-container {
             pointer-events: none;
@@ -207,6 +226,114 @@
             filter: drop-shadow(0 0 6px var(--core-glow, rgba(56, 189, 248, 0.6)));
             animation: corona-flares-shimmer 3s infinite ease-in-out;
         }
+        .core-coronal-loops {
+            transform-origin: 0px 0px;
+            pointer-events: none;
+        }
+        .coronal-loop {
+            fill: none;
+            stroke: var(--core-stroke, #38bdf8);
+            stroke-width: 2.2px;
+            stroke-linecap: round;
+            stroke-dasharray: 6 3;
+            animation: coronal-loop-pulse 4s infinite ease-in-out;
+            filter: drop-shadow(0 0 8px var(--core-glow, rgba(56, 189, 248, 0.8)));
+        }
+
+        /* 2. Supernova Pulsar Relativistic Beams */
+        @keyframes pulsar-beam-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes pulsar-jet-pulse {
+            0%, 100% { opacity: 0.7; stroke-width: 1.8px; filter: drop-shadow(0 0 6px var(--core-glow, rgba(56, 189, 248, 0.7))); }
+            50% { opacity: 1; stroke-width: 3.2px; filter: drop-shadow(0 0 14px var(--core-glow, rgba(56, 189, 248, 1))); }
+        }
+        .pulsar-beam-rotator {
+            transform-origin: 0px 0px;
+            animation: pulsar-beam-spin 8s infinite linear;
+            pointer-events: none;
+        }
+        .pulsar-beam-cone {
+            opacity: 0.82;
+            mix-blend-mode: screen;
+        }
+        .pulsar-jet-line {
+            stroke: var(--theme-accent, #38bdf8);
+            stroke-linecap: round;
+            animation: pulsar-jet-pulse 2s infinite ease-in-out;
+        }
+        .pulsar-polar-spark {
+            fill: var(--theme-text, #ffffff);
+            filter: drop-shadow(0 0 8px var(--core-glow, rgba(56, 189, 248, 1)));
+        }
+
+        /* 3. Dyson Swarm Engineering Matrix */
+        @keyframes dyson-spin-cw {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes dyson-spin-ccw {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        .dyson-ring-inner {
+            transform-origin: 0px 0px;
+            animation: dyson-spin-cw 22s infinite linear;
+            fill: none;
+            stroke: var(--core-stroke, #38bdf8);
+            stroke-width: 1.8px;
+            stroke-dasharray: 8 6;
+            opacity: 0.8;
+        }
+        .dyson-ring-outer {
+            transform-origin: 0px 0px;
+            animation: dyson-spin-ccw 30s infinite linear;
+            fill: none;
+            stroke: var(--theme-accent, #38bdf8);
+            stroke-width: 1.5px;
+            stroke-dasharray: 14 10 4 10;
+            opacity: 0.75;
+        }
+        .dyson-hex-shield {
+            fill: none;
+            stroke: var(--core-stroke, #38bdf8);
+            stroke-width: 1px;
+            stroke-dasharray: 5 7;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        .dyson-collectors-group {
+            transform-origin: 0px 0px;
+            animation: dyson-spin-ccw 30s infinite linear;
+            pointer-events: none;
+        }
+        .dyson-collector-node {
+            fill: var(--theme-accent, #38bdf8);
+            stroke: var(--theme-bg, #0f172a);
+            stroke-width: 1.2px;
+            filter: drop-shadow(0 0 5px var(--core-glow, rgba(56, 189, 248, 0.85)));
+        }
+
+        /* Workspace Settings Completion Style Buttons */
+        .comp-style-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(15, 23, 42, 0.6);
+            border-color: rgba(51, 65, 85, 0.7);
+        }
+        .comp-style-btn:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(100, 116, 139, 0.8);
+        }
+        .comp-style-btn.is-active {
+            background: rgba(14, 165, 233, 0.16) !important;
+            border-color: rgba(56, 189, 248, 0.7) !important;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+        }
+        .comp-style-btn.is-active .comp-check {
+            display: block !important;
+        }
+
         .iteration-ring-track {
             fill: none;
             transition: stroke 0.3s ease;
@@ -224,7 +351,13 @@
         }
         body.animations-disabled .core-corona-halo,
         body.animations-disabled .core-corona-flares,
-        body.animations-disabled .corona-ray {
+        body.animations-disabled .corona-ray,
+        body.animations-disabled .pulsar-beam-rotator,
+        body.animations-disabled .pulsar-jet-line,
+        body.animations-disabled .coronal-loop,
+        body.animations-disabled .dyson-ring-inner,
+        body.animations-disabled .dyson-ring-outer,
+        body.animations-disabled .dyson-collectors-group {
             animation: none !important;
         }
         .task-icon-container { display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; color: white; font-size: 14px; pointer-events: none; }

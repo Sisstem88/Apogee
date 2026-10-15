@@ -348,6 +348,9 @@ import { escapeHtml, showToast } from "../core/utils.js";
                 try { await window.loadWorkspace(); } catch (e) { console.warn("window.loadWorkspace warning:", e); }
             }
 
+            if (typeof updateCoreCompletionStyleUI === 'function') updateCoreCompletionStyleUI();
+            else if (typeof window !== 'undefined' && typeof window.updateCoreCompletionStyleUI === 'function') window.updateCoreCompletionStyleUI();
+
             if (typeof setupEventListeners === 'function') setupEventListeners();
             else if (typeof window.setupEventListeners === 'function') window.setupEventListeners();
 

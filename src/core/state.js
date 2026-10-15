@@ -17,6 +17,7 @@ export function createInitialState() {
         cores: [],
         tasks: [],
         theme: 'default',
+        coreCompletionStyle: 'hybrid', // 'solar' | 'pulsar' | 'dyson' | 'hybrid'
         animationsEnabled: false, 
         animationSpeed: 1,
         blockerWellsEnabled: true,

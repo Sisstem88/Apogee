@@ -534,6 +534,49 @@ let workspaceFilePaths = new Map();
             showToast(state.keyboardShortcutsEnabled ? "Keyboard Shortcuts enabled" : "Keyboard Shortcuts disabled", "fa-keyboard", state.keyboardShortcutsEnabled ? "text-sky-400" : "text-slate-400");
         }
 
+        function updateCoreCompletionStyleUI() {
+            const currentStyle = state.coreCompletionStyle || 'hybrid';
+            const buttons = document.querySelectorAll('.comp-style-btn');
+            buttons.forEach(btn => {
+                const s = btn.getAttribute('data-style');
+                if (s === currentStyle) {
+                    btn.classList.add('is-active');
+                } else {
+                    btn.classList.remove('is-active');
+                }
+            });
+            const badges = document.querySelectorAll('.current-completion-style-badge');
+            const styleLabels = {
+                hybrid: 'Hybrid',
+                solar: 'Solar',
+                pulsar: 'Pulsar',
+                dyson: 'Dyson'
+            };
+            badges.forEach(b => {
+                b.textContent = styleLabels[currentStyle] || 'Hybrid';
+            });
+        }
+
+        function setCoreCompletionStyle(style) {
+            const valid = ['solar', 'pulsar', 'dyson', 'hybrid'];
+            if (!valid.includes(style)) style = 'hybrid';
+            state.coreCompletionStyle = style;
+            updateCoreCompletionStyleUI();
+            saveWorkspace();
+            if (typeof restartSimulation === 'function') {
+                restartSimulation(0.1);
+            } else if (typeof window !== 'undefined' && typeof window.restartSimulation === 'function') {
+                window.restartSimulation(0.1);
+            }
+            const names = {
+                solar: 'Solar Prominence',
+                pulsar: 'Supernova Pulsar',
+                dyson: 'Dyson Swarm',
+                hybrid: 'Stellar Hybrid'
+            };
+            showToast(`Core Style: ${names[style]}`, 'fa-sun', 'text-sky-400');
+        }
+
         function renderWorkspacesManageList() {
             const list = getWorkspacesList();
             const current = getCurrentWorkspaceName();
@@ -892,6 +935,9 @@ let workspaceFilePaths = new Map();
                     const ksToggle = document.getElementById('keyboard-shortcuts-toggle');
                     if (ksToggle) ksToggle.checked = state.keyboardShortcutsEnabled;
 
+                    state.coreCompletionStyle = parsed.coreCompletionStyle || 'hybrid';
+                    if (typeof updateCoreCompletionStyleUI === 'function') updateCoreCompletionStyleUI();
+
                     if (typeof populateThemeDropdown === 'function') populateThemeDropdown();
                     else if (typeof window.populateThemeDropdown === 'function') window.populateThemeDropdown();
 
@@ -972,7 +1018,7 @@ let workspaceFilePaths = new Map();
             try {
                 const cleanCores = state.cores.map(c => ({ id: c.id, title: c.title, category: c.category, desc: c.desc, status: c.status, owner: c.owner, stakeholder: c.stakeholder, createdAt: c.createdAt, endDate: c.endDate, reviewDate: c.reviewDate, updates: c.updates, valAmount: c.valAmount, valUnit: c.valUnit, valType: c.valType, linkedCores: c.linkedCores || [], anchorAngle: c.anchorAngle, currentIteration: c.currentIteration || 1, x: c.x, y: c.y, fx: c.fx, fy: c.fy }));
                 const cleanTasks = state.tasks.map(t => ({ id: t.id, title: t.title, category: t.category, desc: t.desc, phase: t.phase, type: t.type, coreIds: t.coreIds, dependsOn: t.dependsOn || [], tags: t.tags || [], status: t.status, owner: t.owner, stakeholder: t.stakeholder, createdAt: t.createdAt, lastTouchedAt: t.lastTouchedAt || null, archivedAt: t.archivedAt || null, endDate: t.endDate, reviewDate: t.reviewDate, updates: t.updates, valAmount: t.valAmount, valUnit: t.valUnit, valType: t.valType, oeiTime: t.oeiTime, oeiComp: t.oeiComp, oeiCoord: t.oeiCoord, oeiFib: t.oeiFib, sprintCompleted: t.sprintCompleted || null, moons: (t.moons || []).map(m => ({ id: m.id, title: m.title, completed: !!m.completed, createdAt: m.createdAt })), gitBranch: t.gitBranch || null, gitCommit: t.gitCommit || null, absorbed: !!t.absorbed, iteration: t.iteration || 1, absorbedAt: t.absorbedAt || null, x: t.x, y: t.y, fx: t.fx, fy: t.fy }));
-                const dataString = JSON.stringify({ cores: cleanCores, tasks: cleanTasks, theme: state.theme, animationsEnabled: state.animationsEnabled, animationSpeed: state.animationSpeed, blockerWellsEnabled: state.blockerWellsEnabled !== false, eventHorizonEnabled: state.eventHorizonEnabled !== false, eventHorizonDays: state.eventHorizonDays || 30, keyboardShortcutsEnabled: state.keyboardShortcutsEnabled !== false, sprint: state.sprint, sprintHistory: state.sprintHistory, workflow: state.workflow, taskTemplates: state.taskTemplates });
+                const dataString = JSON.stringify({ cores: cleanCores, tasks: cleanTasks, theme: state.theme, coreCompletionStyle: state.coreCompletionStyle || 'hybrid', animationsEnabled: state.animationsEnabled, animationSpeed: state.animationSpeed, blockerWellsEnabled: state.blockerWellsEnabled !== false, eventHorizonEnabled: state.eventHorizonEnabled !== false, eventHorizonDays: state.eventHorizonDays || 30, keyboardShortcutsEnabled: state.keyboardShortcutsEnabled !== false, sprint: state.sprint, sprintHistory: state.sprintHistory, workflow: state.workflow, taskTemplates: state.taskTemplates });
                 
                 const name = currentWorkspaceName || getCurrentWorkspaceName();
                 const storageKey = getWorkspaceStorageKey(name);
@@ -1082,6 +1128,8 @@ if (typeof window !== "undefined") {
     window.openWorkspaceModal = openWorkspaceModal;
     window.closeWorkspaceModal = closeWorkspaceModal;
     window.toggleKeyboardShortcutsSetting = toggleKeyboardShortcutsSetting;
+    window.updateCoreCompletionStyleUI = updateCoreCompletionStyleUI;
+    window.setCoreCompletionStyle = setCoreCompletionStyle;
     window.renderWorkspacesManageList = renderWorkspacesManageList;
     window.handleCreateWorkspaceSubmit = handleCreateWorkspaceSubmit;
     window.cycleWorkspace = cycleWorkspace;
@@ -1122,6 +1170,8 @@ export {
     openWorkspaceModal,
     closeWorkspaceModal,
     toggleKeyboardShortcutsSetting,
+    updateCoreCompletionStyleUI,
+    setCoreCompletionStyle,
     renderWorkspacesManageList,
     handleCreateWorkspaceSubmit,
     cycleWorkspace,

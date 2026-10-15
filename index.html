@@ -256,6 +256,54 @@
                             <label for="event-horizon-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-300 cursor-pointer"></label>
                         </div>
                     </div>
+
+                    <!-- CORE COMPLETION VISUAL STYLE SELECTOR -->
+                    <div class="pt-2 border-t border-slate-700">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-xs font-semibold text-slate-300 flex items-center gap-1.5" title="Visual spectacle rendered when a core reaches 100% mass completion">
+                                <i class="fa-solid fa-sun text-amber-400 text-xs"></i> Core Completion Style
+                            </label>
+                            <span class="current-completion-style-badge text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/40 text-sky-400 font-semibold uppercase">Hybrid</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5" id="core-completion-style-picker">
+                            <button type="button" onclick="setCoreCompletionStyle('hybrid')" data-style="hybrid" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer is-active" title="Stellar Hybrid: Corona halo + Dyson lattice + Pulsar beacon beams">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
+                                        <i class="fa-solid fa-atom text-sky-400 text-[11px]"></i> Hybrid
+                                    </span>
+                                    <span class="comp-check text-[10px] text-sky-400"><i class="fa-solid fa-check"></i></span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 leading-tight">Corona + Dyson + Pulsar</span>
+                            </button>
+                            <button type="button" onclick="setCoreCompletionStyle('solar')" data-style="solar" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer" title="Solar Prominence: Coronal magnetic loops and shimmering radiant flares">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
+                                        <i class="fa-solid fa-sun text-amber-400 text-[11px]"></i> Solar
+                                    </span>
+                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 leading-tight">Living Sun Prominence</span>
+                            </button>
+                            <button type="button" onclick="setCoreCompletionStyle('pulsar')" data-style="pulsar" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer" title="Supernova Pulsar: Sweeping relativistic lighthouse beacon cones">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
+                                        <i class="fa-solid fa-bolt text-indigo-400 text-[11px]"></i> Pulsar
+                                    </span>
+                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 leading-tight">Sweeping Light Beams</span>
+                            </button>
+                            <button type="button" onclick="setCoreCompletionStyle('dyson')" data-style="dyson" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer" title="Dyson Swarm: Counter-rotating geometric shield lattice and collectors">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
+                                        <i class="fa-solid fa-shield-halved text-emerald-400 text-[11px]"></i> Dyson
+                                    </span>
+                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 leading-tight">Engineering Lattice</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1025,6 +1073,55 @@
                         <div class="relative inline-block w-10 align-middle select-none">
                             <input type="checkbox" id="offline-mode-toggle" onchange="setOfflineMode(this.checked)" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
                             <label for="offline-mode-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-600 cursor-pointer"></label>
+                        </div>
+                    </div>
+
+                    <!-- CORE COMPLETION STYLE SETTING -->
+                    <div class="pt-2 border-t border-slate-800">
+                        <div class="flex items-center justify-between mb-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-200">Core Completion Style</label>
+                                <p class="text-[11px] text-slate-400">Visual style rendered when a core reaches 100% completion</p>
+                            </div>
+                            <span class="current-completion-style-badge text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/40 text-sky-400 font-semibold uppercase">Hybrid</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" onclick="setCoreCompletionStyle('hybrid')" data-style="hybrid" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer is-active" title="Stellar Hybrid: Corona halo + Dyson lattice + Pulsar beacon beams">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
+                                        <i class="fa-solid fa-atom text-sky-400 text-[11px]"></i> Hybrid
+                                    </span>
+                                    <span class="comp-check text-[10px] text-sky-400"><i class="fa-solid fa-check"></i></span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 leading-tight">Corona + Dyson + Pulsar</span>
+                            </button>
+                            <button type="button" onclick="setCoreCompletionStyle('solar')" data-style="solar" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer" title="Solar Prominence: Coronal magnetic loops and shimmering radiant flares">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
+                                        <i class="fa-solid fa-sun text-amber-400 text-[11px]"></i> Solar
+                                    </span>
+                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 leading-tight">Living Sun Prominence</span>
+                            </button>
+                            <button type="button" onclick="setCoreCompletionStyle('pulsar')" data-style="pulsar" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer" title="Supernova Pulsar: Sweeping relativistic lighthouse beacon cones">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
+                                        <i class="fa-solid fa-bolt text-indigo-400 text-[11px]"></i> Pulsar
+                                    </span>
+                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 leading-tight">Sweeping Light Beams</span>
+                            </button>
+                            <button type="button" onclick="setCoreCompletionStyle('dyson')" data-style="dyson" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer" title="Dyson Swarm: Counter-rotating geometric shield lattice and collectors">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
+                                        <i class="fa-solid fa-shield-halved text-emerald-400 text-[11px]"></i> Dyson
+                                    </span>
+                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
+                                </div>
+                                <span class="text-[10px] text-slate-400 leading-tight">Engineering Lattice</span>
+                            </button>
                         </div>
                     </div>
 
