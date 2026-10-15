@@ -1,422 +1,388 @@
-# Apogee: Complete User Guide & Manual
+# Apogee: The Authoritative User Guide
 
-Welcome to **Apogee** — the celestial project orchestration platform modeled on gravitational physics.
-
-Whether you run Apogee as a **native desktop application** (on Linux, Windows, or macOS) or as a **standalone, zero-install web application**, this guide provides a complete walkthrough of every feature, tool, and shortcut.
+> **Welcome to Apogee** — The celestial project orchestration platform modeled on continuous gravitational physics and orbital priority systems.
+>
+> Whether running Apogee as a **native desktop application** (Linux, macOS, Windows) or as a **zero-install, standalone web application**, this guide is your definitive manual covering every capability, visual mechanic, workflow, and keyboard shortcut.
 
 ---
 
 ## Table of Contents
 
-1. [The Big Idea: What is Apogee?](#1-the-big-idea-what-is-apogee)
-2. [Two Ways to Run: Native Desktop vs. Zero-Install Web](#2-two-ways-to-run-native-desktop-vs-zero-install-web)
-3. [How to Share Apogee (Windows, macOS, and Linux Versions)](#3-how-to-share-apogee-windows-macos-and-linux-versions)
-4. [Native `.apogee` Files: Saving, Opening & Syncing Projects](#4-native-apogee-files-saving-opening--syncing-projects)
-5. [Air-Gapped Offline Mode & Local AI Co-Pilot](#5-air-gapped-offline-mode--local-ai-co-pilot)
-6. [Frameless Desktop Window & Controls](#6-frameless-desktop-window--controls)
-7. [Quick Start: Your First 5 Minutes](#7-quick-start-your-first-5-minutes)
-8. [The Three Rings (Orbits)](#8-the-three-rings-orbits)
-9. [Cores: Your Big Goals](#9-cores-your-big-goals)
-10. [Orbiters: The Work to Do](#10-orbiters-the-work-to-do)
-11. [Moons: Small Steps Inside a Task](#11-moons-small-steps-inside-a-task)
-12. [Dependencies: What Must Happen First](#12-dependencies-what-must-happen-first)
-13. [Blocker Wells: Fixing Bottlenecks](#13-blocker-wells-fixing-bottlenecks)
-14. [Cosmic Decay & The Event Horizon](#14-cosmic-decay--the-event-horizon)
-15. [Effort Estimator (OEI): Scoring Task Difficulty](#15-effort-estimator-oei-scoring-task-difficulty)
-16. [Sprint Cycles: Working in Time Blocks](#16-sprint-cycles-working-in-time-blocks)
-17. [Blueprints: Instant Templates](#17-blueprints-instant-templates)
-18. [Views: Celestial Canvas, Tiled View, and Flat List](#18-views-celestial-canvas-tiled-view-and-flat-list)
-19. [Command Palette & Keyboard Shortcuts](#19-command-palette--keyboard-shortcuts)
-20. [Archive Vault: Storing Finished Work](#20-archive-vault-storing-finished-work)
-21. [Multiple Workspaces, Backups & Executive Briefings](#21-multiple-workspaces-backups--executive-briefings)
-22. [Theme Studio: Dark Cyber & Midnight Themes](#22-theme-studio-dark-cyber--midnight-themes)
-23. [A Real-World Example: Opening a Coffee Shop](#23-a-real-world-example-opening-a-coffee-shop)
+1. [The Celestial Mental Model](#1-the-celestial-mental-model)
+2. [Dual Execution Environments](#2-dual-execution-environments)
+3. [Native `.apogee` Files & Workspace Storage](#3-native-apogee-files--workspace-storage)
+4. [Canvas Navigation & Spatial Controls](#4-canvas-navigation--spatial-controls)
+5. [Cores: Primary Epics & Gravitational Anchors](#5-cores-primary-epics--gravitational-anchors)
+6. [Orbiters: Task Satellites & Priority Lanes](#6-orbiters-task-satellites--priority-lanes)
+7. [Subtask Moons: Orbiting Micro-Checklists](#7-subtask-moons-orbiting-micro-checklists)
+8. [Task Accretion & Mass Absorption](#8-task-accretion--mass-absorption)
+9. [Concentric Iteration Rings ($N \to N+1$)](#9-concentric-iteration-rings-n--n1)
+10. [The 4 Flamboyant Core Completion Visual Styles](#10-the-4-flamboyant-core-completion-visual-styles)
+11. [Dynamic Orbit Ring Collapse](#11-dynamic-orbit-ring-collapse)
+12. [Dependencies & Critical Path Blocker Wells](#12-dependencies--critical-path-blocker-wells)
+13. [Cosmic Decay & The Event Horizon](#13-cosmic-decay--the-event-horizon)
+14. [Orbital Effort Index (OEI) Estimation](#14-orbital-effort-index-oei-estimation)
+15. [Sprint Cycles & Burndown Telemetry](#15-sprint-cycles--burndown-telemetry)
+16. [Spec Canvas & Markdown Architecture](#16-spec-canvas--markdown-architecture)
+17. [Multi-View Engine: Celestial Canvas & Flat List](#17-multi-view-engine-celestial-canvas--flat-list)
+18. [Universal Command Palette & Keyboard Shortcuts](#18-command-palette--keyboard-shortcuts)
+19. [17 Handcrafted Themes & Theme Studio](#19-17-handcrafted-themes--theme-studio)
+20. [Developer CLI Companion & Git Commit Hooks](#20-developer-cli-companion--git-commit-hooks)
+21. [Canonical Git Serialization & GitHub Team Sync](#21-canonical-git-serialization--github-team-sync)
+22. [Archive Vault: Milestone Preservation](#22-archive-vault-milestone-preservation)
+23. [Real-World Walkthrough: Engineering an Epic](#23-real-world-walkthrough-engineering-an-epic)
 24. [Frequently Asked Questions](#24-frequently-asked-questions)
 
 ---
 
-## 1. The Big Idea: What is Apogee?
+## 1. The Celestial Mental Model
 
-Most project apps rely on flat to-do lists or rigid columns. When projects grow, tasks get buried at the bottom of a list, dependencies cause hidden gridlock, and teams lose sight of their core objective.
+Traditional project management tools (Jira, Linear, Trello, Asana) constrain work along **1-dimensional vertical columns**:
+* **Out of Sight, Out of Mind**: Lower backlog items vanish beneath the viewport scroll fold.
+* **Uniform Visual Weight**: Trivial copy edits occupy the same screen footprint as entire kernel refactors.
+* **Hidden Dependency Traps**: Upstream blockers stay obscured until an engineer picks up work and grinds to an unexpected halt.
+* **Infinite WIP Inflation**: Teams scroll columns indefinitely downward, ignoring Work-In-Progress limits.
 
-Apogee visualizes your work as an interactive **solar system**:
-
-* **The Sun (Core)**: Your central mission, objective, or epic (e.g. *"Launch Mobile App"* or *"Renovate Kitchen"*).
-* **The Planets (Orbiters)**: Specific tasks required to reach that goal, revolving in orbit around the core.
-* **The Moons (Subtasks)**: Micro-steps and verification checklist items that orbit around an individual task.
-* **Distance from the Sun (Orbits)**: How close a task is to the center indicates its urgency. Tasks close to the center are active today; tasks on the outer perimeter are for later.
-
-Everything in Apogee is **100% private, local, and zero-subscription**. Your data stays on your computer.
-
----
-
-## 2. Two Ways to Run: Native Desktop vs. Zero-Install Web
-
-Apogee is built with a dual-mode architecture, giving you maximum flexibility:
-
-### Mode A: The Native Desktop App (Tauri v2)
-* **What it is**: A high-performance, native desktop application built with Rust and Tauri v2.
-* **Key advantages**:
-  * **Frameless & Immersive**: No bulky operating system title bars.
-  * **Direct Filesystem Access**: Native `.apogee` file save/load dialogs integrated with your OS file picker.
-  * **System Shortcuts**: Global keyboard shortcuts (`Ctrl+S` quick-save, `Ctrl+O` file open).
-  * **Hardware Accelerated**: Native Wayland / Windows / macOS rendering with minimal RAM usage (< 60MB).
-* **Location on Linux**: `src-tauri/target/release/apogee` (or launched from your system application menu as `Apogee`).
-
-### Mode B: The Standalone Web Application (`apogee.html` or `dist/`)
-* **What it is**: A fully bundled, self-contained single-file HTML application.
-* **Key advantages**:
-  * **Zero Installation**: Double-click `apogee.html` or `dist/index.html` in any web browser (Chrome, Edge, Firefox, Safari, Brave).
-  * **Universal**: Works immediately on any computer, tablet, or phone without installing Rust, Node.js, or development tools.
-  * **Browser File System**: Uses the modern Web File System Access API or automatic JSON file downloads to save `.apogee` files.
+**Apogee re-imagines work as a multi-body celestial ecosystem:**
+* **☀️ The Sun (Core)**: Represents your primary objective, initiative, or epic. Its visual size, radial glow, and iteration rings dynamically communicate milestone health.
+* **🪐 The Planets (Orbiters)**: Actionable task satellites revolving across 3 concentric distance-based priority rings.
+* **🌕 The Moons (Subtasks)**: Micro-steps and validation checklist items that revolve directly around their parent orbiter.
+* **Distance from the Core (Priority Rings)**: Proximity to the core dictates execution horizon:
+  * **Focus (Inner Ring — 160px)**: Active Work-In-Progress. Strict physical limits prevent overcommitment.
+  * **Up Next (Middle Ring — 320px)**: Staged tasks ready for immediate execution once active capacity frees up.
+  * **Backlog (Outer Ring — 480px)**: Celestial reserve for future sprints and roadmap enhancements.
 
 ---
 
-## 3. How to Share Apogee (Windows, macOS, and Linux Versions)
+## 2. Dual Execution Environments
 
-If you want to share Apogee with colleagues, clients, or across your own devices, you have two simple methods:
+Apogee is engineered with a dual-runtime architecture:
 
-### Method 1: The Instant Universal Share (No Compiling Required)
-The fastest way to share Apogee with anyone on **Windows, macOS, or Linux**:
-1. Copy the file `apogee.html` (or zip the `dist/` folder).
-2. Send it via email, USB drive, Google Drive, Slack, or host it on any static web server (GitHub Pages, Netlify, Cloudflare).
-3. The recipient double-clicks `apogee.html` to open it in their favorite browser.
-4. It works offline immediately with all features, including `.apogee` file saving and local AI!
+### Mode A: The Native Desktop Application (Tauri v2 + Rust)
+* **High Performance**: Built with Rust and Tauri v2, consuming less than 60 MB of system RAM.
+* **Immersive Frameless Window**: Clean, custom 12px drag strip with native window controls (`–`, `□`, `✕`).
+* **Direct File System Access**: Native asynchronous OS file pickers for direct reading and writing of `.apogee` files.
+* **Global Shortcuts**: `Ctrl+S` (Save), `Ctrl+Shift+S` (Save As), `Ctrl+O` (Open), and `Ctrl+Q` (Quit).
 
-### Method 2: The Native Desktop Installers (.exe, .msi, .dmg, .AppImage, .deb)
-Because desktop apps require operating-system-specific compilation (Windows uses Microsoft Edge WebView2 & WiX; macOS requires Apple Xcode & code-signing; Linux uses WebKitGTK), native installers are built for each platform:
+### Mode B: Standalone Web Application (`apogee.html`)
+* **Zero Installation**: Double-click `apogee.html` in any modern web browser (Chrome, Edge, Firefox, Safari, Brave).
+* **Self-Contained**: Inlined scripts, styles, and assets with zero external dependencies.
+* **Air-Gapped Privacy**: 100% client-side execution with local persistence via `localStorage` and `IndexedDB`.
 
-#### Current Machine (Linux)
-* The compiled native release binary is located at:
-  ```bash
-  /home/james/Projects/Apogee/src-tauri/target/release/apogee
-  ```
-* You can run this binary directly on any modern Linux system, or install it to `~/.local/bin/apogee`.
+---
 
-#### Automated Multi-Platform Release (GitHub Actions)
-The repository includes a ready-to-use GitHub Actions workflow located at:
+## 3. Native `.apogee` Files & Workspace Storage
+
+Apogee operates on a robust three-tiered data persistence model:
+
+1. **Tier 1 (Synchronous Boot Cache)**: `localStorage` caches the active workspace for instant, sub-50ms cold boots.
+2. **Tier 2 (Structured Local DB)**: `IndexedDB` (`ApogeeDB`) manages unbounded historical archives and persists serialized Web File System Access file handles across browser restarts.
+3. **Tier 3 (Structured `.apogee` JSON Files)**: Workspaces bind directly to dedicated `.apogee` files on disk (e.g. `MyProject.apogee`).
+
+### File Operations
+* **Quick Save (`Ctrl+S`)**: Saves the active workspace directly to its bound disk location.
+* **Save As (`Ctrl+Shift+S`)**: Exports the active workspace under a new file path.
+* **Open File (`Ctrl+O`)**: Loads an existing `.apogee` project file into the active workspace.
+* **Workspace Isolation**: Multiple workspaces (e.g., `Engineering`, `Design`, `DevOps`) maintain strictly segregated task sets, cores, and file bindings.
+
+---
+
+## 4. Canvas Navigation & Spatial Controls
+
+Apogee provides an expansive, fluid 2D orbital canvas powered by D3.js force physics:
+
+* **Camera Pan**: Click and drag on empty canvas space to glide across multi-core solar systems.
+* **Dynamic Zoom & Level of Detail (LoD)**: Scroll wheel or pinch to zoom smoothly from 10% to 400%:
+  * `< 50% Zoom`: Satellites collapse into glowing cosmic embers.
+  * `50% - 120% Zoom`: Standard tactical orbiter nodes showing titles and status rings.
+  * `> 120% Zoom`: Expands full high-density telemetry cards displaying story points, assignees, dates, and moon progress.
+* **Zoom to Fit (`Z`)**: Instantly frames and centers all active cores and orbiters neatly within your screen.
+* **Quick-Add Orbiter**: Double-click anywhere on the canvas to summon the Quick-Add popover directly at your cursor coordinates.
+* **Marquee Box Selection**: Hold `Shift` and drag a rectangle to batch-select multiple orbiters for bulk operations.
+* **Canvas Lock (`Alt+L`)**: Locks node positions to prevent accidental dragging during stakeholder presentations and team reviews.
+* **Orbital Clustering (`Alt+C`)**: When orbits exceed 8 satellites, clustering condenses them into expandable cluster nodes to eliminate visual crowding.
+
+---
+
+## 5. Cores: Primary Epics & Gravitational Anchors
+
+Cores serve as the gravitational centers of your projects. Each Core represents a major epic, product release, or strategic pillar:
+
+* **Creating a Core**: Click **+ Core** in the sidebar or command palette (`Ctrl+K`).
+* **Visual Mass**: As tasks are completed and accreted, the Core’s mass ratio expands ($Mass = \frac{\text{Completed}}{\text{Total}}$).
+* **Core Inspector**: Clicking a Core displays its completion percentage, active satellite breakdown, sprint target velocity, and iteration history.
+* **Core Isolation (Solo Mode)**: Focus on a single epic by clicking **Solo Core** in the inspector or command palette. Secondary cores fade into the background. Dismiss anytime with `Escape` or the top HUD banner.
+
+---
+
+## 6. Orbiters: Task Satellites & Priority Lanes
+
+Orbiters represent discrete, actionable units of work that revolve in orbit around their parent Core:
+
+### Priority Rings
+* **Focus (Inner Ring — 160px)**: Immediate WIP. Press `1` with a task selected to snap it to Focus.
+* **Up Next (Middle Ring — 320px)**: Staged priorities. Press `2` to snap to Up Next.
+* **Backlog (Outer Ring — 480px)**: Long-range backlog. Press `3` to snap to Backlog.
+
+### Status Colorways
+* 🔵 **Active (Cyan)**: In development / actively being worked on.
+* 🟢 **Completed (Emerald)**: Finished (triggers the accretion spiral into the Core).
+* 🔴 **Blocked (Crimson)**: Blocked by upstream dependencies.
+* 🟡 **On Hold (Amber)**: Temporarily paused.
+
+---
+
+## 7. Subtask Moons: Orbiting Micro-Checklists
+
+Micro-tasks and validation checklist items orbit directly around their parent task as **Subtask Moons**:
+
+* **Adding Moons**: Open the task Inspector and add checklist items, or promote markdown checklists (`- [ ]`) from the Spec Canvas.
+* **Direct-Click Toggling**: Click any orbiting moon dot on the canvas to toggle its completion status instantly—no drawers or modals required!
+* **Progress Ring**: The parent orbiter displays a segmented circular rim reflecting the exact completion ratio of its orbiting moons.
+
+---
+
+## 8. Task Accretion & Mass Absorption
+
+In traditional tools, finished tasks linger indefinitely, cluttering the board. Apogee features a groundbreaking **Task Accretion Engine**:
+
+```
+        🪐 Orbiter [Completed: 'C']
+           \
+            \  Archimedean Inward Spiral
+             \  r(θ) = a + b·θ
+              ▼
+          ┌────────┐
+          │  ☀️    │ ◀── Mass Ingestion (+ΔM)
+          │  CORE  │     Space junk cleared from orbit!
+          └────────┘
+```
+
+* **Archimedean Inward Spiral**: When an orbiter is marked completed (via hotkey `C`, the batch dock, the inspector, or the CLI), it traces a smooth inward spiral into the Core's center.
+* **Mass Ingestion**: The task is absorbed into the Core Sun, clearing active orbital lanes while preserving historical records in state.
+* **Dynamic Mass Gauge**: The Core’s mass increases proportionally ($Mass = \frac{\text{Completed}}{\text{Total}}$).
+* **Ejection**: Any absorbed task can be safely ejected back into orbit at any time (`ejectTaskFromCore(taskId)`).
+
+---
+
+## 9. Concentric Iteration Rings ($N \to N+1$)
+
+Apogee maps Agile iterations directly to concentric planetary rings surrounding the Core:
+
+* **Concentric SVG Rings**: Each sprint or iteration renders as a concentric SVG ring ($r = 45 + 6 \times \text{index}$) encircling the Core.
+* **Sealed Milestones**: When an iteration reaches 100% completion, its ring is sealed with an emerald glow drop-shadow (`.iteration-ring-sealed`).
+* **Automatic Roll-Over**: Adding new work to a sealed Core automatically advances `core.currentIteration` to $N+1$, opening a fresh outer concentric ring while permanently preserving historical rings.
+
+---
+
+## 10. The 4 Flamboyant Core Completion Visual Styles
+
+When all tasks in an iteration are absorbed, the Core ignites into an electrifying visual spectacle. Select your preferred style in **Workspace Settings**:
+
+1. **Solar Prominence (Living Sun)**:
+   * Dynamic pulsating corona halo.
+   * 16 rotating coronal flare rays of alternating lengths.
+   * 4 magnetic coronal loop prominences.
+2. **Supernova Pulsar (Cosmic Beacon)**:
+   * Dual relativistic swept lighthouse light beams.
+   * High-energy polar ion spark emitters.
+   * Relativistic jet lines shooting into deep space.
+3. **Dyson Swarm (Engineering Megastructure)**:
+   * Concentric counter-rotating mechanical rings.
+   * Outer hexagonal containment shield matrix.
+   * 6 orbiting energy collector nodes.
+4. **Stellar Hybrid (Crown of Creation)**:
+   * Grand unification layering the Living Corona, Pulsar Beams, and Dyson Swarm simultaneously.
+
+---
+
+## 11. Dynamic Orbit Ring Collapse
+
+* When a Core reaches 100% completion, its concentric priority orbit lanes (`.core-orbits`) dynamically collapse (`transform: scale(0.001)`, `opacity: 0`).
+* Empty rings vanish from the screen, cleanly isolating the completed celestial body.
+* Adding a new task automatically restores the orbit rings with a smooth cubic-bezier transition.
+
+---
+
+## 12. Dependencies & Critical Path Blocker Wells
+
+Apogee renders prerequisite relationships as physical gravitational cords connecting tasks:
+
+* **Creating a Dependency**: In the task Inspector, select prerequisite tasks under **Dependencies**.
+* **Visual Cords**: Glowing energy beams connect dependencies, displaying animated pulses moving toward dependent tasks.
+* **Blocker Wells**: When a task blocks $\ge 2$ downstream items, it warps local spacetime into a swirling red **Blocker Well** with inflated collision mass ($1.6\times$ to $2.2\times$).
+* **⚡ Quick-Resolve**: Click the warning vortex icon to immediately resolve the blocker, emit an unblock ripple wave, and unlock downstream tasks.
+
+---
+
+## 13. Cosmic Decay & The Event Horizon
+
+* **Cosmic Decay**: Orbiters left untouched in the outer Backlog ring for $\ge 30$ days begin cooling down. Their color shifts to cold violet-blue with frosty crystal borders and an age pill (`❄️ 42d`).
+* **The Event Horizon**: Severely neglected tasks drift toward the cosmic Event Horizon on the canvas perimeter.
+* **Bulk Sweep**: Click the Event Horizon sweeper to archive all decayed tasks into the Vault with a single click.
+
+---
+
+## 14. Orbital Effort Index (OEI) Estimation
+
+Apogee includes an integrated heuristic estimation framework that generates objective Fibonacci story points:
+
+* **⏱️ Execution Time**: `< 2h` (1 pt) | `1-2d` (3 pts) | `> 1w` (5 pts)
+* **🧩 System Complexity**: Low (1 pt) | Medium (2 pts) | High (3 pts)
+* **👥 Cross-Coordination**: Solo (1 pt) | Team (2 pts) | External (3 pts)
+* **Fibonacci Result**: The OEI engine synthesizes these factors into standard Fibonacci scores (1, 2, 3, 5, 8, 13, 21), eliminating estimation bias.
+
+---
+
+## 15. Sprint Cycles & Burndown Telemetry
+
+* **Sprint Ceremonies (`S`)**: Configure sprint durations, velocity targets, and milestone scopes.
+* **Burndown Analytics (`M`)**: Real-time velocity tracking comparing actual progress against the ideal linear burn trajectory.
+* **Executive Daily Briefing (`B`)**: Generates an instant Markdown briefing of completions, active focus items, and critical blockers for morning standups.
+
+---
+
+## 16. Spec Canvas & Markdown Architecture
+
+Apogee includes a built-in technical specification studio inside the Inspector drawer:
+
+* **Split-Pane GFM Editor**: Side-by-side Markdown editing with live formatted preview (`Ctrl+E`).
+* **Wide Spec Studio (`Alt+Enter`)**: Expands the inspector into a full 94vw writing studio.
+* **Syntax Highlighting**: Built-in syntax coloring for code blocks, architecture notes, and API specs.
+* **Checklist-to-Moons Conversion**: Write standard markdown checkboxes (`- [ ]`), then click **Convert Checklists to Moons** to promote every item into an orbiting celestial moon!
+
+---
+
+## 17. Multi-View Engine: Celestial Canvas & Flat List
+
+Apogee features two complementary view modes tailored for different cognitive workflows:
+
+```
+[ 🌌 CELESTIAL CANVAS ] ◀────── Toggle Key: 'L' ──────▶ [ 📋 FLAT LIST VIEW ]
+```
+
+1. **Celestial Canvas**: Spatial 2D physics universe optimized for milestone architecture, WIP enforcement, and dependency flow.
+2. **Flat List View (`L`)**: Dense tabular spreadsheet with sortable columns, inline urgency indicators (Overdue, Due Soon), subtask moon badges, and search filtering.
+
+> [!NOTE]
+> Apogee intentionally focuses on two streamlined, perfectly synchronized views: the spatial **Celestial Canvas** and the tabular **Flat List**. Prior prototype references to a "Tiled Grid" view have been consolidated into the Flat List engine.
+
+---
+
+## 18. Universal Command Palette & Keyboard Shortcuts
+
+Apogee’s keyboard engine features **strict text-input isolation**: shortcuts are active on canvas and automatically disarmed whenever typing in inputs or modals.
+
+| Key | Action | Description |
+| :--- | :--- | :--- |
+| **`Space`** | **Quick Radial Action HUD** | Spawns the 6-way circular context menu centered on selected orbiter |
+| **`1`** | **Snap to Focus Ring** | Shifts selected orbiter to the active inner execution ring |
+| **`2`** | **Snap to Up Next Ring** | Shifts selected orbiter to the staged middle ring |
+| **`3`** | **Snap to Backlog Ring** | Shifts selected orbiter to the outer backlog ring |
+| **`C`** | **Toggle Status / Accrete** | Toggles In Progress / Completed (triggers accretion spiral into Core) |
+| **`J` / `K`** | **Cycle Selected Satellite** | Seamlessly navigates focus between orbiting satellites |
+| **`L`** | **Toggle Canvas / Flat List** | Switches between the 2D gravitational universe and tabular spreadsheet |
+| **`Z`** | **Zoom to Fit Universe** | Centers and scales camera so all celestial bodies fit neatly on screen |
+| **`Alt + L`** | **Toggle Canvas Lock** | Presentation mode: locks node drag/drop to prevent accidental movement |
+| **`Alt + C`** | **Toggle Orbital Clustering**| Condenses crowded orbits (>8 tasks) into expandable cluster nodes |
+| **`Ctrl + K`** | **Command Palette** | Spotlight modal for searching tasks, blueprints, cores, and actions |
+| **`Ctrl + B`** | **Toggle Sidebar** | Collapses or expands the left navigation drawer |
+| **`/`** | **Focus Search** | Highlights workspace search box |
+| **`S`** | **Sprint Ceremonies** | Opens sprint management, target velocity, and burndown chart |
+| **`M`** | **Telemetry Dashboard** | Opens flow metrics, cycle analytics, and blocker radar |
+| **`B`** | **Executive Briefing** | Generates instant Markdown summary for morning standups |
+| **`Shift + 1 / 2 / 3`**| **Orbit Isolation Filters** | Highlights selected ring while dimming secondary rings |
+| **`Shift + B`** | **Blocker Path Isolation** | Isolates critical dependency paths and Blocker Wells |
+| **`Enter`** | **Inspect Selected Orbiter** | Opens the detailed Inspector drawer |
+| **`Delete`** | **Delete Selected Orbiter** | Removes orbiter from celestial system |
+| **`Escape`** | **Deselect / Exit / Close** | Exits Core Solo mode, clears selection, closes radial HUD and modals |
+
+---
+
+## 19. 17 Handcrafted Themes & Theme Studio
+
+Apogee features 17 sensory-conscious and system themes:
+
+* **Omarchy Linux System Themes**: Ristretto, Catppuccin Mocha, Nord Arctic, Everforest, Gruvbox Dark, Rose Pine, Tokyo Night, Amberbyte CRT, and Hackerman Matrix.
+* **Neurodivergent & Sensory Focus**: Sensory Calm (Low-Stimulation), High-Contrast Focus (ADHD), and Monochrome Minimalist.
+* **Colorblind-Safe Palettes**: Scientifically validated Deuteranopia, Protanopia, and Tritanopia themes.
+* **Theme Studio**: Custom modal with real-time RGB/HEX pickers, interactive mini-canvas preview, and an **Omarchy TOML Parser** that reads desktop theme configurations directly into Apogee!
+
+---
+
+## 20. Developer CLI Companion & Git Commit Hooks
+
+Apogee includes a native developer CLI companion for terminal-driven workflows:
+
 ```bash
-.github/workflows/release.yml
+# View active Focus orbit, Cores, and Blockers
+apogee status
+
+# Quick-launch a satellite into orbit
+apogee add "Refactor memory allocator" --core "Core Engine" --priority inner
+
+# Promote an orbiter to the active Focus ring
+apogee focus T-12
+
+# Complete an orbiter and trigger accretion
+apogee done T-12
+
+# Install git commit-msg hook into current repository
+apogee hook install
 ```
 
-To automatically generate official installers for all three platforms:
-1. Push the Apogee repository to GitHub.
-2. Push a release tag (for example: `git tag v1.0.0 && git push origin v1.0.0`) or click **Run workflow** in the GitHub Actions tab.
-3. GitHub automatically spins up Windows, macOS, and Linux runners to compile:
-   * **Windows**: `Apogee_1.0.0_x64-setup.exe` (NSIS Installer) and `Apogee_1.0.0_x64_en-US.msi`
-   * **macOS**: `Apogee_1.0.0_universal.dmg` (Universal binary for both Apple Silicon M1/M2/M3/M4 & Intel Macs)
-   * **Linux**: `Apogee_1.0.0_amd64.AppImage` and `Apogee_1.0.0_amd64.deb`
-4. The installers are automatically attached to a GitHub Release, giving you direct download links to share.
+### Git Commit Directives
+With the commit hook installed (`apogee hook install`), your commits automatically drive celestial state:
+* `git commit -m "fix: resolve audio thread deadlock [apogee:close:T-12]"` — Absorbs `T-12` into its Core.
+* `git commit -m "feat: initiate shader pipeline [apogee:focus:T-15]"` — Promotes `T-15` to the Focus ring.
+* `git commit -m "docs: finalize user manual fixes #T-14"` — Standard GitHub/Linear close syntax.
 
 ---
 
-## 4. Native `.apogee` Files: Saving, Opening & Syncing Projects
+## 21. Canonical Git Serialization & GitHub Team Sync
 
-Apogee workspaces can be saved directly to your computer as dedicated `.apogee` project files.
+Apogee turns Git into a zero-cost, distributed team database:
 
-### What is a `.apogee` File?
-A `.apogee` file is a structured, human-readable JSON project file containing:
-* Project identifier signature (`"apogeeSignature": "APOGEE_WORKSPACE"`)
-* All Core goals and their coordinates
-* All Orbiters, statuses, categories, and story points
-* Orbiting moons (subtasks and checklists)
-* Dependencies and prerequisite relationships
-* Sprint ceremonies, burndown history, and custom blueprints
-
-### How to Save a Project:
-* **Desktop Shortcut**: Press **`Ctrl+S`** (or **`Cmd+S`** on Mac).
-* **Workspace Bar**: Click the **Floppy Disk icon** in the floating top-right workspace bar.
-* **First Save**: A native file dialog prompts you to choose where to save (e.g. `MyProject.apogee`).
-* **Subsequent Saves**: If linked, clicking the save icon instantly updates the existing file on disk with zero prompts!
-
-### How to Open an Existing Project:
-* **Desktop Shortcut**: Press **`Ctrl+O`** (or **`Cmd+O`** on Mac).
-* **Workspace Bar**: Click the **Folder Open icon** in the floating top-right bar.
-* **Drag and Drop**: Drag any `.apogee` or `.json` file from your system file explorer and drop it anywhere on the Apogee window. The workspace loads instantly!
-
-### Live Disk Autosync:
-* When a file is linked, the top-right status displays a glowing green badge: `Linked: [Filename]`.
-* Any edits you make (adding tasks, completing moons, adjusting weights) automatically sync straight to disk.
+* **Deterministic Canonical Serialization (`canonicalJsonStringify`)**: Recursively sorts object keys alphabetically and stably orders tasks, cores, and moons by ID. Guarantees byte-for-byte deterministic output, turning commits into clean 1-line diffs.
+* **Three-Way Orbital Merge Engine (`orbitalThreeWayMerge`)**: Reconciles `base` (last sync commit), `ours` (local edits), and `theirs` (remote Git branch or pull). Merges non-conflicting edits automatically and surfaces collisions in a visual conflict resolver.
+* **GitHub Team Sync**: Background sync with 15s debounced push, 90s background pull, offline change queuing, and animated **Beacon Glow** alerts on remote task updates.
 
 ---
 
-## 5. Air-Gapped Offline Mode & Local AI Co-Pilot
+## 22. Archive Vault: Milestone Preservation
 
-Apogee is built for secure, air-gapped, high-confidentiality workflows where no data can leave your workstation.
-
-### Toggling Offline Mode:
-In the floating top-right workspace bar, click the **Online / Offline** pill:
-* **Online Mode (Green)**: Standard operation with optional cloud Gemini AI capabilities (if you provide your own API key in AI Settings).
-* **Offline Mode (Emerald Badge)**: Cuts all network communication immediately. All external cloud API requests are intercepted and silenced.
-
-### Built-in Local AI Engines (Zero Cloud, Zero Cost):
-Even with your internet connection severed or in air-gapped environments, Apogee provides three powerful local algorithmic engines:
-
-1. **Local Kickoff Task Generator**:
-   * Open any Core in the Inspector and click **Generate Kickoff Plan**.
-   * The local engine analyzes your goal title and automatically generates 3 structured, sequenced orbiters (Foundations in Inner Ring, Execution in Middle Ring, Verification in Outer Ring).
-2. **Local OEI Effort Estimator**:
-   * Analyzes task complexity, title length, keywords, and dependencies to recommend optimal Story Point weights (1, 2, 3, 5, 8, or 13).
-3. **Local Moon Checklist Generator**:
-   * Automatically suggests 3 actionable subtask moons (e.g. *"Specifications & Requirements"*, *"Implementation"*, *"Verification & Testing"*) to ensure thorough task completion.
+* Completed and absorbed tasks, sealed iteration rings, and retired cores can be archived into the encrypted **Archive Vault**.
+* Preserves complete historical velocity, sprint retrospectives, and audit logs without degrading active canvas performance.
+* Tasks in the Vault can be inspected, searched, or restored to the active canvas at any time.
 
 ---
 
-## 6. Frameless Desktop Window & Controls
-
-In native desktop mode, Apogee runs as a modern, edge-to-edge frameless application:
-
-```
-+---------------------------------------------------------------------------------+
-| [Drag Strip]                      [Online] [Workspaces] [Save] [Open] [-] [□] [✕] |
-|---------------------------------------------------------------------------------|
-| [Sidebar]       | [Celestial Canvas / Orbital System]                           |
-|                 |                                                               |
-|  APOGEE         |                 (Task)                                        |
-|  [Drag Emblem]  |                     \                                         |
-|                 |                   [ CORE ]                                    |
-```
-
-### Moving & Dragging the Window:
-* **Top Edge Drag Strip**: Grab anywhere along the top 12 pixels of the window to move it when in floating mode.
-* **Workspace Bar Grip**: Click and drag the dotted vertical grip icon (`⋮⋮`) in the workspace bar.
-* **Sidebar Emblem**: Click and drag the Apogee logo card at the top of the sidebar.
-* **Window Manager Shortcuts**: On Linux tiling window managers (like Hyprland or i3), standard keybindings (`SUPER + Left Click drag`) work naturally.
-
-### Integrated Window Controls:
-The floating top-right workspace bar includes streamlined window management buttons:
-* **Minimize (`–`)**: Minimizes Apogee to your desktop dock or taskbar.
-* **Maximize / Restore (`□`)**: Toggles between maximized full-screen view and floating window view.
-* **Close (`✕`)**: Gracefully saves workspace state and exits the application.
-
----
-
-## 7. Quick Start: Your First 5 Minutes
-
-Here is how to get started in 3 easy steps:
-
-### Step 1: Launch Apogee
-* Open the **Apogee** desktop app from your application launcher, or double-click `apogee.html` in your web browser.
-
-### Step 2: Create a Big Goal (Core)
-1. On the left sidebar under **Add Core**, type a title (e.g. *"Launch Marketing Campaign"*).
-2. Click **Create Core**. A glowing golden anchor appears on your canvas.
-
-### Step 3: Add an Orbiter (Task)
-1. Under **Add Orbiter**, type a task name (e.g. *"Write Landing Page Copy"*).
-2. Choose a ring (**Focus**, **Up Next**, or **Backlog**).
-3. Click **Launch Orbiter**. A glowing satellite begins revolving around your goal!
-
-### Navigation Essentials:
-* **Pan**: Click and drag on empty canvas space to move around.
-* **Zoom**: Use your mouse scroll wheel or two-finger touchpad swipe to zoom in and out.
-* **Quick Add**: Double-click on any empty space to instantly drop a new task right at your mouse cursor.
-
----
-
-## 8. The Three Rings (Orbits)
-
-Every Core features three concentric gravitational orbits representing priority:
-
-```
-        ( Outer Ring: Backlog & Future Ideas )
-               ( Middle Ring: Up Next )
-                     ( Inner: Focus )
-                          [ GOAL ]
-```
-
-### 1. Inner Ring: The Focus Orbit (Active Work)
-* **Purpose**: What you are actively doing today or this sprint.
-* **Best Practice**: Keep this ring lean (3 to 7 tasks maximum) to prevent cognitive overload.
-
-### 2. Middle Ring: The Up Next Orbit (Ready to Launch)
-* **Purpose**: Tasks that are planned, estimated, and ready to be worked on the moment an inner task completes.
-
-### 3. Outer Ring: The Backlog Orbit (Future Ideas)
-* **Purpose**: Icebox items, long-term enhancements, and low-priority concepts that do not require immediate attention.
-
----
-
-## 9. Cores: Your Big Goals
-
-A **Core** serves as the gravitational center for a project or epic.
-
-### Inspecting a Core:
-Click any Core to slide open the right-side **Inspector Panel**:
-* Update title, description, category, and target dates.
-* Set status (*Not Started*, *In Progress*, *On Hold*, *Completed*).
-* **Solo Core (Deep Focus Mode)**: Click **Solo Core** to isolate a single project. Unrelated goals and outside satellites fade away (`solo-hidden`), allowing 100% focused concentration. Press **`Escape`** or click **Exit Solo** to restore the full solar system.
-
----
-
-## 10. Orbiters: The Work to Do
-
-An **Orbiter** is a task revolving around its parent Core.
-
-### Color and Icon Indicators:
-* **Sky Blue Circle**: Active, actionable task.
-* **Emerald Green with Checkmark**: Successfully completed!
-* **Crimson Red with Padlock**: Blocked by an unfinished dependency.
-* **Slate Grey**: On hold or paused.
-* **Frost Purple with Snowflake**: Dormant task affected by Cosmic Decay.
-
-### Semantic Level of Detail (LoD):
-Apogee dynamically adjusts graphics based on your zoom level:
-* **Zoom < 50% (Macro Overview)**: Satellites collapse into glowing embers to preserve frame rate across massive projects.
-* **Zoom 50% – 120% (Tactical Orbit)**: Displays task titles, icons, and revolving subtask moons.
-* **Zoom > 120% (Micro Telemetry Cards)**: Glassmorphic telemetry cards appear beneath each task, showing completion meters, story points, and status tags directly on the canvas without clicking.
-
----
-
-## 11. Moons: Small Steps Inside a Task
-
-When a task requires multiple verification steps, attach **Moons**:
-
-```
-         (Moon: Write copy)
-                 \
-    (Moon: Proofread) -- [ Task: Landing Page ] -- (Moon: Publish)
-```
-
-1. Click an Orbiter to open the Inspector drawer.
-2. Scroll to **Subtask Moons** and click **+ Add Moon**.
-3. Tiny satellite moons appear revolving around the task.
-4. **1-Click Completion**: Click directly on any orbiting moon on your screen to toggle it completed!
-
----
-
-## 12. Dependencies: What Must Happen First
-
-Link sequential tasks to prevent premature execution:
-1. Select Task B (e.g. *"Deploy to Production"*).
-2. In the Inspector, locate **Prerequisites (Depends On)**.
-3. Check Task A (e.g. *"Run Integration Tests"*).
-4. Task B displays a red padlock with a dashed orbital beam connecting it to Task A.
-5. As soon as Task A is completed, Task B unlocks automatically with an audio-visual confirmation!
-
----
-
-## 13. Blocker Wells: Fixing Bottlenecks
-
-When a delayed task blocks **two or more downstream tasks**, it creates an unavoidable gravitational traffic jam:
-* The task expands in size and radiates an intense red aura.
-* A swirling crimson whirlpool appears beneath it on the canvas.
-* **Quick-Resolve**: Click the blocked item and select **⚡ Quick-Resolve Blocker** to mark the bottleneck complete and release all waiting downstream tasks.
-
----
-
-## 14. Cosmic Decay & The Event Horizon
-
-Prevent stagnant tasks from cluttering your backlog:
-* Tasks lingering in the outer Backlog ring without updates for 30 days begin to cool down.
-* They turn frosty twilight purple (`#1e1b4b`) with a snowflake age badge (e.g. `❄️ 45d`).
-* **Re-energize**: Click **⚡ Re-energize Orbit** to bring the task back to life.
-* **Archive to Vault**: Click **📦 Archive to Vault** to sweep it into cold storage.
-* **Bulk Sweep**: Go to **Workflow Settings -> Event Horizon** to sweep all cold tasks into the vault in one click.
-
----
-
-## 15. Effort Estimator (OEI): Scoring Task Difficulty
-
-Apogee uses the **Orbital Effort Index (OEI)** with three intuitive 1-to-5 sliders:
-1. **Time**: How many hours or days will this take?
-2. **Complexity**: How novel, uncertain, or technically difficult is the work?
-3. **Coordination**: How many people, teams, or sign-offs are involved?
-
-The system calculates a Fibonacci story point score (**1, 2, 3, 5, 8, or 13**) and assigns optimal orbital velocity.
-
----
-
-## 16. Sprint Cycles: Working in Time Blocks
-
-Plan and measure sprints:
-1. Click the **Sprint Flag icon** in the floating workspace bar to open **Sprint Ceremony**.
-2. Set your target points, start date, and end date.
-3. Watch the real-time **Burndown Chart** drop as tasks are checked off.
-4. Complete the sprint to archive metrics into your permanent velocity history log.
-
----
-
-## 17. Blueprints: Instant Templates
-
-Save time on repetitive workflows:
-* **Pre-built Templates**: Bug Fix (2 pts + 3 subtasks), Feature Release (5 pts), Research Spike (3 pts).
-* **Custom Blueprints**: Create and save your own templates in **Workflow Settings -> Blueprints**.
-
----
-
-## 18. Views: Celestial Canvas, Tiled View, and Flat List
-
-Switch between three distinct visual modes depending on your workflow:
-1. **Celestial Canvas (Default)**: Interactive force-directed solar system showing orbital relationships, gravitational pulls, and revolving moons.
-2. **Tiled View**: Clean, responsive card grid organized by Core and priority lane.
-3. **Flat List View (Spreadsheet)**: Dense tabular list with sortable columns for rapid auditing and bulk editing (press `L`).
-
----
-
-## 19. Command Palette & Keyboard Shortcuts
-
-Control Apogee entirely from the keyboard:
-* **`Ctrl+K`** (or **`Cmd+K`**): Universal Command Palette (search tasks, jump to cores, switch views, run actions).
-* **`Ctrl+S`**: Quick-Save workspace to `.apogee` file.
-* **`Ctrl+O`**: Open `.apogee` project file.
-* **`Space`**: Pause / Resume orbital revolution.
-* **`L`**: Toggle Flat List view.
-* **`?`**: View keyboard shortcuts cheat sheet.
-* **`Esc`**: Close open drawer, modal, or exit Solo Focus Mode.
-
----
-
-## 20. Archive Vault: Storing Finished Work
-
-Never lose past accomplishments:
-* Open the **Vault** from the left sidebar.
-* **Completed Cores**: Review finished milestones and celebrate project completion.
-* **Archived Orbiters**: Browse items swept by the Event Horizon.
-* **1-Click Restore**: Click **Restore** on any archived item to return it to active orbit.
-
----
-
-## 21. Multiple Workspaces, Backups & Executive Briefings
-
-* **Multiple Universes**: Create separate workspaces (e.g. *"Work"*, *"Personal"*, *"Consulting"*) from the workspace bar.
-* **Dual Storage**: Instant in-memory cache plus robust IndexedDB storage.
-* **Executive Mission Briefing**: Click the document icon to generate a 1-click printable PDF summary with progress metrics, velocity charts, and active focus items.
-
----
-
-## 22. Theme Studio: Dark Cyber & Midnight Themes
-
-Customize Apogee's visual styling in **Sidebar -> Workspace Settings -> Theme Studio**:
-* **Midnight Orbit (Default)**: Deep obsidian space with glowing cyan accents.
-* **Cyberpunk Neon**: High-contrast violet and electric amber.
-* **Deep Space Void**: Pure minimalist AMOLED black.
-* **Solar Flare**: Warm crimson and gold stellar highlights.
-* **Emerald Matrix**: High-tech tactical green terminal aesthetic.
-
----
-
-## 23. A Real-World Example: Opening a Coffee Shop
-
-1. **Create Core**: *"Open Downtown Coffee Shop"*.
-2. **Add Backlog Tasks**: *"Sign commercial lease"*, *"Install kitchen plumbing"*, *"Buy espresso machine"*, *"Hire baristas"*.
-3. **Set Dependencies**: Link *"Buy espresso machine"* to depend on *"Install kitchen plumbing"*.
-4. **Move to Focus**: Drag lease and plumbing into the **Inner Focus Orbit**.
-5. **Add Moons**: Under plumbing, add *"City Permit"* and *"Inspect Pipes"*.
-6. **Save**: Press `Ctrl+S` to save as `CoffeeShop.apogee`.
+## 23. Real-World Walkthrough: Engineering an Epic
+
+Here is a recommended 5-minute workflow for launching a new engineering epic:
+
+1. **Ignite a Core**: Press `Ctrl+K`, type `New Core`, and name it `"Audio Engine v2"`.
+2. **Spawn Orbiters**: Double-click the canvas inside the **Focus Ring** to create `"Lock-Free Ring Buffer"`, inside **Up Next** to create `"SIMD Resampler"`, and inside **Backlog** to create `"Spatial Reverb Engine"`.
+3. **Map Prerequisites**: Open `"SIMD Resampler"`, click **Dependencies**, and select `"Lock-Free Ring Buffer"`. Notice the pulsing gravitational beam linking them.
+4. **Attach Checklists**: Open `"Lock-Free Ring Buffer"` and write your test assertions in the Spec Canvas. Click **Convert Checklists to Moons** to spawn orbiting moons.
+5. **Execute & Accrete**: Complete your subtask moons by clicking them directly on canvas. Press `C` to mark the parent task completed. Watch the task spiral into the Core Sun, boosting its mass ratio!
+6. **Seal the Iteration**: When all tasks in the iteration are accreted, watch the Core ignite into a breathtaking **Solar Prominence** corona, seal its iteration ring, and collapse empty orbit lanes!
 
 ---
 
 ## 24. Frequently Asked Questions
 
-#### How do I send my project to a team member?
-Save your project by pressing `Ctrl+S` to create a `MyProject.apogee` file. Send this file to your colleague. They can open it in their desktop app (`Ctrl+O`) or drag-and-drop it into `apogee.html` in any browser!
+**Q: Can I use Apogee completely offline?**  
+A: Yes! Apogee is 100% private and offline-first. Your data never leaves your computer unless you explicitly configure GitHub Team Sync.
 
-#### Does Apogee require an internet connection?
-No. Apogee works 100% offline. You can toggle the top-right pill to **Offline Mode** for complete air-gapped security.
+**Q: How does Apogee prevent accidental key triggers while typing?**  
+A: Apogee features strict text-input isolation (`isTypingContext`). Whenever your cursor is inside any input field, textarea, search bar, or modal, all single-key canvas shortcuts are automatically disarmed.
 
-#### Where are my files stored?
-Files are stored locally on your own computer. When using the desktop app, you choose the folder where your `.apogee` files are saved.
+**Q: What happened to the "Tiled Grid" view?**  
+A: The view system has been streamlined into two synchronized engines: the spatial **Celestial Canvas** and the tabular **Flat List**. All dense spreadsheet needs are served by the Flat List (`L`).
 
-#### How do I get Apogee on my Mac or Windows computer?
-Use the GitHub Actions release workflow (`.github/workflows/release.yml`) to automatically build `.msi`/`.exe` installers for Windows and `.dmg` installers for macOS, or simply run the standalone `apogee.html` in your browser.
+**Q: Does pressing `Space` pause orbital revolution?**  
+A: No. In Apogee, `Space` summons the Quick Radial Action HUD centered on the selected orbiter.
+
+**Q: How do I export or share my workspace with teammates?**  
+A: You can save a native `.apogee` JSON file (`Ctrl+S` or `Ctrl+Shift+S`) and share it via any channel, or configure GitHub Team Sync for real-time team collaboration.

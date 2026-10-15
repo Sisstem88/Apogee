@@ -1,327 +1,283 @@
-# Apogee: The Official User Manual
+# Apogee: Technical & Architectural Reference Manual
 
-> **Welcome to Apogee** — A visual project orchestration platform modeled around the principles of celestial physics.
->
-> This manual provides in-depth documentation covering architecture, desktop execution, multi-platform sharing, native `.apogee` file workflows, offline security, and complete feature walkthroughs.
-
----
-
-## Quick Navigation
-
-1. [Architecture & Modes: Native Desktop vs. Web App](#1-architecture--modes-native-desktop-vs-web-app)
-2. [Multi-Platform Distribution: Windows, macOS, and Linux](#2-multi-platform-distribution-windows-macos-and-linux)
-3. [The Native `.apogee` File Engine](#3-the-native-apogee-file-engine)
-4. [Air-Gapped Offline Mode & Local Co-Pilot](#4-air-gapped-offline-mode--local-co-pilot)
-5. [Frameless Desktop Interface & Window Controls](#5-frameless-desktop-interface--window-controls)
-6. [Getting Started: Your First 5 Minutes](#6-getting-started-your-first-5-minutes)
-7. [The Solar System Metaphor & Priority Rings](#7-the-solar-system-metaphor--priority-rings)
-8. [Cores: Epics and Primary Objectives](#8-cores-epics-and-primary-objectives)
-9. [Orbiters: Actionable Task Satellites](#9-orbiters-actionable-task-satellites)
-10. [Subtask Moons: Micro-Checklists in Orbit](#10-subtask-moons-micro-checklists-in-orbit)
-11. [Dependencies & Prerequisites](#11-dependencies--prerequisites)
-12. [Blocker Wells: Resolving Critical Path Bottlenecks](#12-blocker-wells-resolving-critical-path-bottlenecks)
-13. [Cosmic Decay & The Event Horizon](#13-cosmic-decay--the-event-horizon)
-14. [Orbital Effort Index (OEI) Estimation](#14-orbital-effort-index-oei-estimation)
-15. [Sprint Ceremonies & Burndown Analytics](#15-sprint-ceremonies--burndown-analytics)
-16. [Task Blueprints & Templates](#16-task-blueprints--templates)
-17. [Views: Celestial Canvas, Tiled Grid, and Flat List](#17-views-celestial-canvas-tiled-grid-and-flat-list)
-18. [Command Palette & Universal Keyboard Shortcuts](#18-command-palette--universal-keyboard-shortcuts)
-19. [Archive Vault: Milestone Preservation](#19-archive-vault-milestone-preservation)
-20. [Workspaces, Dual-Storage & Executive Briefings](#20-workspaces-dual-storage--executive-briefings)
-21. [Theme Studio: Visual Customization](#21-theme-studio-visual-customization)
-22. [Real-World Walkthrough: Launching a Tech Product](#22-real-world-walkthrough-launching-a-tech-product)
-23. [Troubleshooting & Frequently Asked Questions](#23-troubleshooting--frequently-asked-questions)
+> [!NOTE]
+> **Looking for User Guides and Tutorials?**  
+> This manual serves as the internal **Technical & Architectural Reference** for the Apogee Celestial Engine.  
+> For the comprehensive end-user walkthrough, tutorials, UI guides, and feature workflows, please consult the **[Authoritative User Guide](USER_GUIDE.md)** and the **[Keybindings Cheatsheet](KEYBINDINGS.md)**.
 
 ---
 
-## 1. Architecture & Modes: Native Desktop vs. Web App
+## Table of Contents
 
-Apogee operates under a unified codebase that seamlessly runs in two execution environments:
-
-### The Native Desktop App (Tauri v2 + Rust)
-* **Under the Hood**: Uses Tauri v2 with native platform webviews (WebKitGTK on Linux, Edge WebView2 on Windows, WKWebView on macOS).
-* **Binary Location (Linux)**: `src-tauri/target/release/apogee`
-* **Desktop Features**:
-  * Native OS file dialogs via asynchronous XDG Desktop Portal on Wayland / Linux.
-  * Direct file write and read for `.apogee` files without browser download dialogs.
-  * Native window drag regions (`data-tauri-drag-region`) and integrated frameless window controls.
-  * Memory footprint under 60 MB RAM.
-
-### The Zero-Install Standalone Web App (`apogee.html` / `dist/`)
-* **Under the Hood**: Pure client-side application bundled into single-file HTML or static web bundle.
-* **Compatibility**: Chrome, Microsoft Edge, Firefox, Safari, Brave, and Chromium-based browsers.
-* **Zero Dependencies**: Double-click `apogee.html` to run immediately on any operating system without installing compilers or tools.
-* **Storage**: Automatically leverages `localStorage` for zero-latency booting and `IndexedDB` for unlimited offline project persistence.
+1. [Dual-Runtime Architecture & Packaging Pipeline](#1-dual-runtime-architecture--packaging-pipeline)
+2. [Physics Simulation & Polar Coordinate Engine](#2-physics-simulation--polar-coordinate-engine)
+3. [Persistence Topology & Native `.apogee` Schema](#3-persistence-topology--native-apogee-schema)
+4. [Deterministic Canonical JSON & 3-Way Merge Engine](#4-deterministic-canonical-json--3-way-merge-engine)
+5. [GitHub Team Database Sync Protocol](#5-github-team-database-sync-protocol)
+6. [Celestial Accretion & Corona Mathematical Model](#6-celestial-accretion--corona-mathematical-model)
+7. [Critical Path Blocker Wells & Cosmic Decay Physics](#7-critical-path-blocker-wells--cosmic-decay-physics)
+8. [Developer CLI Architecture & Git Hook Parser](#8-developer-cli-architecture--git-hook-parser)
+9. [Tauri v2 Native Bridge & Operating System Security](#9-tauri-v2-native-bridge--operating-system-security)
 
 ---
 
-## 2. Multi-Platform Distribution: Windows, macOS, and Linux
+## 1. Dual-Runtime Architecture & Packaging Pipeline
 
-### Where is the Current Build?
-* On this machine (Linux), the compiled native binary is located at:
-  ```bash
-  /home/james/Projects/Apogee/src-tauri/target/release/apogee
-  ```
+Apogee operates across two distinct execution environments sharing a unified ES module codebase located in `src/`:
 
-### How to Distribute to Windows and Mac Users
-
-Because native GUI desktop applications require the target platform's proprietary SDKs (Apple Xcode / Code-Signing on macOS, Microsoft MSVC / WiX on Windows), Tauri compiles natively on each operating system.
-
-#### Option 1: The Automated Multi-Platform CI/CD Pipeline (GitHub Actions)
-The repository includes an official GitHub Actions release workflow:
-```bash
-.github/workflows/release.yml
+```
+                           ┌──────────────────────────┐
+                           │      Unified Source      │
+                           │   33 ES Modules (src/)   │
+                           └─────────────┬────────────┘
+                                         │
+                   ┌─────────────────────┴─────────────────────┐
+                   ▼                                           ▼
+      ┌─────────────────────────┐                 ┌─────────────────────────┐
+      │ Native Desktop (Tauri)  │                 │ Standalone Web Bundle   │
+      │ • Rust core runtime     │                 │ • Single-file HTML      │
+      │ • WebKitGTK / WebView2  │                 │ • Inlined CSS/JS assets │
+      │ • Sub-60MB RAM footprint│                 │ • Zero build toolchain  │
+      └─────────────────────────┘                 └─────────────────────────┘
 ```
 
-When you push the project to GitHub and tag a release (e.g., `git tag v1.0.0 && git push origin v1.0.0`) or click **Run workflow** in GitHub Actions:
-1. **Windows VM (`windows-latest`)** automatically builds:
-   * `Apogee_1.0.0_x64-setup.exe` (NSIS Installer)
-   * `Apogee_1.0.0_x64_en-US.msi` (Windows Installer)
-2. **macOS VM (`macos-latest`)** automatically builds:
-   * `Apogee_1.0.0_universal.dmg` (Universal binary for M1/M2/M3/M4 Apple Silicon and Intel Macs)
-   * `Apogee.app`
-3. **Linux VM (`ubuntu-22.04`)** automatically builds:
-   * `Apogee_1.0.0_amd64.AppImage` (Universal standalone Linux package)
-   * `Apogee_1.0.0_amd64.deb` (Debian/Ubuntu package)
-
-All built installers are automatically packaged and published to a public GitHub Releases page where users on any platform can download their respective installer with one click!
-
-#### Option 2: The Instant Portable Web Version
-Share `apogee.html` (or the `dist/` folder). Anyone on Windows, Mac, or Linux can open it directly in their web browser with complete functionality.
+### The Packaging Pipeline (`vite.config.js`)
+* **Single-File Bundling**: Uses `vite-plugin-singlefile` to inline all transformed JavaScript and CSS modules into a single document: `dist/index.html`.
+* **Asset Normalization Hook**: A custom `closeBundle` hook sanitizes asset URLs, copying and normalizing the build artifact directly into the project root as `apogee.html`.
+* **Zero Runtime Dependencies**: The resulting `apogee.html` file can be executed offline via `file:///` on any air-gapped machine with zero package manager or compiler dependencies.
 
 ---
 
-## 3. The Native `.apogee` File Engine
+## 2. Physics Simulation & Polar Coordinate Engine
 
-Apogee stores projects in structured `.apogee` files:
+Apogee combines D3.js force-directed positioning with deterministic polar orbital mechanics.
 
-### File Format Specification
-A `.apogee` file is a UTF-8 JSON archive containing:
+### Hybrid Orbital Math
+While unconstrained Cores utilize `d3.forceSimulation` with charge, center, and collision forces, active Orbiters revolve according to continuous polar coordinates around their parent Core's center point $(cx, cy)$:
+
+$$x(\theta) = cx + r \cos\theta$$
+$$y(\theta) = cy + r \sin\theta$$
+
+Where the orbital radius $r$ is quantized to standard priority lanes:
+* **Focus (Inner Orbit)**: $r = 160\,\text{px}$
+* **Up Next (Middle Orbit)**: $r = 320\,\text{px}$
+* **Backlog (Outer Orbit)**: $r = 480\,\text{px}$
+
+### Render Loop & Battery Conservation
+* The rendering engine runs inside a `requestAnimationFrame` loop (`renderLoop()` in `src/celestial/canvas.js`).
+* **Energy Thresholding**: When simulation kinetic energy (`alpha`) drops below $0.005$, the animation loop automatically suspends itself, reducing CPU/GPU utilization to 0% when the canvas is idle.
+* **Reactive Wake**: Mouse drags, canvas pans, zooming, or external state updates immediately invoke `wakeRenderLoop()`, smoothly restarting the simulation.
+
+### Dynamic Level of Detail (LoD)
+The SVG rendering pipeline monitors camera zoom ($k \in [0.1, 4.0]$) to adjust visual density:
+* **$k < 0.5$ (Macro Cosmic View)**: Satellites collapse to glowing SVG circles (embers) without labels or sub-elements.
+* **$0.5 \le k \le 1.2$ (Standard Navigation)**: Full orbital bodies with titles, status rings, and type icons.
+* **$k > 1.2$ (Micro Telemetry View)**: Expands comprehensive telemetry cards displaying assignee avatars, story points, due dates, and moon progress bars.
+
+---
+
+## 3. Persistence Topology & Native `.apogee` Schema
+
+Apogee enforces a 3-tier persistence hierarchy guaranteeing instant startup and robust disk durability:
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        PERSISTENCE HIERARCHY                           │
+├────────────────────────────────────────────────────────────────────────┤
+│ Tier 1: Synchronous Boot Cache (`localStorage`)                        │
+│         • Instant sub-50ms cold-start; prevents visual layout flash.   │
+├────────────────────────────────────────────────────────────────────────┤
+│ Tier 2: Unbounded Local DB (`IndexedDB` / `ApogeeDB`)                   │
+│         • Stores unlimited workspace archives, backups & file handles. │
+├────────────────────────────────────────────────────────────────────────┤
+│ Tier 3: Native `.apogee` Files (Filesystem JSON)                       │
+│         • Portable, version-controlled project archive on disk.        │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+### Native `.apogee` Schema Specification
+A `.apogee` file is a UTF-8 encoded JSON archive structured as follows:
+
 ```json
 {
-  "apogeeSignature": "APOGEE_WORKSPACE",
-  "version": "1.0",
-  "exportedAt": "2026-09-10T18:00:00.000Z",
-  "workspaceName": "Project Orion",
-  "state": {
-    "cores": [ ... ],
-    "tasks": [ ... ],
-    "sprint": { ... },
-    "sprintHistory": [ ... ],
-    "workflow": { ... }
+  "version": "1.0.0",
+  "name": "Mission Alpha",
+  "createdAt": "2026-10-15T18:00:00.000Z",
+  "updatedAt": "2026-10-15T19:00:00.000Z",
+  "cores": [
+    {
+      "id": "core-1",
+      "name": "Audio Pipeline",
+      "x": 0,
+      "y": 0,
+      "currentIteration": 1,
+      "completionStyle": "hybrid",
+      "iterations": [
+        {
+          "iteration": 1,
+          "sealed": false,
+          "taskIds": ["T-1", "T-2"]
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T-1",
+      "coreId": "core-1",
+      "title": "Lock-Free Ring Buffer",
+      "priority": "inner",
+      "status": "In Progress",
+      "storyPoints": 5,
+      "absorbed": false,
+      "dependencies": [],
+      "moons": [
+        { "id": "m-1", "title": "Unit Tests", "completed": true }
+      ]
+    }
+  ],
+  "settings": {
+    "theme": "catppuccin-mocha",
+    "keyboardShortcuts": true,
+    "canvasLocked": false
   }
 }
 ```
 
-### Saving & Syncing Workflows
-* **Quick Save**: Press `Ctrl+S` (or `Cmd+S`). In the desktop app, this directly writes changes to the active `.apogee` file on disk.
-* **Direct Disk Autosync**: When a `.apogee` file is linked, the status pill updates to `Linked: [Filename]`. Any modifications are automatically saved to disk without requiring confirmation prompts.
-* **Restoring**: Press `Ctrl+O` or drag and drop any `.apogee` file into the application window.
-
 ---
 
-## 4. Air-Gapped Offline Mode & Local Co-Pilot
+## 4. Deterministic Canonical JSON & 3-Way Merge Engine
 
-Apogee is built from the ground up for zero-trust, confidential, and offline environments.
+### The Problem of Key Jitter in Git
+Standard `JSON.stringify()` serializes JavaScript object keys in non-deterministic insertion order, causing minor edits to trigger massive, noisy Git diffs and merge conflicts.
 
-### Activating Offline Mode
-Click the **Online / Offline** status pill in the floating top-right workspace bar:
-* **Online (Green)**: Standard operation. Cloud Gemini AI features are active if you have configured an API key in AI Settings.
-* **Offline (Emerald)**: Immediately severs all external network calls and guarantees zero telemetry.
+### Canonical Serialization (`canonicalJsonStringify`)
+Located in `src/sync/canonical-json.js`, Apogee implements recursive canonical serialization:
+1. Object keys are recursively sorted alphabetically.
+2. Collections (`cores`, `tasks`, `moons`) are stably sorted by their unique identifier (`id`).
+3. Dependency lists, tags, and category arrays are sorted lexicographically.
+4. Floats are formatted to fixed precision to avoid platform-specific floating-point divergence.
 
-### Built-in Local AI Engines (No Cloud, No API Keys)
-1. **Local Kickoff Generator**: Deconstructs goal titles into a 3-stage orbital execution plan (Foundational Core -> Operational Orbiters -> Quality Gates).
-2. **Local OEI Calculator**: Heuristic engine that evaluates task parameters and suggests Fibonacci story point estimates.
-3. **Local Checklist Moon Generator**: Produces 3 context-aware subtask checklist items directly within the local runtime.
+The result is **byte-for-byte deterministic serialization**, transforming Git commits into minimal, 1-line changesets.
 
----
-
-## 5. Frameless Desktop Interface & Window Controls
-
-Apogee's desktop interface eliminates OS window chrome for an immersive, edge-to-edge experience:
-
-* **Top Drag Strip**: An invisible 12-pixel drag region along the top window border allows grabbing and positioning the window.
-* **Workspace Bar Grip**: Click and drag the vertical grip (`⋮⋮`) located on the left side of the workspace pill bar.
-* **Sidebar Emblem**: Drag the Apogee logo header at the top of the sidebar.
-* **Integrated Controls**:
-  * `–` **Minimize**: Minimizes window to taskbar/dock.
-  * `□` **Maximize / Restore**: Toggles maximized state.
-  * `✕` **Close**: Exits the desktop application after syncing.
-
----
-
-## 6. Getting Started: Your First 5 Minutes
-
-1. **Launch Apogee**: Start the desktop app or open `apogee.html`.
-2. **Create a Core Goal**: In the sidebar, enter a project title (e.g. *"Product Launch"*) and click **Create Core**.
-3. **Launch Orbiters**: Add tasks under **Add Orbiter**, choosing an orbital ring:
-   * **Focus (Inner)**: Active priorities for today/this week.
-   * **Up Next (Middle)**: Queued priorities.
-   * **Backlog (Outer)**: Future enhancements and ideas.
-4. **Interact**:
-   * Drag nodes to reorder priorities.
-   * Scroll wheel / pinch to zoom.
-   * Click-drag empty space to pan.
-   * Double-click empty space to drop a new task at the cursor.
-
----
-
-## 7. The Solar System Metaphor & Priority Rings
-
-Apogee models project priority via three gravitational orbits:
+### Three-Way Orbital Merge Engine (`orbitalThreeWayMerge`)
+Located in `src/sync/orbital-merge.js`, the merge engine resolves concurrent distributed edits across three versions:
+* `base`: The common ancestor (last synchronized commit).
+* `ours`: The local in-memory workspace.
+* `theirs`: The incoming remote branch or file.
 
 ```
-        ( Outer Ring: Backlog & Future Ideas )
-               ( Middle Ring: Up Next )
-                     ( Inner: Focus )
-                          [ GOAL ]
+       [ BASE (Common Ancestor) ]
+              /          \
+             ▼            ▼
+     [ OURS (Local) ]   [ THEIRS (Remote) ]
+             \            /
+              ▼          ▼
+     [ 3-WAY ORBITAL MERGE ENGINE ]
+              │
+              ├── Non-colliding field edits: Automatically reconciled.
+              └── True property collisions: Surfaced to Visual Conflict UI.
 ```
 
-* **Inner Ring (Focus)**: High-priority, active execution lane. Keep this to 3–7 tasks.
-* **Middle Ring (Up Next)**: Prepared work awaiting bandwidth.
-* **Outer Ring (Backlog)**: Long-term ideas and dormant items.
+---
+
+## 5. GitHub Team Database Sync Protocol
+
+Apogee allows teams to use any public or private GitHub repository as an encrypted, distributed project database without hosting proprietary servers:
+
+* **Debounced Local Commit (15s)**: Local canvas edits trigger a 15-second debounced save to reduce redundant commit spam.
+* **Background Remote Poll (90s)**: A background worker polls the target repository every 90 seconds for remote commits.
+* **Offline Change Queue**: When network connectivity drops, mutations are appended to an IndexedDB offline replay queue. Upon reconnection, the queue re-syncs seamlessly.
+* **Beacon Glow**: Remote tasks altered by teammates illuminate with an energetic pulsating SVG beacon glow on the local canvas.
 
 ---
 
-## 8. Cores: Epics and Primary Objectives
+## 6. Celestial Accretion & Corona Mathematical Model
 
-* **Center of Gravity**: Each project revolves around its Core.
-* **Inspector Panel**: Click a Core to configure description, dates, owner, and milestone status.
-* **Solo Core Mode**: Isolate a specific Core to eliminate background clutter. Press `Esc` to return to the full universe.
+### Archimedean Accretion Spiral
+When a task is marked completed, it travels inward toward the Core center along an Archimedean spiral:
 
----
+$$r(\theta) = a + b \cdot \theta$$
 
-## 9. Orbiters: Actionable Task Satellites
+The animation interpolation smoothly scales the task’s visual radius down from $12\,\text{px} \to 2\,\text{px}$ while transitioning its opacity to zero upon entering the Core's outer radius ($r_{\text{core}} = 45\,\text{px}$).
 
-* **Status Colors**:
-  * Cyan: Active / In Progress.
-  * Green: Completed.
-  * Red: Blocked by unfinished dependencies.
-  * Slate Grey: On Hold.
-  * Purple: Dormant / Cold.
-* **Semantic Level of Detail (LoD)**:
-  * Zoom < 50%: Tasks condense into glowing embers.
-  * Zoom 50%–120%: Standard tactical display.
-  * Zoom > 120%: Expanded micro-telemetry cards appear under each task.
+### Mass Calculation
+Core visual mass is governed by completed task ratio:
 
----
+$$\text{Mass} = \frac{|\{t \in T_{\text{core}} : t.\text{status} = \text{'Completed'}\}|}{|T_{\text{core}}|}$$
 
-## 10. Subtask Moons: Micro-Checklists in Orbit
+### Concentric Iteration Ring Geometry
+Iterations are rendered as nested concentric rings outside the core:
 
-* Add subtasks in the task inspector under **Subtask Moons**.
-* Moons visually revolve around their parent satellite.
-* Click directly on any orbiting moon to toggle it completed!
+$$r_N = r_{\text{base}} + (6\,\text{px} \times N)$$
+
+Where $r_{\text{base}} = 45\,\text{px}$. Progress is computed via SVG stroke offset:
+
+$$\text{offset} = C \times (1 - \text{Progress}), \quad C = 2\pi r_N$$
+
+### Hardware-Accelerated SVG Filter Pipeline
+The four completion visual styles utilize optimized SVG filters (`feGaussianBlur`, `feColorMatrix`, `feBlend`) rendered directly by the GPU compositing pipeline, ensuring 60 FPS performance without CPU overhead.
 
 ---
 
-## 11. Dependencies & Prerequisites
+## 7. Critical Path Blocker Wells & Cosmic Decay Physics
 
-* Select a task and choose prerequisite dependencies in the Inspector.
-* Dependent tasks show a red lock and are connected by dashed gravitational beams.
-* Completing prerequisite tasks automatically unlocks downstream work.
+### Blocker Well Geometry
+The dependency graph is evaluated continuously. If any task satisfies:
 
----
+$$|\{d \in \text{Tasks} : \text{task.id} \in d.\text{dependencies}\}| \ge 2$$
 
-## 12. Blocker Wells: Resolving Critical Path Bottlenecks
+It is classified as a Critical Path Bottleneck. The engine spawns a rotating radial gradient vortex underneath the node and scales its D3 force collision radius:
 
-* When a task delays 2+ downstream tasks, it forms a **Blocker Well** with a red gravitational vortex.
-* Click **⚡ Quick-Resolve Blocker** to clear the bottleneck in one action.
+$$r_{\text{collision}} = r_{\text{base}} \times 2.2$$
 
----
+This physical mass expansion repels neighboring satellites, creating an unmistakable gravitational hole on canvas.
 
-## 13. Cosmic Decay & The Event Horizon
+### Cosmic Decay Physics
+Tasks located in the outer Backlog ring are monitored against system time:
 
-* Tasks idle in the backlog for 30+ days enter **Cosmic Decay** (frost purple icon, snowflake age badge).
-* Choose **⚡ Re-energize** to restore active orbit or **📦 Archive to Vault** to clean the canvas.
-* Bulk actions available in **Workflow Settings -> Event Horizon**.
+$$\Delta t = t_{\text{current}} - t_{\text{lastTouched}}$$
 
----
-
-## 14. Orbital Effort Index (OEI) Estimation
-
-Sliders calculate Fibonacci story points (1, 2, 3, 5, 8, 13):
-* **Time**: Expected duration.
-* **Complexity**: Technical novelty and risk.
-* **Coordination**: Stakeholders and approvals.
+If $\Delta t \ge 30\,\text{days}$, the task enters **Cosmic Decay**:
+1. Colors desaturate toward deep glacial violet-blue.
+2. SVG borders transform into crystalline frost geometry.
+3. The orbiter is flagged for 1-click vaporization via the Event Horizon sweeper.
 
 ---
 
-## 15. Sprint Ceremonies & Burndown Analytics
+## 8. Developer CLI Architecture & Git Hook Parser
 
-* Launch sprints via the **Sprint Flag icon**.
-* Real-time burndown chart tracks points against target trajectory.
-* Completed sprints archive velocity metrics into permanent history.
+Apogee features a dual-engine Developer CLI available as a Node script (`src/cli/apogee-cli.cjs`) and a compiled native Rust binary (`src-tauri/src/cli.rs`):
 
----
+```bash
+apogee status                       # Formatted CLI status overview
+apogee add "Title" [flags]          # Create new task
+apogee focus <id>                   # Shift task to Focus ring
+apogee done <id>                    # Complete task and trigger accretion
+apogee hook install                 # Install git commit-msg hook
+```
 
-## 16. Task Blueprints & Templates
+### Git Commit Directive Regex Engine
+The CLI hook processes commit messages using POSIX regular expressions:
 
-* Rapidly instantiate pre-configured tasks (Bug Fix, Feature Launch, Research Spike).
-* Create custom blueprints in **Workflow Settings -> Blueprints**.
+```regex
+\[apogee:(?<action>close|done|focus|hold):(?<id>[A-Za-z0-9\-_]+)\]
+```
 
----
+It also matches standard issue-closing syntax:
 
-## 17. Views: Celestial Canvas, Tiled Grid, and Flat List
+```regex
+(?i)(?:fixes|closes|resolves)\s+#(?<id>[A-Za-z0-9\-_]+)
+```
 
-* **Canvas**: Interactive gravitational solar system.
-* **Tiled View**: Responsive lane-based card layout.
-* **Flat List**: High-density tabular spreadsheet view (press `L`).
-
----
-
-## 18. Command Palette & Universal Keyboard Shortcuts
-
-* **`Ctrl+K` / `Cmd+K`**: Command Palette (search, navigate, execute actions).
-* **`Ctrl+S`**: Save workspace to `.apogee` file.
-* **`Ctrl+O`**: Open `.apogee` file.
-* **`Space`**: Pause / Resume animations.
-* **`L`**: Toggle Flat List view.
-* **`?`**: View all keyboard shortcuts.
+Directives are parsed at commit time, updating the local `.apogee` file synchronously before the Git commit is finalized.
 
 ---
 
-## 19. Archive Vault: Milestone Preservation
+## 9. Tauri v2 Native Bridge & Operating System Security
 
-* Browse completed Cores and archived orbiters in the **Vault**.
-* 1-click restore brings any archived task back to the active canvas.
+The native desktop implementation uses **Tauri v2** with a lightweight Rust backend:
 
----
-
-## 20. Workspaces, Dual-Storage & Executive Briefings
-
-* Create and switch between isolated workspaces (Work, Personal, Side Projects).
-* Generate 1-click printable Executive Briefing PDF reports.
-
----
-
-## 21. Theme Studio: Visual Customization
-
-Switch themes in **Sidebar -> Workspace Settings -> Theme Studio**:
-* **Midnight Orbit**: Obsidian black with cyan accents.
-* **Cyberpunk Neon**: High-contrast violet and electric amber.
-* **Deep Space Void**: Pure AMOLED black.
-* **Solar Flare**: Amber and gold stellar glow.
-* **Emerald Matrix**: Tactical cyber green.
-
----
-
-## 22. Real-World Walkthrough: Launching a Tech Product
-
-1. Create Core: *"Version 1.0 Launch"*.
-2. Add tasks across Focus, Up Next, and Backlog rings.
-3. Link database setup as prerequisite for API deployment.
-4. Save workspace as `V1_Launch.apogee` via `Ctrl+S`.
-5. Share file with team members for instant collaborative alignment.
-
----
-
-## 23. Troubleshooting & Frequently Asked Questions
-
-#### How do I share my project with others?
-Save your workspace as a `.apogee` file (`Ctrl+S`) and send it to your team. Anyone can open it using the Apogee desktop app or by dragging the file into `apogee.html` in any browser.
-
-#### How do I get native installers for Windows and Mac?
-Push the repository to GitHub with a version tag (`git tag v1.0.0`). The automated GitHub Actions workflow will build `.msi`/`.exe` installers for Windows and `.dmg` installers for macOS.
-
-#### Does Apogee send telemetry or user data?
-No. Apogee is strictly local-first and air-gapped. No tracking or telemetry exists.
+* **Mesa Linux Driver Workaround**: On modern Linux desktops running Mesa 26.2.2 Gallium/radeonsi, hardware DMABUF bugs can cause WebKitGTK crashes. In `src-tauri/src/main.rs`, Apogee automatically injects `WEBKIT_DISABLE_DMABUF_RENDERER=1`, ensuring crash-free hardware stability.
+* **Single-Instance IPC**: Utilizes `tauri-plugin-single-instance` to listen on an OS-level named pipe/socket. Double-clicking a `.apogee` file in the OS file manager forwards the file path directly to the running instance without spawning redundant windows.
+* **Memory Footprint**: Measured native process memory usage stays strictly under **60 MB RAM**, orders of magnitude leaner than standard Electron-based alternatives.

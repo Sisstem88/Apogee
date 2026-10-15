@@ -330,8 +330,11 @@
             border-color: rgba(56, 189, 248, 0.7) !important;
             box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
         }
+        .comp-style-btn .comp-check {
+            display: none !important;
+        }
         .comp-style-btn.is-active .comp-check {
-            display: block !important;
+            display: inline-flex !important;
         }
 
         .iteration-ring-track {

@@ -539,10 +539,12 @@ let workspaceFilePaths = new Map();
             const buttons = document.querySelectorAll('.comp-style-btn');
             buttons.forEach(btn => {
                 const s = btn.getAttribute('data-style');
-                if (s === currentStyle) {
-                    btn.classList.add('is-active');
-                } else {
-                    btn.classList.remove('is-active');
+                const isSelected = (s === currentStyle);
+                btn.classList.toggle('is-active', isSelected);
+                const check = btn.querySelector('.comp-check');
+                if (check) {
+                    check.classList.toggle('hidden', !isSelected);
+                    check.style.display = isSelected ? 'inline-flex' : 'none';
                 }
             });
             const badges = document.querySelectorAll('.current-completion-style-badge');

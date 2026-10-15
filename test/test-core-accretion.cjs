@@ -274,15 +274,19 @@ async function runAccretionTestSuite() {
             const hasPulsar = document.querySelector('#g-core-test-1 .layer-pulsar')?.style.display !== 'none';
             const hasDyson = document.querySelector('#g-core-test-1 .layer-dyson')?.style.display !== 'none';
             const btnActive = document.querySelector('.comp-style-btn[data-style="dyson"]')?.classList.contains('is-active');
-            return { hasCorona, hasPulsar, hasDyson, btnActive, style: window.state.coreCompletionStyle };
+            const hybridCheck = document.querySelector('.comp-style-btn[data-style="hybrid"] .comp-check');
+            const dysonCheck = document.querySelector('.comp-style-btn[data-style="dyson"] .comp-check');
+            const hybridCheckHidden = hybridCheck?.classList.contains('hidden') || window.getComputedStyle(hybridCheck).display === 'none';
+            const dysonCheckVisible = !dysonCheck?.classList.contains('hidden') && window.getComputedStyle(dysonCheck).display !== 'none';
+            return { hasCorona, hasPulsar, hasDyson, btnActive, hybridCheckHidden, dysonCheckVisible, style: window.state.coreCompletionStyle };
         })())`,
         returnByValue: true
     });
     const resDyson = JSON.parse(checkDyson.result.value);
-    if (resDyson.hasCorona || resDyson.hasPulsar || !resDyson.hasDyson || !resDyson.btnActive) {
-        throw new Error(`Dyson style switch failed: ${JSON.stringify(resDyson)}`);
+    if (resDyson.hasCorona || resDyson.hasPulsar || !resDyson.hasDyson || !resDyson.btnActive || !resDyson.hybridCheckHidden || !resDyson.dysonCheckVisible) {
+        throw new Error(`Dyson style switch failed (tick mark state invalid): ${JSON.stringify(resDyson)}`);
     }
-    console.log(`  -> Dyson Swarm mode: Counter-rotating geometric lattice & collectors visible. Button active!`);
+    console.log(`  -> Dyson Swarm mode: Only Dyson has tick mark (Hybrid tick mark successfully hidden). Lattice & collectors visible!`);
 
     // Switch back to Hybrid
     await send('Runtime.evaluate', { expression: `window.setCoreCompletionStyle('hybrid');` });
