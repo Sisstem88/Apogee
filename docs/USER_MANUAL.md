@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > **Looking for User Guides and Tutorials?**  
-> This manual serves as the internal **Technical & Architectural Reference** for the Apogee Celestial Engine.  
+> This manual serves as the internal **Technical & Architectural Reference** for the Apogee Core Engine.  
 > For the comprehensive end-user walkthrough, tutorials, UI guides, and feature workflows, please consult the **[Authoritative User Guide](USER_GUIDE.md)** and the **[Keybindings Cheatsheet](KEYBINDINGS.md)**.
 
 ---
@@ -14,7 +14,7 @@
 3. [Persistence Topology & Native `.apogee` Schema](#3-persistence-topology--native-apogee-schema)
 4. [Deterministic Canonical JSON & 3-Way Merge Engine](#4-deterministic-canonical-json--3-way-merge-engine)
 5. [GitHub Team Database Sync Protocol](#5-github-team-database-sync-protocol)
-6. [Celestial Accretion & Corona Mathematical Model](#6-celestial-accretion--corona-mathematical-model)
+6. [Task Accretion & Corona Mathematical Model](#6-task-accretion--corona-mathematical-model)
 7. [Critical Path Blocker Wells & Cosmic Decay Physics](#7-critical-path-blocker-wells--cosmic-decay-physics)
 8. [Developer CLI Architecture & Git Hook Parser](#8-developer-cli-architecture--git-hook-parser)
 9. [Tauri v2 Native Bridge & Operating System Security](#9-tauri-v2-native-bridge--operating-system-security)
@@ -192,7 +192,7 @@ Apogee allows teams to use any public or private GitHub repository as an encrypt
 
 ---
 
-## 6. Celestial Accretion & Corona Mathematical Model
+## 6. Task Accretion & Corona Mathematical Model
 
 ### Archimedean Accretion Spiral
 When a task is marked completed, it travels inward toward the Core center along an Archimedean spiral:

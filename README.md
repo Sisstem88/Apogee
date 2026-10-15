@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="apogee_icon.svg" alt="Apogee Celestial Engine Logo" width="160" height="160" />
+<img src="apogee_icon.svg" alt="Apogee Logo" width="160" height="160" />
 
-# 
-### Celestial Project Orchestration Engine for High-Velocity Engineering Teams
+# Apogee
+### Spatial Project and Task Management
 
 [![Architecture](https://img.shields.io/badge/Architecture-Tauri%20v2%20%2B%20Vite-00E5FF?style=for-the-badge&logo=tauri&logoColor=white)](https://github.com/AnxAnd/Apogee)
-[![Physics Engine](https://img.shields.io/badge/Physics%20Engine-D3.js%20Force%20%2B%20Polar%20Orbits-FF5722?style=for-the-badge&logo=d3.js&logoColor=white)](https://github.com/AnxAnd/Apogee)
-[![Data Engine](https://img.shields.io/badge/Persistence-Canonical%20Git%20JSON-10B981?style=for-the-badge&logo=git&logoColor=white)](https://github.com/AnxAnd/Apogee)
-[![Visual Styles](https://img.shields.io/badge/Core%20Ignition-4%20Flamboyant%20Styles-F59E0B?style=for-the-badge)](https://github.com/AnxAnd/Apogee)
+[![Interactive Engine](https://img.shields.io/badge/Physics%20Engine-D3.js%20Force%20%2B%20Polar%20Orbits-FF5722?style=for-the-badge&logo=d3.js&logoColor=white)](https://github.com/AnxAnd/Apogee)
+[![Persistence](https://img.shields.io/badge/Persistence-Canonical%20Git%20JSON-10B981?style=for-the-badge&logo=git&logoColor=white)](https://github.com/AnxAnd/Apogee)
+[![Visual Styles](https://img.shields.io/badge/Core%20Completion-4%20Visual%20Styles-F59E0B?style=for-the-badge)](https://github.com/AnxAnd/Apogee)
 [![Themes](https://img.shields.io/badge/Themes-17%20Palettes%20%2B%20Studio-A855F7?style=for-the-badge)](https://github.com/AnxAnd/Apogee)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
 <p align="center">
-  <b>Re-imagining engineering work through continuous 2D gravitational physics:</b><br/>
-  Cores (Suns), Orbiters (Planets), Subtask Moons, Task Accretion, and Concentric Iteration Rings.
+  <b>Organize work through natural visual gravity:</b><br/>
+  Prioritize intuitively, clear completed clutter automatically, and celebrate project milestones.
 </p>
 
 </div>
@@ -23,71 +23,68 @@
 
 ## 📖 Overview
 
-Traditional project management tools (Jira, Linear, Trello, Asana) organize work along **1-dimensional axes**: vertical lists, vertical board columns, or linear timeline Gantt charts. This introduces severe cognitive failure modes:
-* **Out of Sight, Out of Mind**: Backlog items at the bottom of long columns vanish from working memory.
-* **Uniform Visual Weight**: A 15-minute documentation typo fix and a 3-week kernel re-architecture occupy identical physical card dimensions.
-* **Hidden Dependency Traps**: Blockers are buried behind nested dropdowns or tiny tags; engineers routinely pick up work only to discover unmerged upstream prerequisites midway through.
-* **Infinite WIP Inflation**: Board columns scroll downwards indefinitely, allowing teams to violate Work-In-Progress limits without visual consequence.
+**Apogee** is a visual, spatial project and task management system designed to bring clarity, momentum, and focus to your work. Whether you are leading a product team, designing a creative campaign, managing software milestones, or organizing personal projects, Apogee provides an intuitive space where priorities are immediately visible and milestones feel rewarding to achieve.
 
-**Apogee** replaces static lists with an interactive, multi-body celestial ecosystem. High-level objectives act as gravitational anchors (**Cores**), surrounded by actionable tasks (**Orbiters**) and micro-checklists (**Subtask Moons**) revolving along distance-based priority lanes. 
+Instead of navigating flat lists or sprawling horizontal boards, Apogee organizes work around central anchors called **Cores**:
 
-When tasks are completed, they physically accrete into the Sun via Archimedean spirals—clearing orbital clutter and feeding the Core's mass until it ignites into a dazzling coronal spectacle.
+* **Natural Spatial Prioritization**: Tasks revolve around your Cores across three distance-based rings: **Focus** for active work, **Up Next** for staged items, and **Backlog** for future ideas. Priorities are understood at a glance through proximity.
+* **Clutter-Free Progress**: When tasks are finished, they are absorbed into the Core. Completed items clear from the orbital paths automatically, while the Core's progress gauge visibly fills as milestones near completion.
+* **Iterative Sprint Cycles**: Completed milestones seal with a radiant glow, preserving a permanent record of past cycles. Adding new work seamlessly advances the project to the next iteration.
+* **Universal & Accessible**: Designed with 17 sensory-conscious themes (including low-stimulation, ADHD high-contrast, and colorblind palettes), full keyboard-first navigation, and an instant toggle between a 2D spatial canvas and a structured spreadsheet view.
+* **Local-First & Private**: Your data is always yours. Apogee stores projects locally in lightweight `.apogee` JSON files with optional zero-cost team synchronization via standard Git repositories.
 
 ---
 
-## ⚡ Architecture & Celestial Flow
+## ⚡ Architecture & System Flow
 
-Apogee operates as a high-performance, modular system combining a continuous 2D force simulation with a deterministic Git-backed data synchronization engine:
+Apogee is built with a dual-runtime architecture combining a high-performance 2D force simulation with a deterministic local-first storage and synchronization engine:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                               APOGEE CELESTIAL ENGINE                                  │
+│                                  APOGEE SYSTEM OVERVIEW                                │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                        │
-│   [ CELESTIAL CANVAS & GRAVITATIONAL FORCES ]                                          │
+│   [ SPATIAL WORKSPACE CANVAS ]                                                         │
 │   ┌────────────────────────────────────────────────────────────────────────────────┐   │
 │   │                                                                                │   │
-│   │           (Outer Orbit: Backlog - 480px Radius)                                │   │
-│   │           ┌────────────────────────────────────────────────────────┐           │   │
-│   │           │      (Middle Orbit: Up Next - 320px Radius)            │           │   │
-│   │           │      ┌──────────────────────────────────────────┐      │           │   │
-│   │           │      │   (Inner Orbit: Focus - 160px Radius)    │      │           │   │
-│   │           │      │   ┌──────────────────────────────────┐   │      │           │   │
-│   │           │      │   │                                  │   │      │           │   │
-│   │    🪐     │  🪐  │ 🪐│       ☀️ CORE (THE SUN)         │🪐 │  🪐  │    🪐     │   │
-│   │ (Backlog) │(Next)│   │  Mass = Completed / Total Ratio  │   │      │ (Decayed) │   │
-│   │           │      │   │   Concentric Iterations: N→N+1   │   │      │  ❄️ 42d   │   │
-│   │           │      │   │   Ignition: 4 Visual Styles      │   │      │           │   │
-│   │           │      │   └──────────────────────────────────┘   │      │           │   │
-│   │           │      │     ▲               │                    │      │           │   │
-│   │           │      └─────┼───────────────┼────────────────────┘      │           │   │
-│   │           │            │ Accretion     ▼ Dependency Cords          │           │   │
-│   │           │            │ Spiral        🔴 Blocker Well             │           │   │
-│   │           └────────────┴───────────────────────────────────────────┘           │   │
+│   │   Backlog Ring (Outer Priority) ─────────────────────────┐                     │   │
+│   │   Up Next Ring (Staged Work) ──────────────────────┐     │                     │   │
+│   │   Focus Ring (Active WIP) ──────────────────┐      │     │                     │   │
+│   │                                             ▼      ▼     ▼                     │   │
+│   │        [Task]        [Task]               (Focus) (Next) (Backlog)             │   │
+│   │           \            /                     │      │       │                  │   │
+│   │            ▼          ▼                      └──────┼───────┘                  │   │
+│   │          ┌──────────────┐                           │                          │   │
+│   │          │  CORE ANCHOR │ ◀── Task Accretion (Clears orbit & fills mass gauge) │   │
+│   │          │  (Milestone) │ ─── Concentric Iteration Rings (Tracks sprint cycles)│   │
+│   │          └──────────────┘ ─── 4 Visual Completion Styles on 100%               │   │
+│   │                 │                                                              │   │
+│   │                 ▼                                                              │   │
+│   │         Dependency Cords & Blocker Detection                                  │   │
 │   │                                                                                │   │
 │   └────────────────────────────────────────────────────────────────────────────────┘   │
 │                                           │                                            │
-│   [ DUAL-RUNTIME EXECUTION LAYER ]        │ Level-of-Detail (LoD: 0.1x - 4.0x)         │
-│   ┌──────────────────────────────────┐    │ D3 Force Simulation Loop (60 FPS)          │
-│   │ Native Desktop App (Tauri v2)    │◀───┼────────────────────────────────────────────┤
-│   │ • Rust backend (< 60MB RAM)      │    │ Standalone Web App (Single-File)           │
-│   │ • Frameless window drag strip    │    │ • Zero-install standalone `apogee.html`    │
-│   │ • Native OS file system dialogs  │    │ • Inlined scripts, styles & SVG assets     │
+│   [ DUAL RUNTIME ENVIRONMENTS ]           │ Dynamic Level of Detail (LoD 0.1x - 4.0x)  │
+│   ┌──────────────────────────────────┐    │ Smooth 60 FPS D3 Force Simulation Loop     │
+│   │ Desktop Application (Tauri v2)   │◀───┼────────────────────────────────────────────┤
+│   │ • Lightweight native performance │    │ Standalone Web Application                 │
+│   │ • Direct local file operations   │    │ • Single-file distribution (`apogee.html`) │
+│   │ • Frameless minimalist window   │    │ • Zero external dependencies at runtime    │
 │   └──────────────────────────────────┘    └────────────────────────────────────────────┘
 │                     │                                           │                      │
-│   [ THREE-TIER LOCAL PERSISTENCE ]                              │                      │
+│   [ THREE-TIER LOCAL-FIRST STORAGE ]                            │                      │
 │   ┌─────────────────────────────────────────────────────────────▼──────────────────┐   │
-│   │ Tier 1: Synchronous Boot Cache (`localStorage` < 50ms startup)                 │   │
-│   │ Tier 2: Unbounded Local DB (`IndexedDB` / `ApogeeDB` for workspace assets)     │   │
-│   │ Tier 3: Structured `.apogee` JSON Files (Direct disk persistence)               │   │
+│   │ 1. Synchronous Cache (`localStorage` for instant application resume)           │   │
+│   │ 2. Structured Database (`IndexedDB` / `ApogeeDB` for assets & workspaces)      │   │
+│   │ 3. Native Disk Storage (`.apogee` JSON files for direct project portability)   │   │
 │   └────────────────────────────────────────────────────────────────────────────────┘   │
 │                                           │                                            │
-│   [ DETERMINISTIC GIT SERIALIZATION & DEVELOPER COMPANION ]                            │
+│   [ TEAM COLLABORATION & DEVELOPER TOOLING ]                                           │
 │   ┌────────────────────────────────────────────────────────────────────────────────┐   │
-│   │ • Canonical JSON Engine: Stably sorted IDs, keys & tags for clean 1-line diffs │   │
-│   │ • 3-Way Orbital Merge Engine: Automatic AST reconciliation & visual conflict UI│   │
-│   │ • Zero-Cost Team Database: Background sync to GitHub repositories & beacons    │   │
-│   │ • Developer CLI Companion: `apogee status`, `done`, `focus`, `add`, `hook`     │   │
+│   │ • Canonical JSON Serialization: Alphabetical key ordering for clean diffs      │   │
+│   │ • 3-Way AST Merge: Intelligent conflict resolution for distributed workspaces   │   │
+│   │ • GitHub Sync: Direct team sync using standard Git repositories                │   │
+│   │ • CLI Companion: Manage tasks, change status, and view status from terminal    │   │
 │   └────────────────────────────────────────────────────────────────────────────────┘   │
 │                                                                                        │
 └────────────────────────────────────────────────────────────────────────────────────────┘
@@ -95,215 +92,254 @@ Apogee operates as a high-performance, modular system combining a continuous 2D 
 
 ---
 
-## 🌟 Key Celestial Capabilities
+## 🌟 Core Capabilities
 
-### ☀️ 1. Cores, Orbiters & Subtask Moons
-> *A continuous, multi-body gravitational hierarchy designed for intuitive spatial reasoning.*
+### 🎯 1. Cores, Orbiters & Subtasks
+> *An intuitive visual hierarchy designed for clear spatial reasoning.*
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                              CELESTIAL HIERARCHY                                       │
+│                                   PROJECT HIERARCHY                                    │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                        │
-│   ☀️ CORE (EPIC / ANCHOR)                                                              │
-│      ├── Radius: 45px (Base) + Dynamic Accretion Mass                                  │
-│      ├── HUD: Completion Percentage, Active Satellites, Iteration Badge                │
-│      │                                                                                 │
-│      └── 🪐 ORBITER (TASK SATELLITE)                                                   │
-│             ├── Priority Rings: Focus (160px), Up Next (320px), Backlog (480px)        │
-│             ├── Status Colors: Active (Cyan), Completed (Emerald), Blocked (Red)       │
-│             │                                                                          │
-│             └── 🌕 SUBTASK MOONS (MICRO-CHECKLIST)                                     │
-│                    ├── Autonomous Orbit: Revolves directly around parent Orbiter       │
-│                    └── 1-Click Interactive: Click moon dot on canvas to toggle         │
+│   CORE (MILESTONE / INITIATIVE)                                                        │
+│   Central anchor representing the overarching goal, project epic, or deliverable.      │
+│   Displays dynamic mass, iteration ring badges, and real-time completion gauge.        │
+│   │                                                                                    │
+│   ├── ORBITERS (TASKS)                                                                 │
+│   │   Actionable tasks arranged in three distance-based priority rings:                │
+│   │   • Focus (Inner Ring)    : Active in-progress work (strictly limited WIP space)   │
+│   │   • Up Next (Middle Ring) : Staged items ready to execute next                     │
+│   │   • Backlog (Outer Ring)  : Prospective ideas, backlog items, and future scope     │
+│   │   │                                                                                │
+│   │   └── SUBTASK MOONS (MICRO-CHECKLISTS)                                             │
+│   │       Granular sub-steps and verification items that orbit directly around tasks.  │
+│   │       Toggle subtasks directly from the canvas with a single click.                │
 │                                                                                        │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* **Cores (Suns)**: The gravitational anchor of a project representing the main epic, initiative, or architectural pillar. A Core’s visual mass, radial glow, and iteration rings dynamically reflect milestone health.
-* **Orbiters (Planets)**: Discrete units of work that revolve around their parent Core. Orbiters communicate status through tactile colorways (Active Cyan, Staged Violet, Completed Emerald, Blocked Crimson, and On Hold Amber).
-* **Subtask Moons**: Micro-steps and validation checklist items that revolve as physical sub-nodes around their parent orbiter. They can be clicked directly on the canvas without opening drawers or context-switching.
-* **3 Distance-Based Priority Rings**:
-  * **Focus (Inner Ring — 160px)**: Active Work-In-Progress (WIP). Physical geometric circumference is strictly limited. Cramming too many tasks creates immediate visual overcrowding, providing a natural deterrent against WIP inflation.
-  * **Up Next (Middle Ring — 320px)**: Staged tasks prioritized for execution the moment active focus capacity frees up.
-  * **Backlog (Outer Ring — 480px)**: Long-range celestial reserve for future iterations and prospective enhancements.
+* **Cores**: High-level initiatives and milestones that serve as gravitational centers. A Core’s visual mass, boundary glow, and concentric iteration rings reflect overall progress and health.
+* **Orbiters**: Discrete tasks revolving around their parent Core. Status is communicated through clean colorways: Active (Cyan), Staged (Violet), Completed (Emerald), Blocked (Red), and On Hold (Amber).
+* **Subtask Moons**: Granular checklist items that rotate as dedicated satellite nodes around their parent task. Toggle subtasks directly on the canvas without opening drawers or context-switching.
+* **3 Priority Rings**:
+  * **Focus (Inner Ring — 160px)**: Active Work-In-Progress. Limited geometric circumference provides a natural physical constraint against taking on too much concurrent work.
+  * **Up Next (Middle Ring — 320px)**: Staged tasks prioritized for execution once focus capacity frees up.
+  * **Backlog (Outer Ring — 480px)**: Dedicated area for upcoming ideas, backlog items, and future iterations.
 
 ---
 
 ### 🌀 2. Task Accretion & Mass Absorption
-> *Eliminate orbital clutter by physically absorbing completed tasks into the Core.*
+> *Eliminate visual clutter by absorbing finished work directly into the Core.*
 
-In traditional project boards, completed tasks linger indefinitely in vertical columns, producing overwhelming "visual space junk." Apogee solves this through **Task Accretion**:
+As tasks are completed, they do not clutter your workspace. Instead, Apogee absorbs completed tasks into the center of the Core:
 
 ```
-        🪐 Orbiter [Completed: 'C']
-           \
-            \  Archimedean Inward Spiral
-             \  r(θ) = a + b·θ
-              ▼
-          ┌────────┐
-          │  ☀️    │ ◀── Mass Ingestion (+ΔM)
-          │  CORE  │     Space junk cleared from orbit!
-          └────────┘
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ TASK ACCRETION WORKFLOW                                                                │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                        │
+│   [ Active Orbiter ]                                                                   │
+│   ┌───────────────────────┐                                                            │
+│   │ Mark Complete ('C')   │                                                            │
+│   └──────────┬────────────┘                                                            │
+│              │                                                                         │
+│              ▼                                                                         │
+│   [ Inward Spiral Animation ]                                                          │
+│   ┌───────────────────────┐                                                            │
+│   │ Task smoothly glides  │ ──▶ Clears visual clutter from orbit lanes                 │
+│   │ into center of Core   │                                                            │
+│   └──────────┬────────────┘                                                            │
+│              │                                                                         │
+│              ▼                                                                         │
+│   [ Core Mass Absorption ]                                                             │
+│   ┌───────────────────────┐                                                            │
+│   │ Core Mass Increases   │ ──▶ Circumference progress gauge advances toward 100%      │
+│   └───────────────────────┘                                                            │
+│                                                                                        │
+└────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* **Archimedean Inward Spiral**: Marking an orbiter completed (via hotkey `C`, the batch dock, the inspector, or the CLI) triggers `absorbTaskIntoCore(taskId)`. The orbiter traces a smooth inward spiral directly into the Core's center.
-* **Dynamic Core Mass**: Once ingested, the orbiter is pruned from active orbital lanes while preserved intact in state. The Core's mass ratio updates dynamically ($Mass = \frac{\text{Completed}}{\text{Total}}$), visibly expanding its central silhouette.
-* **Non-Destructive Reversibility**: Tasks can be ejected back into orbit at any time (`ejectTaskFromCore(taskId)`) without data loss.
+* **Smooth Inward Absorption**: Marking a task complete (via keyboard shortcut `C`, the batch dock, the inspector, or the CLI) triggers an inward spiral into the Core.
+* **Dynamic Core Mass**: Once absorbed, the task clears from active orbit lanes while remaining safely recorded in state. The Core's circumference progress gauge advances toward 100%.
+* **Fully Reversible**: Absorbed tasks can be ejected back into orbit at any time without data loss.
 
 ---
 
-### 🪐 3. Concentric Iteration Rings ($N \to N+1$)
-> *Agile sprint cycles visualized as permanent, concentric planetary rings.*
+### 🪐 3. Concentric Iteration Rings
+> *Sprint cycles tracked as visual milestone rings.*
+
+Apogee visualizes iterative cycles through permanent concentric rings around each Core:
 
 ```
-                 Concentric Iterations
-                      Ring N+1 (Active Sprint)
-                     /   Ring N (Sealed Emerald Glow)
-                    /   /   Core Sun
-                   ▼   ▼   ▼
-               ╭───┬───┬───────┬───┬───╮
-               │   │ █ │ ( ☀️ )│ █ │   │
-               ╰───┴───┴───────┴───┴───╯
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ CONCENTRIC ITERATION RINGS (SPRINT TRACKING)                                           │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                        │
+│         ┌────────────────────────────────────────────────────────────┐                 │
+│         │  ITERATION 2 (Active Cycle)                                │                 │
+│         │  ┌──────────────────────────────────────────────────────┐  │                 │
+│         │  │  ITERATION 1 (Sealed Milestone — Emerald Glow)       │  │                 │
+│         │  │  ┌────────────────────────────────────────────────┐  │  │                 │
+│         │  │  │  CORE ANCHOR (Milestone)                       │  │  │                 │
+│         │  │  │  • Center: Progress % & Iteration Count        │  │  │                 │
+│         │  │  └────────────────────────────────────────────────┘  │  │                 │
+│         │  └──────────────────────────────────────────────────────┘  │                 │
+│         └────────────────────────────────────────────────────────────┘                 │
+│                                                                                        │
+│   Cycle Completion: All tasks absorbed ──▶ Ring seals with radiant glow                │
+│   Cycle Iteration : Adding new work    ──▶ Core reopens and generates Ring N+1         │
+│                                                                                        │
+└────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* **Concentric SVG Rings**: Each iteration within a Core renders as an individual concentric SVG ring ($r = 45 + 6 \times \text{index}$) hugging the Core’s perimeter.
-* **Sealed Milestones**: As tasks are accreted, progress fills the ring's stroke dash. Upon reaching 100%, the ring is permanently sealed (`.iteration-ring-sealed`) with a radiant emerald drop-shadow glow.
-* **Automatic Roll-Over**: Attaching new work to a sealed Core automatically advances `core.currentIteration` to $N+1$, opening a fresh outer concentric ring while preserving historical rings as visual testaments to completed sprints.
+* **Visual History of Work**: Each iteration cycle forms a dedicated concentric ring hugging the perimeter of the Core.
+* **Sealed Milestones**: Reaching 100% completion permanently seals the iteration ring with a glowing emerald border.
+* **Automatic Roll-Over**: When new tasks are added to a sealed Core, it automatically advances to iteration $N+1$, opening a fresh outer ring while preserving the visual record of previous sprints.
 
 ---
 
-### 🎆 4. Four Flamboyant Core Completion Visual Styles
-> *Electrifying visual ignition when a Core achieves 100% completion.*
+### 🎆 4. Four Visual Completion Styles
+> *Distinct visual celebrations when a milestone reaches 100% completion.*
 
-When all orbiters in an iteration are absorbed, the Core ignites into one of four user-selectable, hardware-accelerated SVG visual spectacles:
+When all tasks within an iteration are completed, the Core activates one of four user-selectable visual styles:
 
 ```
 ┌──────────────────────────────────┬──────────────────────────────────┐
-│ 1. SOLAR PROMINENCE (LIVING SUN) │ 2. SUPERNOVA PULSAR (BEACON)     │
-│ • Pulsating dynamic corona halo  │ • Dual relativistic light beams  │
-│ • 16 rotating coronal flare rays │ • High-energy polar ion sparks   │
-│ • 4 magnetic loop prominences    │ • Sweeping 360° lighthouse sweep │
+│ 1. SOLAR PROMINENCE              │ 2. SUPERNOVA PULSAR              │
+│ • Pulsating dynamic corona halo  │ • Sweeping dual light beams      │
+│ • Rotating flare rays            │ • Radiant focal beacon           │
+│ • Magnetic loop prominences      │ • Energetic particle pulses      │
 ├──────────────────────────────────┼──────────────────────────────────┤
-│ 3. DYSON SWARM (MEGALAXY)        │ 4. STELLAR HYBRID (UNIFIED)      │
-│ • Counter-rotating tech rings    │ • Crown of Creation Grand Unity  │
-│ • Hexagonal containment shield   │ • Living Corona + Pulsar Beams   │
-│ • 6 orbiting energy collectors   │ • Full Dyson Swarm combined      │
+│ 3. DYSON SWARM                   │ 4. STELLAR HYBRID                │
+│ • High-tech containment lattice  │ • Grand unified visual spectacle │
+│ • Counter-rotating rings         │ • Combines Living Corona halo,   │
+│ • Orbiting energy collectors     │   Pulsar beams, and Dyson swarm  │
 └──────────────────────────────────┴──────────────────────────────────┘
 ```
 
-* **Instant Hot-Switching**: Select your preferred ignition style directly in Workspace Settings with real-time DOM synchronization.
+* **Instant Switching**: Choose your preferred completion style in Workspace Settings with real-time updates across all active Cores.
 
 ---
 
 ### 💫 5. Dynamic Orbit Ring Collapse
-> *Automated decluttering for completed milestones.*
+> *Automated workspace decluttering for completed milestones.*
 
-* When a Core achieves 100% mass absorption, its empty concentric priority orbit guides dynamically collapse (`transform: scale(0.001)`, `opacity: 0`, `pointer-events: none`).
-* Completed celestial bodies float cleanly in cosmic space without vacant geometric rings cluttering the viewport.
-* Adding a new task instantly expands the rings back to full scale with a smooth cubic-bezier transition.
+* When a Core reaches 100% completion, its empty priority orbit guide lines smoothly collapse and fade out.
+* Completed initiatives float cleanly in the workspace without vacant lines cluttering your view.
+* Adding a new task instantly expands the rings back to full scale with a smooth transition.
 
 ---
 
-### 🔴 6. Critical Path Blocker Wells & Gravitational Cords
-> *Spacetime curvature for mission-critical dependency bottlenecks.*
+### 🔴 6. Critical Path Blockers & Dependencies
+> *Immediate visual feedback for mission-critical bottlenecks.*
 
 ```
-          [Upstream Blocker Task]
-                     │
-       ┌─────────────┴─────────────┐
-       ▼                           ▼
-[Dependent A]               [Dependent B]
-       \                           /
-        ▼                         ▼
-     🌀 ═════════════════════════════ 🌀
-        CRITICAL PATH BLOCKER WELL
-        • Spacetime Curvature
-        • Collision Mass: 2.2x
-        • 1-Click Quick-Resolve
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ DEPENDENCY VISUALIZATION & BLOCKER DETECTION                                           │
+├────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                        │
+│   [ Upstream Task ]                                                                    │
+│          │                                                                             │
+│          ├───────────────────────────────┐                                             │
+│          ▼                               ▼                                             │
+│   [ Dependent Task A ]           [ Dependent Task B ]                                  │
+│          │                               │                                             │
+│          └───────────────┬───────────────┘                                             │
+│                          ▼                                                             │
+│             CRITICAL PATH BLOCKER WELL                                                 │
+│             • Visual highlight with elevated collision radius                          │
+│             • Connective energy cords illustrate dependency flow                       │
+│             • One-click Quick Resolve to unblock downstream tasks                      │
+│                                                                                        │
+└────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* **Gravitational Cords**: Visual dependency beams interconnect orbiters with animated energetic pulses showing prerequisite flow.
-* **Curved Spacetime Vortexes**: When a task blocks $\ge 2$ downstream items, it bends local spacetime into a pulsing crimson **Blocker Well**.
-* **Inflated Collision Mass**: Blocker Wells inflate physical collision boundaries ($1.6\times$ to $2.2\times$), making bottlenecks physically impossible to ignore.
-* **⚡ Quick-Resolve**: Click the warning vortex to dissolve the blocker, emit an unblock ripple wave, and unlock downstream dependents in one motion.
+* **Dependency Cords**: Visual connective lines link tasks together to illustrate prerequisite flows.
+* **Blocker Wells**: When a task blocks multiple downstream items, it renders with an elevated collision boundary and a prominent warning highlight, making bottlenecks impossible to overlook.
+* **⚡ One-Click Quick Resolve**: Click the blocker warning to dissolve the block and unlock all downstream tasks in a single action.
 
 ---
 
-### ❄️ 7. Cosmic Decay & The Event Horizon
-> *Automatic entropic detection for stagnant backlog items.*
+### ❄️ 7. Inactivity Decay & The Event Horizon
+> *Automatic detection for neglected backlog items.*
 
-* **Cosmic Decay**: Orbiters resting untouched in the outer Backlog ring for $\ge 30$ days begin cooling down. Their color shifts to cold violet-blue with frosty crystal borders and an age pill (`❄️ 42d`).
-* **The Event Horizon**: Deeply neglected items drift toward the cosmic Event Horizon on the canvas perimeter.
-* **Bulk Sweep**: Clear decaying clutter into the encrypted Archive Vault with a single click of the Event Horizon sweeper.
+* **Inactivity Tracking**: Tasks resting untouched in the outer Backlog ring for 30+ days gradually cool in color and display an age counter (e.g. `❄️ 42d`).
+* **The Event Horizon**: Stale, neglected items drift toward the perimeter of the workspace.
+* **Bulk Archive**: Sweep decaying items into the workspace archive with a single click.
 
 ---
 
-### 📐 8. Orbital Effort Index (OEI) & Telemetry Analytics
-> *Empirical Fibonacci story point estimation and executive velocity telemetry.*
+### 📐 8. Effort Estimation & Telemetry Analytics
+> *Consistent effort estimation and milestone analytics.*
 
 ```
 ┌────────────────────────────────────────────────────────┐
-│             ORBITAL EFFORT INDEX (OEI)                 │
+│                EFFORT ESTIMATION MATRIX                │
 ├──────────────────────────┬─────────────────────────────┤
 │ PARAMETER                │ HEURISTIC SCALE             │
 ├──────────────────────────┼─────────────────────────────┤
 │ ⏱️  Execution Time       │ < 2h (1)  │ 1-2d (3) │ >1w (5)│
-│ 🧩  System Complexity    │ Low (1)   │ Med (2)  │ High(3)│
-│ 👥  Cross-Coordination   │ Solo (1)  │ Team (2) │ Ext (3)│
+│ 🧩  Complexity           │ Low (1)   │ Med (2)  │ High(3)│
+│ 👥  Coordination         │ Solo (1)  │ Team (2) │ Ext (3)│
 ├──────────────────────────┴─────────────────────────────┤
 │ RESULT: Fibonacci Story Points (1, 2, 3, 5, 8, 13, 21) │
 └────────────────────────────────────────────────────────┘
 ```
 
-* **Integrated OEI Scoring**: Heuristic estimation modal eliminates estimation debates by generating consistent Fibonacci story points from time, complexity, and coordination vectors.
-* **Sprint Analytics & Burndown (`S`)**: Real-time velocity tracking, target burn trajectory, and milestone burndown charts.
-* **Daily Executive Briefing (`B`)**: Generates an instant Markdown summary of completions, active focus tasks, and critical blockers for morning standups.
+* **Effort Estimator (OEI)**: Built-in estimation tool standardizes Fibonacci story points based on time, complexity, and coordination requirements.
+* **Sprint Analytics & Burndown (`S`)**: Velocity tracking, target trajectories, and burndown charts.
+* **Daily Executive Briefing (`B`)**: Generates an instant Markdown summary of completed work, active focus tasks, and blockers for morning check-ins and standups.
 
 ---
 
-### 📑 9. Multi-View Engine: Celestial Canvas & Flat List
-> *Seamless toggling between spatial physics and high-density spreadsheet tables.*
+### 📑 9. Multi-View Engine: Spatial Canvas & Flat List
+> *Seamlessly toggle between a spatial 2D canvas and a structured spreadsheet view.*
 
 ```
-[ 🌌 CELESTIAL CANVAS ] ◀────── Toggle Key: 'L' ──────▶ [ 📋 FLAT LIST VIEW ]
+┌───────────────────────────┐                       ┌───────────────────────────┐
+│      SPATIAL CANVAS       │ ◀─── Key: 'L' ────▶   │      FLAT LIST VIEW       │
+│ Interactive 2D workspace  │                       │ Structured tabular grid   │
+│ with natural priority     │                       │ with sorting, filters,    │
+│ rings and dynamic zoom    │                       │ and high-density details  │
+└───────────────────────────┘                       └───────────────────────────┘
 ```
 
-* **Celestial Canvas**: 2D force-directed gravitational universe with dynamic Level-of-Detail (LoD):
-  * `< 50% Zoom`: Orbiters collapse to glowing cosmic embers.
-  * `50% - 120% Zoom`: Standard tactical orbiter nodes.
-  * `> 120% Zoom`: Expands full high-density telemetry cards showing assignees, story points, and dates.
-* **Flat List View (`L`)**: Dense, tabular spreadsheet view with sortable columns, urgency flags (Overdue, Due Soon), subtask counts, and search filtering.
+* **Spatial Canvas**: 2D force-directed interactive workspace with dynamic Level of Detail:
+  * `< 50% Zoom`: Tasks simplify to compact status indicators for a high-level overview.
+  * `50% - 120% Zoom`: Standard task cards with titles and status.
+  * `> 120% Zoom`: Expanded detailed cards displaying assignees, story points, and due dates.
+* **Flat List View (`L`)**: Dense, spreadsheet-style table with sortable columns, urgency flags, subtask counts, and instant search filtering.
 
 ---
 
 ### 🎨 10. 17 Handcrafted Themes & Theme Studio
-> *Exquisite sensory themes and a live desktop theme engine.*
+> *Sensory-friendly palettes and an integrated theme editor.*
 
-* **17 Built-in Themes**:
-  * *Omarchy System Palettes*: Ristretto, Catppuccin Mocha, Nord Arctic, Everforest, Gruvbox Dark, Rose Pine, Tokyo Night, Amberbyte CRT, and Hackerman Matrix.
+* **17 Built-In Palettes**:
+  * *Modern Dark Themes*: Ristretto, Catppuccin Mocha, Nord Arctic, Everforest, Gruvbox Dark, Rose Pine, Tokyo Night, Amberbyte CRT, and Hackerman Matrix.
   * *Neurodivergent & Sensory Focus*: Sensory Calm (Low-Stimulation), High-Contrast Focus (ADHD), and Monochrome Minimalist.
-  * *Colorblind-Safe Palettes*: Scientifically validated Deuteranopia, Protanopia, and Tritanopia themes.
-* **Theme Studio**: Custom modal featuring live RGB/HEX color pickers, an interactive mini-canvas preview, and a built-in **Omarchy TOML Parser** that imports Linux desktop themes directly into Apogee!
+  * *Colorblind-Safe Palettes*: Deuteranopia, Protanopia, and Tritanopia validated palettes.
+* **Theme Studio**: Custom editor with live RGB/HEX pickers, real-time preview, and support for importing desktop themes.
 
 ---
 
-### 💻 11. Developer CLI Companion & Git Commit Hooks
-> *Sub-millisecond terminal interface and automated commit message processing.*
+### 💻 11. Developer CLI Companion & Git Hooks
+> *Terminal interface and automated commit message processing.*
 
-Apogee includes a native developer CLI companion for managing tasks and integrating workflow status directly from your shell:
+Apogee includes a command-line companion for managing tasks directly from your shell:
 
 ```bash
-# Inspect mission status directly in terminal
+# View workspace status in terminal
 apogee status
 
-# Quick-launch a satellite into orbit
+# Add a task to an initiative
 apogee add "Refactor memory allocator" --core "Core Engine" --priority inner
 
-# Promote an orbiter to the active Focus ring
+# Move a task to the active Focus ring
 apogee focus T-12
 
-# Complete an orbiter and trigger accretion
+# Mark a task complete and trigger absorption
 apogee done T-12
 
 # Install git commit hook into repository
@@ -311,65 +347,65 @@ apogee hook install
 ```
 
 #### Git Commit Directives
-With the commit hook installed (`apogee hook install`), your commits automatically drive celestial state:
-* `git commit -m "fix: resolve deadlock in audio thread [apogee:close:T-12]"` — Absorbs `T-12` into its Core.
+With the commit hook installed (`apogee hook install`), your commit messages can automatically update task state:
+* `git commit -m "fix: resolve audio thread deadlock [apogee:close:T-12]"` — Absorbs `T-12` into its Core.
 * `git commit -m "feat: begin GPU shader rewrite [apogee:focus:T-15]"` — Promotes `T-15` to the Focus ring.
 * `git commit -m "docs: update manual fixes #T-14"` — Standard GitHub/Linear close syntax.
 
 ---
 
-### 🔄 12. Deterministic Canonical Git Serialization & Team Sync
-> *Git as a zero-cost, distributed, conflict-free team database.*
+### 🔄 12. Deterministic Git Serialization & Team Sync
+> *Use any Git repository as a distributed team database.*
 
 ```
 Local Canvas ──▶ Canonical JSON Engine ──▶ Clean 1-Line Diffs ──▶ Git Remote / GitHub
      ▲                                                                  │
-     │                      3-Way Orbital Merge Engine                  │
-     └───────────────── (Base ⟷ Ours ⟷ Theirs AST Merge) ◀──────────────┘
+     │                      3-Way AST Merge Engine                      │
+     └───────────────── (Base ⟷ Ours ⟷ Theirs Merge) ◀──────────────────┘
 ```
 
-* **Deterministic Canonical Serialization (`canonicalJsonStringify`)**: Recursively sorts object keys alphabetically and stably orders tasks, cores, and moons by ID. Eliminates arbitrary JSON key jitter, turning commits into clean, readable 1-line Git diffs.
-* **Three-Way Orbital Merge Engine (`orbitalThreeWayMerge`)**: AST-aware merge algorithm comparing `base` (last sync commit), `ours` (local edits), and `theirs` (remote Git branch or pull). Automatically reconciles non-colliding edits and surfaces true collisions in an interactive visual conflict resolver.
-* **GitHub Team Sync**: Use any GitHub repository as a zero-cost team database with 15s debounced push, 90s background pull, offline change queuing, and animated **Beacon Glow** alerts on remote task updates.
+* **Canonical Serialization**: Alphabetically sorted object keys and deterministic ID ordering eliminate file jitter, resulting in clean, readable Git diffs.
+* **Three-Way Merge Engine**: AST-aware merge algorithm comparing `base` (last synced state), `ours` (local changes), and `theirs` (remote changes) to reconcile non-conflicting edits automatically.
+* **GitHub Team Sync**: Connect any GitHub repository for background synchronization with debounced push, automated pull, offline queuing, and remote update beacons.
 
 ---
 
-### 📝 13. Rich Spec Canvas & Subtask Promotion
-> *Engineered for technical specifications and architectural documentation.*
+### 📝 13. Rich Spec Canvas & Markdown Studio
+> *Dedicated environment for project specifications and documentation.*
 
-* **Split-Pane GFM Markdown Editor**: Side-by-side editing and formatted GitHub Flavored Markdown preview (`Ctrl+E`).
-* **Wide Spec Studio (`Alt+Enter`)**: Expands the inspector into a full 94vw responsive writing studio.
-* **Checklist-to-Moons Promotion**: Write your implementation checklists using standard markdown `- [ ]` syntax, then click **Convert Checklists to Moons** to promote every item into an orbiting celestial moon!
+* **Split-Pane Markdown Editor**: Side-by-side editing and formatted GitHub Flavored Markdown preview (`Ctrl+E`).
+* **Wide Spec Studio (`Alt+Enter`)**: Expands the inspector into a full-width focused writing environment.
+* **Checklist Promotion**: Write implementation checklists using standard markdown `- [ ]` syntax, then click **Convert Checklists to Moons** to promote every item into an orbiting subtask node.
 
 ---
 
-## 🕹️ Universal Spatial & Keyboard Controls
+## 🕹️ Keyboard Controls & Navigation
 
-Apogee features a non-destructive keyboard engine with strict input isolation: shortcuts are active on canvas and automatically disarmed whenever typing in inputs or modals.
+Apogee features a comprehensive keyboard navigation system that is active on the canvas and automatically pauses when typing into input fields or modals.
 
 | Shortcut | Action | Description |
 | :--- | :--- | :--- |
-| **`Space`** | **Quick Radial Action HUD** | Spawns the 6-way circular context menu centered on selected orbiter |
-| **`1`** | **Snap to Focus Ring** | Shifts selected orbiter to the active inner execution ring |
-| **`2`** | **Snap to Up Next Ring** | Shifts selected orbiter to the staged middle ring |
-| **`3`** | **Snap to Backlog Ring** | Shifts selected orbiter to the outer backlog ring |
-| **`C`** | **Toggle Status / Accrete** | Toggles In Progress / Completed (triggers accretion spiral into Core) |
-| **`J` / `K`** | **Cycle Selected Satellite** | Seamlessly navigates focus between orbiting satellites |
-| **`L`** | **Toggle Canvas / Flat List** | Switches between the 2D gravitational universe and tabular spreadsheet |
-| **`Z`** | **Zoom to Fit Universe** | Centers and scales viewport so all celestial bodies fit neatly on screen |
-| **`Alt + L`** | **Toggle Canvas Lock** | Presentation mode: locks node drag/drop to prevent accidental movement |
-| **`Alt + C`** | **Toggle Orbital Clustering**| Condenses crowded orbits (>8 tasks) into expandable cluster nodes |
-| **`Ctrl + K`** | **Command Palette** | Spotlight modal for searching tasks, blueprints, cores, and actions |
-| **`Ctrl + B`** | **Toggle Sidebar** | Collapses or expands the left navigation drawer |
-| **`/`** | **Focus Search** | Highlights workspace search box |
-| **`S`** | **Sprint Ceremonies** | Opens sprint management, target velocity, and burndown chart |
-| **`M`** | **Telemetry Dashboard** | Opens flow metrics, cycle analytics, and blocker radar |
-| **`B`** | **Executive Briefing** | Generates instant Markdown summary for morning standups |
-| **`Shift + 1 / 2 / 3`**| **Orbit Isolation Filters** | Highlights selected ring while dimming secondary rings |
-| **`Shift + B`** | **Blocker Path Isolation** | Isolates critical dependency paths and Blocker Wells |
-| **`Enter`** | **Inspect Selected Orbiter** | Opens the detailed Inspector drawer |
-| **`Delete`** | **Delete Selected Orbiter** | Removes orbiter from celestial system |
-| **`Escape`** | **Deselect / Exit / Close** | Exits Core Solo mode, clears selection, closes radial HUD and modals |
+| **`Space`** | **Quick Radial Action HUD** | Spawns a 6-way circular menu centered on the selected task |
+| **`1`** | **Move to Focus Ring** | Moves selected task to the active inner execution ring |
+| **`2`** | **Move to Up Next Ring** | Moves selected task to the staged middle ring |
+| **`3`** | **Move to Backlog Ring** | Moves selected task to the outer backlog ring |
+| **`C`** | **Complete / Accrete** | Toggles Complete and triggers smooth absorption into the Core |
+| **`J` / `K`** | **Cycle Selected Tasks** | Cycles selection forward or backward between tasks |
+| **`L`** | **Toggle Canvas / Flat List** | Switches between the 2D spatial canvas and the structured table view |
+| **`Z`** | **Zoom to Fit** | Centers and scales the viewport to fit all active elements |
+| **`Alt + L`** | **Toggle Canvas Lock** | Locks node positions to prevent accidental dragging |
+| **`Alt + C`** | **Toggle Clustering** | Groups dense orbits into expandable cluster nodes |
+| **`Ctrl + K`** | **Command Palette** | Quick search for tasks, blueprints, cores, and commands |
+| **`Ctrl + B`** | **Toggle Sidebar** | Expands or collapses the left navigation panel |
+| **`/`** | **Focus Search** | Focuses the search input |
+| **`S`** | **Sprint Analytics** | Opens sprint velocity and burndown charts |
+| **`M`** | **Metrics Dashboard** | Opens flow metrics, cycle analytics, and blocker summary |
+| **`B`** | **Daily Briefing** | Generates an instant Markdown summary for standup updates |
+| **`Shift + 1 / 2 / 3`**| **Ring Isolation** | Highlights a specific priority ring while dimming others |
+| **`Shift + B`** | **Blocker Path Isolation** | Isolates critical dependency chains and blocker wells |
+| **`Enter`** | **Inspect Task** | Opens the detailed inspector drawer for the selected item |
+| **`Delete`** | **Delete Task** | Removes the selected task from the workspace |
+| **`Escape`** | **Deselect / Close** | Exits Solo mode, clears selection, or closes active modals |
 
 ---
 
@@ -377,28 +413,28 @@ Apogee features a non-destructive keyboard engine with strict input isolation: s
 
 ```text
 Apogee/
-├── index.html             # Single source of truth for the application
+├── index.html             # Application entrypoint and workspace interface
 ├── apogee.html            # Standalone single-file distribution bundle
 ├── manifest.json          # Progressive Web App manifest
 ├── vite.config.js         # Build pipeline & single-file inlining plugin
 ├── package.json           # Dependencies and lifecycle scripts
 │
-├── src/                   # Decomposed ES Modules
-│   ├── celestial/         # D3 force simulation, canvas loop, blocker wells, decay
-│   ├── core/              # State management, constants, utils, native file bridge
+├── src/                   # Modular ES Modules
+│   ├── celestial/         # Force simulation, orbital canvas loop, blocker wells, decay
+│   ├── core/              # State management, constants, utilities, native file bridge
 │   ├── ui/                # Sidebar, inspector, batch dock, shortcuts, spec canvas
 │   ├── themes/            # 17 handcrafted palettes, theme engine, theme studio
 │   ├── sync/              # Git sync, GitHub REST client, canonical JSON engine
 │   ├── bridge/            # Tauri desktop runtime interop & frameless windowing
-│   ├── telemetry/         # Burndown charts, sprint ceremonies, executive briefing
+│   ├── telemetry/         # Burndown charts, sprint ceremonies, daily briefing
 │   └── cli/               # Node developer companion CLI
 │
-├── src-tauri/             # Rust desktop backend, window configuration & platform assets
+├── src-tauri/             # Rust desktop backend & native window configuration
 ├── public/                # Vendored dependencies (Tailwind, D3, Chart.js, JSZip)
-├── docs/                  # Comprehensive documentation & architectural specifications
-│   ├── USER_GUIDE.md      # The authoritative, comprehensive end-user guide
-│   ├── USER_MANUAL.md     # In-depth technical & architectural reference
-│   └── KEYBINDINGS.md     # Complete keyboard navigation cheatsheet
+├── docs/                  # Documentation suite
+│   ├── USER_GUIDE.md      # Authoritative end-user guide and workflow tutorials
+│   ├── USER_MANUAL.md     # Technical and architectural reference manual
+│   └── KEYBINDINGS.md     # Keyboard navigation cheatsheet
 └── test/                  # Test suites for accretion, workspace isolation & sync
 ```
 
@@ -406,13 +442,13 @@ Apogee/
 
 ## 📚 Documentation
 
-* 📖 **[Authoritative User Guide](docs/USER_GUIDE.md)** — Exhaustive feature walkthrough, tutorials, and workflows.
-* 🏛️ **[Technical & Architectural Manual](docs/USER_MANUAL.md)** — Deep-dive into physics math, storage engines, canonical serialization, and Tauri architecture.
-* ⌨️ **[Keybindings Cheatsheet](docs/KEYBINDINGS.md)** — Complete hotkey reference and spatial mouse gestures.
+* 📖 **[Authoritative User Guide](docs/USER_GUIDE.md)** — Comprehensive walkthrough of features, workflows, and workspace management.
+* 🏛️ **[Technical & Architectural Manual](docs/USER_MANUAL.md)** — Architectural reference covering data schemas, force simulation physics, and synchronization.
+* ⌨️ **[Keybindings Cheatsheet](docs/KEYBINDINGS.md)** — Quick reference for all keyboard shortcuts and navigation gestures.
 
 ---
 
 ## 📄 License
 
 MIT License — Copyright (c) 2026 [AnxAnd](https://github.com/AnxAnd).  
-Crafted with passion for engineers, architects, and high-velocity teams who build the future.
+Built for teams and individuals who want clarity, momentum, and focus in their work.

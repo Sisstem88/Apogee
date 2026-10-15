@@ -1,9 +1,9 @@
-# Apogee Keybindings & Celestial Navigation Reference
+# Apogee Keybindings & Spatial Navigation Reference
 
 > [!NOTE]
 > **Simple, Non-Destructive Keyboard Engine Active**  
 > Apogee features a streamlined, non-destructive keyboard engine with **strict text-input isolation**.  
-> Shortcuts are active when navigating the celestial canvas and are **automatically disarmed** whenever your cursor is inside an input field, search box, textarea, or modal dialog.
+> Shortcuts are active when navigating the spatial canvas and are **automatically disarmed** whenever your cursor is inside an input field, search box, textarea, or modal dialog.
 >
 > You can launch the **Command Palette** (`Ctrl+K`) or toggle keyboard shortcuts on/off anytime from **Workspace Settings** (top header gear icon ⚙️).
 
@@ -24,9 +24,9 @@ The Universal Command Palette provides instant spotlight navigation across tasks
 
 ---
 
-## 2. Canvas & Celestial Navigation (When Not Typing)
+## 2. Canvas & Spatial Navigation (When Not Typing)
 
-These shortcuts are active when interacting with the celestial canvas and navigating your mission:
+These shortcuts are active when interacting with the spatial canvas:
 
 | Key | Action | Description |
 | :--- | :--- | :--- |
@@ -34,17 +34,17 @@ These shortcuts are active when interacting with the celestial canvas and naviga
 | **`1`** | **Snap to Focus (Inner)** | Immediately shifts selected orbiter into the active Focus Orbit (160px). |
 | **`2`** | **Snap to Up Next (Middle)** | Shifts selected orbiter into the staging Up Next Orbit (320px). |
 | **`3`** | **Snap to Backlog (Outer)** | Shifts selected orbiter into the outer Backlog Orbit (480px). |
-| **`C`** | **Toggle Status / Accrete** | Toggles In Progress / Completed. Completed tasks initiate an Archimedean spiral into the Core Sun! |
+| **`C`** | **Toggle Status / Accrete** | Toggles In Progress / Completed. Completed tasks initiate an inward absorption into the Core! |
 | **`J`** | **Cycle Next Orbiter** | Smoothly advances selection to the next orbiter on the canvas. |
 | **`K`** | **Cycle Previous Orbiter** | Smoothly moves selection to the previous orbiter on the canvas. |
 | **`Enter`** | **Inspect Selected Orbiter** | Opens the comprehensive Inspector drawer for the selected orbiter. |
 | **`Delete` / `Backspace`** | **Delete Selected Orbiter** | Deletes the selected task(s) from the workspace (with safety check). |
 | **`/`** | **Focus Workspace Search** | Jumps focus directly to the top workspace search filter. |
 | **`L`** | **Toggle Canvas / Flat List** | Switches seamlessly between the 2D orbital gravity map and the structured tabular list. |
-| **`Z`** | **Zoom to Fit Universe** | Centers and scales camera so all cores and orbiters fit neatly on screen. |
+| **`Z`** | **Zoom to Fit** | Centers and scales camera so all cores and orbiters fit neatly on screen. |
 | **`Tab`** | **Cycle Next Workspace** | Rotates to the next workspace; seamlessly wraps back to the start when reaching the end. |
 | **`Shift + Tab`** | **Cycle Previous Workspace** | Rotates to the previous workspace in reverse order. |
-| **`Ctrl + B`** | **Toggle Sidebar Navigation** | Expands or collapses the left sidebar to maximize celestial workspace. |
+| **`Ctrl + B`** | **Toggle Sidebar Navigation** | Expands or collapses the left sidebar to maximize workspace canvas. |
 | **`S`** | **Sprint Orbit Ceremony** | Opens sprint management, target velocity, and burndown chart. |
 | **`M`** | **Telemetry Dashboard** | Opens the Telemetry dashboard, Flow Metrics, and Blocker Radar. |
 | **`B`** | **Daily Standup Briefing** | Generates an executive 1-click summary for standups and syncs. |
@@ -89,8 +89,8 @@ These shortcuts are active when interacting with the celestial canvas and naviga
 | **Double-Click Canvas** | **Quick-Add Orbiter** | Spawns the quick-add popup directly at your mouse coordinates for instant orbiter creation. |
 | **Shift + Left Drag** | **Marquee Box Select** | Draws an orbital selection box across the canvas to batch-select multiple orbiters. |
 | **Right Click Node** | **Radial Context HUD** | Opens the 6-way orbital radial action menu centered directly around the selected node. |
-| **Scroll Wheel / Pinch** | **Celestial Zoom & LoD** | Zooms between 10% and 400%. Collapses to embers at <50%; expands rich telemetry cards at >120%. |
-| **Canvas Pan (Left Drag)** | **Camera Pan** | Drag the background canvas space to glide across multi-core celestial systems. |
+| **Scroll Wheel / Pinch** | **Spatial Zoom & LoD** | Zooms between 10% and 400%. Collapses to embers at <50%; expands rich telemetry cards at >120%. |
+| **Canvas Pan (Left Drag)** | **Camera Pan** | Drag the background canvas space to glide across multi-core systems. |
 | **Click Moon Dot** | **Toggle Subtask Moon** | Click any orbiting moon to toggle subtask completion directly on canvas without opening modals. |
 | **Click Solo Core / Exit HUD** | **Core Isolation Mode** | Focus a single core from the inspector or command palette. Dismiss via top HUD button or `Esc`. |
 | **`Escape` Key** | **Dismiss / Exit Solo** | Exits Core Isolation Mode, clears selections, closes radial HUD, and dismisses modals. |

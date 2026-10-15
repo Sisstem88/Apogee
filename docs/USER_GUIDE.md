@@ -1,6 +1,6 @@
 # Apogee: The Authoritative User Guide
 
-> **Welcome to Apogee** — The celestial project orchestration platform modeled on continuous gravitational physics and orbital priority systems.
+> **Welcome to Apogee** — The modern spatial project and task management platform modeled on continuous gravitational physics and orbital priority systems.
 >
 > Whether running Apogee as a **native desktop application** (Linux, macOS, Windows) or as a **zero-install, standalone web application**, this guide is your definitive manual covering every capability, visual mechanic, workflow, and keyboard shortcut.
 
@@ -8,7 +8,7 @@
 
 ## Table of Contents
 
-1. [The Celestial Mental Model](#1-the-celestial-mental-model)
+1. [The Spatial Mental Model](#1-the-spatial-mental-model)
 2. [Dual Execution Environments](#2-dual-execution-environments)
 3. [Native `.apogee` Files & Workspace Storage](#3-native-apogee-files--workspace-storage)
 4. [Canvas Navigation & Spatial Controls](#4-canvas-navigation--spatial-controls)
@@ -24,7 +24,7 @@
 14. [Orbital Effort Index (OEI) Estimation](#14-orbital-effort-index-oei-estimation)
 15. [Sprint Cycles & Burndown Telemetry](#15-sprint-cycles--burndown-telemetry)
 16. [Spec Canvas & Markdown Architecture](#16-spec-canvas--markdown-architecture)
-17. [Multi-View Engine: Celestial Canvas & Flat List](#17-multi-view-engine-celestial-canvas--flat-list)
+17. [Multi-View Engine: Spatial Canvas & Flat List](#17-multi-view-engine-spatial-canvas--flat-list)
 18. [Universal Command Palette & Keyboard Shortcuts](#18-command-palette--keyboard-shortcuts)
 19. [17 Handcrafted Themes & Theme Studio](#19-17-handcrafted-themes--theme-studio)
 20. [Developer CLI Companion & Git Commit Hooks](#20-developer-cli-companion--git-commit-hooks)
@@ -35,22 +35,17 @@
 
 ---
 
-## 1. The Celestial Mental Model
+## 1. The Spatial Mental Model
 
-Traditional project management tools (Jira, Linear, Trello, Asana) constrain work along **1-dimensional vertical columns**:
-* **Out of Sight, Out of Mind**: Lower backlog items vanish beneath the viewport scroll fold.
-* **Uniform Visual Weight**: Trivial copy edits occupy the same screen footprint as entire kernel refactors.
-* **Hidden Dependency Traps**: Upstream blockers stay obscured until an engineer picks up work and grinds to an unexpected halt.
-* **Infinite WIP Inflation**: Teams scroll columns indefinitely downward, ignoring Work-In-Progress limits.
+Apogee organizes your work through intuitive, natural spatial relationships:
 
-**Apogee re-imagines work as a multi-body celestial ecosystem:**
-* **☀️ The Sun (Core)**: Represents your primary objective, initiative, or epic. Its visual size, radial glow, and iteration rings dynamically communicate milestone health.
-* **🪐 The Planets (Orbiters)**: Actionable task satellites revolving across 3 concentric distance-based priority rings.
-* **🌕 The Moons (Subtasks)**: Micro-steps and validation checklist items that revolve directly around their parent orbiter.
+* **☀️ The Core Anchor**: Represents your primary objective, initiative, deliverable, or epic. Its visual size, perimeter glow, and iteration rings dynamically communicate milestone health.
+* **🪐 Task Satellites (Orbiters)**: Actionable tasks revolving across 3 concentric distance-based priority rings.
+* **🌕 Subtask Moons**: Granular micro-steps and verification checklist items that revolve directly around their parent task.
 * **Distance from the Core (Priority Rings)**: Proximity to the core dictates execution horizon:
-  * **Focus (Inner Ring — 160px)**: Active Work-In-Progress. Strict physical limits prevent overcommitment.
+  * **Focus (Inner Ring — 160px)**: Active Work-In-Progress (WIP). Strict physical limits prevent overcommitment.
   * **Up Next (Middle Ring — 320px)**: Staged tasks ready for immediate execution once active capacity frees up.
-  * **Backlog (Outer Ring — 480px)**: Celestial reserve for future sprints and roadmap enhancements.
+  * **Backlog (Outer Ring — 480px)**: Strategic reserve for future sprints and roadmap enhancements.
 
 ---
 
@@ -199,7 +194,7 @@ When all tasks in an iteration are absorbed, the Core ignites into an electrifyi
 ## 11. Dynamic Orbit Ring Collapse
 
 * When a Core reaches 100% completion, its concentric priority orbit lanes (`.core-orbits`) dynamically collapse (`transform: scale(0.001)`, `opacity: 0`).
-* Empty rings vanish from the screen, cleanly isolating the completed celestial body.
+* Empty rings vanish from the screen, cleanly isolating the completed core.
 * Adding a new task automatically restores the orbit rings with a smooth cubic-bezier transition.
 
 ---
@@ -249,23 +244,23 @@ Apogee includes a built-in technical specification studio inside the Inspector d
 * **Split-Pane GFM Editor**: Side-by-side Markdown editing with live formatted preview (`Ctrl+E`).
 * **Wide Spec Studio (`Alt+Enter`)**: Expands the inspector into a full 94vw writing studio.
 * **Syntax Highlighting**: Built-in syntax coloring for code blocks, architecture notes, and API specs.
-* **Checklist-to-Moons Conversion**: Write standard markdown checkboxes (`- [ ]`), then click **Convert Checklists to Moons** to promote every item into an orbiting celestial moon!
+* **Checklist-to-Moons Conversion**: Write standard markdown checkboxes (`- [ ]`), then click **Convert Checklists to Moons** to promote every item into an orbiting subtask moon!
 
 ---
 
-## 17. Multi-View Engine: Celestial Canvas & Flat List
+## 17. Multi-View Engine: Spatial Canvas & Flat List
 
 Apogee features two complementary view modes tailored for different cognitive workflows:
 
 ```
-[ 🌌 CELESTIAL CANVAS ] ◀────── Toggle Key: 'L' ──────▶ [ 📋 FLAT LIST VIEW ]
+[ 🌌 SPATIAL CANVAS ] ◀────── Toggle Key: 'L' ──────▶ [ 📋 FLAT LIST VIEW ]
 ```
 
-1. **Celestial Canvas**: Spatial 2D physics universe optimized for milestone architecture, WIP enforcement, and dependency flow.
+1. **Spatial Canvas**: Interactive 2D workspace optimized for milestone architecture, WIP enforcement, and dependency flow.
 2. **Flat List View (`L`)**: Dense tabular spreadsheet with sortable columns, inline urgency indicators (Overdue, Due Soon), subtask moon badges, and search filtering.
 
 > [!NOTE]
-> Apogee intentionally focuses on two streamlined, perfectly synchronized views: the spatial **Celestial Canvas** and the tabular **Flat List**. Prior prototype references to a "Tiled Grid" view have been consolidated into the Flat List engine.
+> Apogee intentionally focuses on two streamlined, perfectly synchronized views: the spatial **Spatial Canvas** and the tabular **Flat List**. Prior prototype references to a "Tiled Grid" view have been consolidated into the Flat List engine.
 
 ---
 
@@ -281,8 +276,8 @@ Apogee’s keyboard engine features **strict text-input isolation**: shortcuts a
 | **`3`** | **Snap to Backlog Ring** | Shifts selected orbiter to the outer backlog ring |
 | **`C`** | **Toggle Status / Accrete** | Toggles In Progress / Completed (triggers accretion spiral into Core) |
 | **`J` / `K`** | **Cycle Selected Satellite** | Seamlessly navigates focus between orbiting satellites |
-| **`L`** | **Toggle Canvas / Flat List** | Switches between the 2D gravitational universe and tabular spreadsheet |
-| **`Z`** | **Zoom to Fit Universe** | Centers and scales camera so all celestial bodies fit neatly on screen |
+| **`L`** | **Toggle Canvas / Flat List** | Switches between the 2D spatial canvas and tabular spreadsheet |
+| **`Z`** | **Zoom to Fit** | Centers and scales camera so all elements fit neatly on screen |
 | **`Alt + L`** | **Toggle Canvas Lock** | Presentation mode: locks node drag/drop to prevent accidental movement |
 | **`Alt + C`** | **Toggle Orbital Clustering**| Condenses crowded orbits (>8 tasks) into expandable cluster nodes |
 | **`Ctrl + K`** | **Command Palette** | Spotlight modal for searching tasks, blueprints, cores, and actions |
@@ -294,7 +289,7 @@ Apogee’s keyboard engine features **strict text-input isolation**: shortcuts a
 | **`Shift + 1 / 2 / 3`**| **Orbit Isolation Filters** | Highlights selected ring while dimming secondary rings |
 | **`Shift + B`** | **Blocker Path Isolation** | Isolates critical dependency paths and Blocker Wells |
 | **`Enter`** | **Inspect Selected Orbiter** | Opens the detailed Inspector drawer |
-| **`Delete`** | **Delete Selected Orbiter** | Removes orbiter from celestial system |
+| **`Delete`** | **Delete Selected Orbiter** | Removes orbiter from workspace |
 | **`Escape`** | **Deselect / Exit / Close** | Exits Core Solo mode, clears selection, closes radial HUD and modals |
 
 ---
@@ -332,7 +327,7 @@ apogee hook install
 ```
 
 ### Git Commit Directives
-With the commit hook installed (`apogee hook install`), your commits automatically drive celestial state:
+With the commit hook installed (`apogee hook install`), your commits automatically drive task state:
 * `git commit -m "fix: resolve audio thread deadlock [apogee:close:T-12]"` — Absorbs `T-12` into its Core.
 * `git commit -m "feat: initiate shader pipeline [apogee:focus:T-15]"` — Promotes `T-15` to the Focus ring.
 * `git commit -m "docs: finalize user manual fixes #T-14"` — Standard GitHub/Linear close syntax.
@@ -379,7 +374,7 @@ A: Yes! Apogee is 100% private and offline-first. Your data never leaves your co
 A: Apogee features strict text-input isolation (`isTypingContext`). Whenever your cursor is inside any input field, textarea, search bar, or modal, all single-key canvas shortcuts are automatically disarmed.
 
 **Q: What happened to the "Tiled Grid" view?**  
-A: The view system has been streamlined into two synchronized engines: the spatial **Celestial Canvas** and the tabular **Flat List**. All dense spreadsheet needs are served by the Flat List (`L`).
+A: The view system has been streamlined into two synchronized engines: the interactive **Spatial Canvas** and the tabular **Flat List**. All dense spreadsheet needs are served by the Flat List (`L`).
 
 **Q: Does pressing `Space` pause orbital revolution?**  
 A: No. In Apogee, `Space` summons the Quick Radial Action HUD centered on the selected orbiter.
