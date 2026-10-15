@@ -106,6 +106,9 @@ import './telemetry/briefing.js';
 
 // 8. Integrations & Intelligence
 import './sync/sync-engine.js';
+import './sync/git-sync.js';
+import './sync/github-client.js';
+import './sync/github-sync.js';
 import './ai/copilot.js';
 
 // DOM Ready and Lifecycle
@@ -116,6 +119,7 @@ window.addEventListener('load', () => {
     }
     if (typeof window.initOfflineMode === 'function') window.initOfflineMode();
     if (typeof window.initDesktopIntegration === 'function') window.initDesktopIntegration();
+    if (typeof window.initGitHubSync === 'function') window.initGitHubSync();
 });
 
 // Boot the application if DOM is ready

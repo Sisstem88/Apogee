@@ -101,6 +101,21 @@ function writeWorkspace(filePath, data) {
 }
 
 /**
+ * Strips markdown syntax for clean terminal display.
+ */
+function stripMarkdown(text) {
+    if (!text) return '';
+    return text
+        .replace(/```[\s\S]*?```/g, '[code]')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/#+\s+/g, '')
+        .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1')
+        .replace(/-\s+\[[ xX]\]\s+/g, '• ')
+        .replace(/\n+/g, ' ')
+        .trim();
+}
+
+/**
  * Locates a task by exact ID, numeric suffix, or title substring.
  */
 function findTask(tasks, query) {

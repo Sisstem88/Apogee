@@ -280,6 +280,15 @@ let paletteSelectedIndex = 0;
                     action: () => saveApogeeFileAsAction()
                 },
                 {
+                    id: 'file_git_sync',
+                    title: 'Git: Sync Workspace & Check Branch Status',
+                    subtitle: 'Three-way orbital merge with disk changes & pull updates',
+                    category: 'File & Disk',
+                    icon: 'fa-code-branch',
+                    iconColor: 'text-emerald-400',
+                    action: () => (typeof window.quickGitSyncAction === 'function' ? window.quickGitSyncAction() : null)
+                },
+                {
                     id: 'file_open_apogee',
                     title: 'Open .apogee Project File...',
                     subtitle: 'Open an Apogee project or JSON backup from disk',

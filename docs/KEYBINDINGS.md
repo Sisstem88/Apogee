@@ -58,7 +58,17 @@ These shortcuts are active when interacting with the celestial canvas and naviga
 
 ---
 
-## 3. Spatial Mouse & Canvas Gestures
+## 3. Inspector & Spec Canvas Shortcuts (When Inspector is Open)
+
+| Key | Action | Description |
+| :--- | :--- | :--- |
+| **`Ctrl + E`** / **`Cmd + E`** | **Toggle Edit / Preview Tab** | Toggles between raw Markdown editing and formatted GFM preview. |
+| **`Alt + Enter`** | **Toggle Wide Spec Canvas** | Expands inspector modal into wide responsive studio view (94vw) with side-by-side spec canvas. |
+| **`Escape`** | **Close Inspector** | Safely closes inspector with automatic dirty-check save so unsaved notes are never lost. |
+
+---
+
+## 4. Spatial Mouse & Canvas Gestures
 
 | Gesture | Action | Description |
 | :--- | :--- | :--- |

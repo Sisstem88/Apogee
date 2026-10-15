@@ -149,6 +149,7 @@ export function isAnyModalOpen() {
     if (typeof window.isPaletteOpen === 'function' && window.isPaletteOpen()) return true;
     if (isShortcutsOpen()) return true;
     const modalIds = [
+        'inspector-panel',
         'workflow-settings-modal', 'sprint-modal', 'dashboard-modal',
         'briefing-modal', 'ai-settings-modal', 'backup-modal',
         'vault-modal', 'workspace-manager-modal', 'theme-studio-modal'

@@ -6,11 +6,13 @@ import { state, createDefaultSprint, updateSprintUI } from "./state.js";
 import { escapeHtml, showToast } from "./utils.js";
 import { 
     autoSaveToApogeeFile, 
+    flushAutoSaveToApogeeFile,
     autoSaveToDisk, 
     updateDiskSyncUIWithFilePath, 
     updateDiskSyncUI, 
     updateDesktopWindowTitle,
-    loadLinkedDesktopFile
+    loadLinkedDesktopFile,
+    getDefaultWorkspaceDirectory
 } from "./native-file.js";
 
 let activeFileHandle = null;
@@ -275,10 +277,10 @@ let workspaceFilePaths = new Map();
             }).join('');
         }
 
-        function switchWorkspaceByIndex(index) {
+        async function switchWorkspaceByIndex(index) {
             const list = getWorkspacesList();
             if (index >= 0 && index < list.length) {
-                switchWorkspace(list[index]);
+                await switchWorkspace(list[index]);
             }
         }
 
@@ -290,12 +292,32 @@ let workspaceFilePaths = new Map();
                 showToast("A workspace with this name already exists.", "fa-triangle-exclamation", "text-amber-400");
                 return false;
             }
+            // 1. Save the previous workspace before switching
             saveWorkspace();
+
+            // 2. Add to workspaces list
             list.push(trimmed);
             setWorkspacesList(list);
-            setCurrentWorkspaceName(trimmed);
 
-            // The new workspace starts completely free and empty with a fresh Sprint 1 cycle
+            // 3. Establish a dedicated backup file for this workspace named after the workspace
+            const safeName = (trimmed.replace(/[^a-zA-Z0-9_-]/g, '_') || 'workspace') + '.apogee';
+            const baseDir = typeof getDefaultWorkspaceDirectory === 'function' ? getDefaultWorkspaceDirectory() : '/home/james';
+            const dedicatedFilePath = `${baseDir}/${safeName}`;
+
+            localStorage.setItem('apogee_file_path_' + trimmed, dedicatedFilePath);
+            if (workspaceFilePaths) workspaceFilePaths.set(trimmed, dedicatedFilePath);
+            if (typeof window !== 'undefined' && window.workspaceFilePaths) window.workspaceFilePaths.set(trimmed, dedicatedFilePath);
+            if (workspaceFileHandles) workspaceFileHandles.delete(trimmed);
+            if (typeof window !== 'undefined' && window.workspaceFileHandles) window.workspaceFileHandles.delete(trimmed);
+
+            // 4. Set current workspace name
+            setCurrentWorkspaceName(trimmed);
+            activeFilePath = dedicatedFilePath;
+            if (typeof window !== 'undefined') window.activeFilePath = dedicatedFilePath;
+            activeFileHandle = null;
+            if (typeof window !== 'undefined') window.activeFileHandle = null;
+
+            // 5. Fresh empty state for new workspace
             state.cores = [];
             state.tasks = [];
             state.sprint = createDefaultSprint();
@@ -303,9 +325,35 @@ let workspaceFilePaths = new Map();
             apogeeUndoSnapshot = null;
             updateSprintUI();
 
+            // 6. Write initial backup file to disk immediately if running in desktop mode
+            const invoker = typeof getTauriInvoker === 'function' ? getTauriInvoker() : (typeof window !== 'undefined' && window.getTauriInvoker ? window.getTauriInvoker() : null);
+            if (invoker) {
+                const initialPayload = {
+                    apogeeSignature: "APOGEE_WORKSPACE",
+                    version: "1.0.0",
+                    savedAt: new Date().toISOString(),
+                    workspaceName: trimmed,
+                    state: {
+                        cores: [],
+                        tasks: [],
+                        theme: state.theme || 'default',
+                        sprint: state.sprint,
+                        sprintHistory: []
+                    }
+                };
+                invoker('save_apogee_file', { path: dedicatedFilePath, content: JSON.stringify(initialPayload, null, 2) })
+                    .catch(e => console.warn("Initial workspace file creation error:", e));
+            }
+
+            // 7. Save newly created workspace to its own storageKey in localStorage/IndexedDB
             saveWorkspace();
+
+            // 8. Update disk sync UI badge with dedicated file path
+            if (typeof updateDiskSyncUIWithFilePath === 'function') updateDiskSyncUIWithFilePath(dedicatedFilePath);
+            if (typeof updateDesktopWindowTitle === 'function') updateDesktopWindowTitle(dedicatedFilePath);
+
             loadWorkspace(trimmed);
-            showToast(`Workspace "${trimmed}" created!`, "fa-folder-plus", "text-emerald-400");
+            showToast(`Workspace "${trimmed}" created & backed up to "${safeName}"!`, "fa-folder-plus", "text-emerald-400");
             return true;
         }
 
@@ -522,7 +570,7 @@ let workspaceFilePaths = new Map();
             }
         }
 
-        function cycleWorkspace(direction = 1) {
+        async function cycleWorkspace(direction = 1) {
             const list = getWorkspacesList();
             if (!list || list.length === 0) return;
             if (list.length === 1) {
@@ -542,10 +590,10 @@ let workspaceFilePaths = new Map();
             }
 
             const targetName = list[nextIndex];
-            switchWorkspace(targetName);
+            await switchWorkspace(targetName);
         }
 
-        function switchWorkspace(targetName) {
+        async function switchWorkspace(targetName) {
             if (!targetName) return;
             if (targetName === currentWorkspaceName) {
                 // If user selects the active workspace, auto-align to its cores
@@ -554,22 +602,81 @@ let workspaceFilePaths = new Map();
                 }
                 return;
             }
-            if (typeof closeRadialMenu === 'function') closeRadialMenu();
-            if (typeof closeQuickAdd === 'function') closeQuickAdd();
-            if (typeof closeInspector === 'function') closeInspector();
-            if (typeof clearSelection === 'function') clearSelection();
+            if (typeof window !== 'undefined') window._isSwitchingWorkspace = true;
+            try {
+                if (typeof closeRadialMenu === 'function') closeRadialMenu();
+                if (typeof closeQuickAdd === 'function') closeQuickAdd();
+                if (typeof closeInspector === 'function') closeInspector();
+                if (typeof clearSelection === 'function') clearSelection();
 
-            saveWorkspace();
-            setCurrentWorkspaceName(targetName);
-            loadWorkspace(targetName);
+                // 1. Cancel any pending debounced autosave & GitHub push so it never writes across workspace switches
+                if (typeof flushAutoSaveToApogeeFile === 'function') {
+                    flushAutoSaveToApogeeFile();
+                } else if (typeof window !== 'undefined' && typeof window.flushAutoSaveToApogeeFile === 'function') {
+                    window.flushAutoSaveToApogeeFile();
+                }
 
-            const list = getWorkspacesList();
-            const idx = list.indexOf(targetName);
-            const pos = idx !== -1 ? ` (${idx + 1}/${list.length})` : '';
-            showToast(`Switched to "${targetName}"${pos}`, "fa-layer-group", "text-sky-400");
+                if (typeof cancelPendingGitHubPush === 'function') {
+                    cancelPendingGitHubPush();
+                } else if (typeof window !== 'undefined' && typeof window.cancelPendingGitHubPush === 'function') {
+                    window.cancelPendingGitHubPush();
+                }
+
+                // 2. Save the CURRENT workspace before switching
+                saveWorkspace();
+
+                // Clear any debounced timers triggered by saveWorkspace before switching context!
+                if (typeof cancelPendingGitHubPush === 'function') {
+                    cancelPendingGitHubPush();
+                } else if (typeof window !== 'undefined' && typeof window.cancelPendingGitHubPush === 'function') {
+                    window.cancelPendingGitHubPush();
+                }
+                if (typeof flushAutoSaveToApogeeFile === 'function') {
+                    flushAutoSaveToApogeeFile();
+                } else if (typeof window !== 'undefined' && typeof window.flushAutoSaveToApogeeFile === 'function') {
+                    window.flushAutoSaveToApogeeFile();
+                }
+
+                // 3. Switch active workspace name
+                setCurrentWorkspaceName(targetName);
+
+                // 4. Clean up existing canvas SVG nodes before loading new workspace
+                if (typeof coreGroup !== 'undefined' && coreGroup) coreGroup.selectAll(".core-node-group").interrupt().remove();
+                else if (typeof window.coreGroup !== 'undefined' && window.coreGroup) window.coreGroup.selectAll(".core-node-group").interrupt().remove();
+
+                if (typeof orbitGroup !== 'undefined' && orbitGroup) orbitGroup.selectAll(".core-orbits").interrupt().remove();
+                else if (typeof window.orbitGroup !== 'undefined' && window.orbitGroup) window.orbitGroup.selectAll(".core-orbits").interrupt().remove();
+
+                if (typeof taskGroup !== 'undefined' && taskGroup) taskGroup.selectAll(".task-node-group").interrupt().remove();
+                else if (typeof window.taskGroup !== 'undefined' && window.taskGroup) window.taskGroup.selectAll(".task-node-group").interrupt().remove();
+
+                if (typeof taskLinkGroup !== 'undefined' && taskLinkGroup) taskLinkGroup.selectAll(".task-connector").interrupt().remove();
+                else if (typeof window.taskLinkGroup !== 'undefined' && window.taskLinkGroup) window.taskLinkGroup.selectAll(".task-connector").interrupt().remove();
+
+                if (typeof taskPulseGroup !== 'undefined' && taskPulseGroup) taskPulseGroup.selectAll(".task-pulse").interrupt().remove();
+                else if (typeof window.taskPulseGroup !== 'undefined' && window.taskPulseGroup) window.taskPulseGroup.selectAll(".task-pulse").interrupt().remove();
+
+                if (typeof coreLinkGroup !== 'undefined' && coreLinkGroup) coreLinkGroup.selectAll(".core-connector").interrupt().remove();
+                else if (typeof window.coreLinkGroup !== 'undefined' && window.coreLinkGroup) window.coreLinkGroup.selectAll(".core-connector").interrupt().remove();
+
+                if (typeof multiCoreLinkGroup !== 'undefined' && multiCoreLinkGroup) multiCoreLinkGroup.selectAll(".multi-core-connector").interrupt().remove();
+                else if (typeof window.multiCoreLinkGroup !== 'undefined' && window.multiCoreLinkGroup) window.multiCoreLinkGroup.selectAll(".multi-core-connector").interrupt().remove();
+
+                // 5. Await loading target workspace
+                await loadWorkspace(targetName);
+
+                const list = getWorkspacesList();
+                const idx = list.indexOf(targetName);
+                const pos = idx !== -1 ? ` (${idx + 1}/${list.length})` : '';
+                showToast(`Switched to "${targetName}"${pos}`, "fa-layer-group", "text-sky-400");
+            } finally {
+                setTimeout(() => {
+                    if (typeof window !== 'undefined') window._isSwitchingWorkspace = false;
+                }, 300);
+            }
         }
 
-        function duplicateWorkspace(sourceName) {
+        async function duplicateWorkspace(sourceName) {
             const list = getWorkspacesList();
             let newName = `${sourceName} (Copy)`;
             let counter = 1;
@@ -584,15 +691,39 @@ let workspaceFilePaths = new Map();
             if (sourceData) {
                 localStorage.setItem(targetKey, sourceData);
             }
+
+            // Establish dedicated backup file for the duplicated workspace
+            const safeName = (newName.replace(/[^a-zA-Z0-9_-]/g, '_') || 'workspace') + '.apogee';
+            const baseDir = typeof getDefaultWorkspaceDirectory === 'function' ? getDefaultWorkspaceDirectory() : '/home/james';
+            const dedicatedFilePath = `${baseDir}/${safeName}`;
+            localStorage.setItem('apogee_file_path_' + newName, dedicatedFilePath);
+            if (workspaceFilePaths) workspaceFilePaths.set(newName, dedicatedFilePath);
+            if (typeof window !== 'undefined' && window.workspaceFilePaths) window.workspaceFilePaths.set(newName, dedicatedFilePath);
+
+            const invoker = typeof getTauriInvoker === 'function' ? getTauriInvoker() : (typeof window !== 'undefined' && window.getTauriInvoker ? window.getTauriInvoker() : null);
+            if (invoker && sourceData) {
+                try {
+                    const parsed = JSON.parse(sourceData);
+                    const copyPayload = {
+                        apogeeSignature: "APOGEE_WORKSPACE",
+                        version: "1.0.0",
+                        savedAt: new Date().toISOString(),
+                        workspaceName: newName,
+                        state: parsed
+                    };
+                    invoker('save_apogee_file', { path: dedicatedFilePath, content: JSON.stringify(copyPayload, null, 2) });
+                } catch (e) {}
+            }
+
             list.push(newName);
             setWorkspacesList(list);
             setCurrentWorkspaceName(newName);
-            loadWorkspace(newName);
+            await loadWorkspace(newName);
             closeWorkspaceModal();
             showToast(`Duplicated into "${newName}"!`, "fa-copy", "text-emerald-400");
         }
 
-        function deleteWorkspaceByName(toDelete) {
+        async function deleteWorkspaceByName(toDelete) {
             const list = getWorkspacesList();
             if (list.length <= 1) {
                 showToast("Cannot delete the only workspace.", "fa-triangle-exclamation", "text-amber-400");
@@ -609,7 +740,7 @@ let workspaceFilePaths = new Map();
             if (currentWorkspaceName === toDelete) {
                 const nextName = remaining[0];
                 setCurrentWorkspaceName(nextName);
-                loadWorkspace(nextName);
+                await loadWorkspace(nextName);
             } else {
                 renderWorkspacesManageList();
             }
@@ -628,15 +759,16 @@ let workspaceFilePaths = new Map();
                 restoreWorkspaceFileHandle(name);
             }
 
-            const savedPath = (typeof window !== 'undefined' && window.workspaceFilePaths ? window.workspaceFilePaths.get(name) : workspaceFilePaths.get(name)) || localStorage.getItem('apogee_file_path_' + name) || null;
+            const savedPath = localStorage.getItem('apogee_file_path_' + name) || (typeof window !== 'undefined' && window.workspaceFilePaths ? window.workspaceFilePaths.get(name) : workspaceFilePaths.get(name)) || null;
             activeFilePath = savedPath;
             if (typeof window !== 'undefined') window.activeFilePath = savedPath;
 
             if (savedPath && typeof updateDiskSyncUIWithFilePath === 'function') {
                 updateDiskSyncUIWithFilePath(savedPath);
                 if (typeof updateDesktopWindowTitle === 'function') updateDesktopWindowTitle(savedPath);
-            } else if (!savedPath && typeof updateDesktopWindowTitle === 'function') {
-                updateDesktopWindowTitle(null);
+            } else {
+                if (typeof updateDiskSyncUIWithFilePath === 'function') updateDiskSyncUIWithFilePath(null);
+                if (typeof updateDesktopWindowTitle === 'function') updateDesktopWindowTitle(null);
             }
 
             const storageKey = getWorkspaceStorageKey(name);
@@ -828,12 +960,18 @@ let workspaceFilePaths = new Map();
                     setTimeout(() => doZoom(400), 250);
                 }
             }
+
+            if (typeof updateGitHubSyncBadge === 'function') {
+                updateGitHubSyncBadge();
+            } else if (typeof window !== 'undefined' && typeof window.updateGitHubSyncBadge === 'function') {
+                window.updateGitHubSyncBadge();
+            }
         }
 
         function saveWorkspace() {
             try {
                 const cleanCores = state.cores.map(c => ({ id: c.id, title: c.title, category: c.category, desc: c.desc, status: c.status, owner: c.owner, stakeholder: c.stakeholder, createdAt: c.createdAt, endDate: c.endDate, reviewDate: c.reviewDate, updates: c.updates, valAmount: c.valAmount, valUnit: c.valUnit, valType: c.valType, linkedCores: c.linkedCores || [], anchorAngle: c.anchorAngle, x: c.x, y: c.y, fx: c.fx, fy: c.fy }));
-                const cleanTasks = state.tasks.map(t => ({ id: t.id, title: t.title, category: t.category, desc: t.desc, phase: t.phase, type: t.type, coreIds: t.coreIds, dependsOn: t.dependsOn || [], tags: t.tags || [], status: t.status, owner: t.owner, stakeholder: t.stakeholder, createdAt: t.createdAt, lastTouchedAt: t.lastTouchedAt || null, archivedAt: t.archivedAt || null, endDate: t.endDate, reviewDate: t.reviewDate, updates: t.updates, valAmount: t.valAmount, valUnit: t.valUnit, valType: t.valType, oeiTime: t.oeiTime, oeiComp: t.oeiComp, oeiCoord: t.oeiCoord, oeiFib: t.oeiFib, sprintCompleted: t.sprintCompleted || null, moons: (t.moons || []).map(m => ({ id: m.id, title: m.title, completed: !!m.completed, createdAt: m.createdAt })), x: t.x, y: t.y, fx: t.fx, fy: t.fy }));
+                const cleanTasks = state.tasks.map(t => ({ id: t.id, title: t.title, category: t.category, desc: t.desc, phase: t.phase, type: t.type, coreIds: t.coreIds, dependsOn: t.dependsOn || [], tags: t.tags || [], status: t.status, owner: t.owner, stakeholder: t.stakeholder, createdAt: t.createdAt, lastTouchedAt: t.lastTouchedAt || null, archivedAt: t.archivedAt || null, endDate: t.endDate, reviewDate: t.reviewDate, updates: t.updates, valAmount: t.valAmount, valUnit: t.valUnit, valType: t.valType, oeiTime: t.oeiTime, oeiComp: t.oeiComp, oeiCoord: t.oeiCoord, oeiFib: t.oeiFib, sprintCompleted: t.sprintCompleted || null, moons: (t.moons || []).map(m => ({ id: m.id, title: m.title, completed: !!m.completed, createdAt: m.createdAt })), gitBranch: t.gitBranch || null, gitCommit: t.gitCommit || null, x: t.x, y: t.y, fx: t.fx, fy: t.fy }));
                 const dataString = JSON.stringify({ cores: cleanCores, tasks: cleanTasks, theme: state.theme, animationsEnabled: state.animationsEnabled, animationSpeed: state.animationSpeed, blockerWellsEnabled: state.blockerWellsEnabled !== false, eventHorizonEnabled: state.eventHorizonEnabled !== false, eventHorizonDays: state.eventHorizonDays || 30, keyboardShortcutsEnabled: state.keyboardShortcutsEnabled !== false, sprint: state.sprint, sprintHistory: state.sprintHistory, workflow: state.workflow, taskTemplates: state.taskTemplates });
                 
                 const name = currentWorkspaceName || getCurrentWorkspaceName();
@@ -854,14 +992,14 @@ let workspaceFilePaths = new Map();
                 renderWorkspacePills();
                 updateSprintUI();
 
-                const curPath = activeFilePath || (typeof window !== 'undefined' && window.activeFilePath) || localStorage.getItem('apogee_file_path_' + name);
-                const curHandle = activeFileHandle || (typeof window !== 'undefined' && window.activeFileHandle);
+                const curPath = localStorage.getItem('apogee_file_path_' + name) || (typeof window !== 'undefined' && window.workspaceFilePaths && window.workspaceFilePaths.get(name)) || (workspaceFilePaths && workspaceFilePaths.get(name)) || null;
+                const curHandle = (typeof window !== 'undefined' && window.workspaceFileHandles && window.workspaceFileHandles.get(name)) || (workspaceFileHandles && workspaceFileHandles.get(name)) || null;
 
                 if (curPath) {
                     if (typeof autoSaveToApogeeFile === 'function') {
-                        autoSaveToApogeeFile(curPath);
+                        autoSaveToApogeeFile(curPath, name);
                     } else if (typeof window !== 'undefined' && typeof window.autoSaveToApogeeFile === 'function') {
-                        window.autoSaveToApogeeFile(curPath);
+                        window.autoSaveToApogeeFile(curPath, name);
                     }
                 } else if (curHandle) {
                     if (typeof autoSaveToDisk === 'function') {
@@ -869,6 +1007,13 @@ let workspaceFilePaths = new Map();
                     } else if (typeof window !== 'undefined' && typeof window.autoSaveToDisk === 'function') {
                         window.autoSaveToDisk(dataString);
                     }
+                }
+
+                // Schedule debounced push to GitHub team database (15s idle timer)
+                if (typeof scheduleDebouncedGitHubPush === 'function') {
+                    scheduleDebouncedGitHubPush(name);
+                } else if (typeof window !== 'undefined' && typeof window.scheduleDebouncedGitHubPush === 'function') {
+                    window.scheduleDebouncedGitHubPush(name);
                 }
             } catch (err) {
                 console.error("Save Error:", err);
@@ -880,7 +1025,8 @@ let workspaceFilePaths = new Map();
         function updateStatus(isSaved) {
             const statusEl = document.getElementById('sync-status');
             if (!statusEl) return;
-            const curPath = activeFilePath || (typeof window !== 'undefined' && window.activeFilePath) || null;
+            const name = currentWorkspaceName || getCurrentWorkspaceName();
+            const curPath = localStorage.getItem('apogee_file_path_' + name) || (typeof window !== 'undefined' && window.workspaceFilePaths && window.workspaceFilePaths.get(name)) || (workspaceFilePaths && workspaceFilePaths.get(name)) || null;
             if (isSaved) {
                 if (curPath) {
                     const base = curPath.split('/').pop().split('\\').pop();
@@ -907,7 +1053,7 @@ let workspaceFilePaths = new Map();
             state.sprintHistory = [];
             updateSprintUI();
             const name = currentWorkspaceName || getCurrentWorkspaceName();
-            const curPath = activeFilePath || (typeof window !== 'undefined' && window.activeFilePath) || localStorage.getItem('apogee_file_path_' + name);
+            const curPath = localStorage.getItem('apogee_file_path_' + name) || (typeof window !== 'undefined' && window.workspaceFilePaths && window.workspaceFilePaths.get(name)) || (workspaceFilePaths && workspaceFilePaths.get(name)) || null;
             if (!curPath) {
                 saveWorkspace();
             }

@@ -494,6 +494,33 @@ import { escapeHtml, showToast } from "../core/utils.js";
             document.getElementById('inspect-val-type').value = data.valType || 'Spent';
             document.getElementById('inspect-created-date').innerText = `Created: ${data.createdAt ? new Date(data.createdAt).toLocaleDateString() : 'Unknown'}`;
 
+            if (typeof switchSpecTab === 'function') {
+                switchSpecTab('edit');
+            }
+            const gitRow = document.getElementById('inspect-git-row');
+            const branchEl = document.getElementById('inspect-git-branch');
+            const commitEl = document.getElementById('inspect-git-commit');
+            if (type === 'task') {
+                if (gitRow) gitRow.classList.remove('hidden');
+                if (branchEl) branchEl.value = data.gitBranch || '';
+                if (commitEl) commitEl.value = data.gitCommit || '';
+            } else {
+                if (gitRow) gitRow.classList.add('hidden');
+                if (branchEl) branchEl.value = '';
+                if (commitEl) commitEl.value = '';
+            }
+
+            const authorLabel = document.getElementById('inspect-author-label');
+            const modifiedTime = document.getElementById('inspect-modified-time');
+            if (authorLabel) {
+                const author = (data.lastModifiedBy && data.lastModifiedBy.name) || data.owner || (data.createdBy && data.createdBy.name) || 'Team Member';
+                authorLabel.textContent = `Author: ${author}`;
+            }
+            if (modifiedTime) {
+                const lastTime = data.lastTouchedAt || data.createdAt;
+                modifiedTime.textContent = lastTime ? ('Modified: ' + new Date(lastTime).toLocaleDateString()) : '';
+            }
+
             if (type === 'task') {
                 renderInspectorBlockerWell(data);
                 renderInspectorEventHorizon(data);

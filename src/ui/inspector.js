@@ -4,6 +4,12 @@
  */
 import { state } from "../core/state.js";
 import { escapeHtml, showToast } from "../core/utils.js";
+import {
+    renderMarkdownToHtml,
+    SPEC_TEMPLATES,
+    convertMarkdownChecklistToMoons,
+    extractChecklistFromMarkdown
+} from "./spec-canvas.js";
 
         /* --- ORBITAL MOONS (SUBTASKS) HANDLERS --- */
         function renderMoonsList(task) {
@@ -343,9 +349,197 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
             }
         }
 
-        function closeInspector() { 
+        /* --- PHASE 4: SPEC CANVAS CONTROLLER --- */
+        let currentSpecTab = 'edit';
+        let isSpecWide = false;
+
+        function switchSpecTab(tab) {
+            currentSpecTab = tab;
+            const editBtn = document.getElementById('spec-tab-edit');
+            const prevBtn = document.getElementById('spec-tab-preview');
+            const toolbar = document.getElementById('spec-toolbar');
+            const textarea = document.getElementById('inspect-desc');
+            const previewEl = document.getElementById('inspect-desc-preview');
+            const banner = document.getElementById('spec-moons-promote-banner');
+            const textEl = document.getElementById('spec-moons-promote-text');
+
+            if (tab === 'edit') {
+                if (editBtn) {
+                    editBtn.className = "px-2.5 py-1 rounded-md font-medium text-white bg-slate-800 transition-all flex items-center gap-1 shadow-sm";
+                }
+                if (prevBtn) {
+                    prevBtn.className = "px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200 transition-all flex items-center gap-1";
+                }
+                if (toolbar) toolbar.classList.remove('hidden');
+                if (textarea) {
+                    textarea.classList.remove('hidden');
+                    textarea.focus();
+                }
+                if (previewEl) previewEl.classList.add('hidden');
+                if (banner) banner.classList.add('hidden');
+            } else {
+                if (editBtn) {
+                    editBtn.className = "px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200 transition-all flex items-center gap-1";
+                }
+                if (prevBtn) {
+                    prevBtn.className = "px-2.5 py-1 rounded-md font-medium text-white bg-slate-800 transition-all flex items-center gap-1 shadow-sm";
+                }
+                if (toolbar) toolbar.classList.add('hidden');
+                if (textarea) textarea.classList.add('hidden');
+                if (previewEl) {
+                    previewEl.classList.remove('hidden');
+                    const raw = textarea ? textarea.value : '';
+                    previewEl.innerHTML = renderMarkdownToHtml(raw);
+                }
+
+                // Check for checklist items in preview
+                const raw = textarea ? textarea.value : '';
+                const items = extractChecklistFromMarkdown(raw);
+                if (banner && textEl) {
+                    if (items.length > 0) {
+                        banner.classList.remove('hidden');
+                        textEl.textContent = `${items.length} checklist item(s) found in spec.`;
+                    } else {
+                        banner.classList.add('hidden');
+                    }
+                }
+            }
+        }
+
+        function toggleSpecWideMode() {
+            isSpecWide = !isSpecWide;
+            const card = document.getElementById('inspect-modal-card');
+            const btn = document.getElementById('btn-toggle-spec-wide');
+            if (!card) return;
+
+            if (isSpecWide) {
+                card.classList.add('spec-wide-modal');
+                if (btn) {
+                    btn.innerHTML = '<i class="fa-solid fa-down-left-and-up-right-to-center text-xs text-sky-400"></i>';
+                    btn.title = "Standard Modal View (Alt+Enter)";
+                }
+            } else {
+                card.classList.remove('spec-wide-modal');
+                if (btn) {
+                    btn.innerHTML = '<i class="fa-solid fa-up-right-and-down-left-from-center text-xs"></i>';
+                    btn.title = "Toggle Wide Spec Canvas (Alt+Enter)";
+                }
+            }
+        }
+
+        function formatSpec(action) {
+            const ta = document.getElementById('inspect-desc');
+            if (!ta) return;
+            const start = ta.selectionStart || 0;
+            const end = ta.selectionEnd || 0;
+            const text = ta.value || '';
+            const selected = text.substring(start, end);
+
+            let before = '', after = '', insertText = selected;
+
+            switch (action) {
+                case 'bold':
+                    before = '**'; after = '**';
+                    insertText = selected || 'bold text';
+                    break;
+                case 'italic':
+                    before = '*'; after = '*';
+                    insertText = selected || 'italic text';
+                    break;
+                case 'code':
+                    before = '`'; after = '`';
+                    insertText = selected || 'code';
+                    break;
+                case 'codeblock':
+                    before = '```bash\n'; after = '\n```';
+                    insertText = selected || '# curl command or script here';
+                    break;
+                case 'checklist':
+                    before = '\n- [ ] '; after = '';
+                    insertText = selected || 'Action item';
+                    break;
+                case 'quote':
+                    before = '\n> '; after = '';
+                    insertText = selected || 'Quote or note';
+                    break;
+                case 'table':
+                    before = '\n| Item | Description | Status |\n| :--- | :--- | :--- |\n| ';
+                    after = ' | Details | Complete |\n';
+                    insertText = selected || 'Feature A';
+                    break;
+            }
+
+            const replacement = before + insertText + after;
+            ta.value = text.substring(0, start) + replacement + text.substring(end);
+            ta.focus();
+            const newCursor = start + before.length + insertText.length;
+            ta.setSelectionRange(newCursor, newCursor);
+        }
+
+        function insertSpecTemplate(templateKey) {
+            if (!templateKey || !SPEC_TEMPLATES[templateKey]) return;
+            const ta = document.getElementById('inspect-desc');
+            if (!ta) return;
+            const template = SPEC_TEMPLATES[templateKey];
+            if (ta.value.trim().length > 0) {
+                ta.value = ta.value + '\n\n---\n\n' + template;
+            } else {
+                ta.value = template;
+            }
+            ta.focus();
+            showToast(`Template inserted: ${templateKey.toUpperCase()}`, "fa-file-lines", "text-sky-400");
+        }
+
+        function handlePromoteChecklistToMoons() {
+            const id = document.getElementById('inspect-id').value;
+            const task = state.tasks.find(t => t.id === id);
+            if (!task) return;
+
+            convertMarkdownChecklistToMoons(task, () => {
+                saveWorkspace();
+                renderMoonsList(task);
+                restartSimulation();
+                if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') {
+                    renderListView();
+                }
+            });
+
+            const banner = document.getElementById('spec-moons-promote-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function isInspectorDirty() {
+            const idEl = document.getElementById('inspect-id');
+            const typeEl = document.getElementById('inspect-type');
+            if (!idEl || !typeEl) return false;
+            const id = idEl.value;
+            const type = typeEl.value;
+            const item = type === 'task' ? state.tasks.find(t => t.id === id) : state.cores.find(c => c.id === id);
+            if (!item) return false;
+
+            const descEl = document.getElementById('inspect-desc');
+            const titleEl = document.getElementById('inspect-title');
+            if (descEl && (descEl.value || '') !== (item.desc || '')) return true;
+            if (titleEl && (titleEl.value.trim() || '') !== (item.title || '')) return true;
+            if (type === 'task') {
+                const branchEl = document.getElementById('inspect-git-branch');
+                const commitEl = document.getElementById('inspect-git-commit');
+                if (branchEl && (branchEl.value.trim() || '') !== (item.gitBranch || '')) return true;
+                if (commitEl && (commitEl.value.trim() || '') !== (item.gitCommit || '')) return true;
+            }
+            return false;
+        }
+
+        function closeInspector(autoSaveIfDirty = true) { 
             if (typeof closeCelestialDatePicker === 'function') closeCelestialDatePicker();
-            document.getElementById('inspector-panel').classList.add('hidden'); 
+            const panel = document.getElementById('inspector-panel');
+            if (!panel || panel.classList.contains('hidden')) return;
+
+            if (autoSaveIfDirty && isInspectorDirty()) {
+                saveInspection(true); // silent auto-save to protect work
+            }
+
+            panel.classList.add('hidden'); 
             if (typeof window !== 'undefined') window.lastOpenedId = null;
             if (document.activeElement && typeof document.activeElement.blur === 'function') {
                 document.activeElement.blur();
@@ -353,7 +547,7 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
             highlightNode(null, false);
         }
 
-        function saveInspection() {
+        function saveInspection(silent = false) {
             const id = document.getElementById('inspect-id').value;
             const type = document.getElementById('inspect-type').value;
             const item = type === 'task' ? state.tasks.find(t => t.id === id) : state.cores.find(c => c.id === id);
@@ -400,6 +594,11 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
                     .map(el => el.getAttribute('data-tag'))
                     .filter(Boolean);
 
+                const branchEl = document.getElementById('inspect-git-branch');
+                if (branchEl) item.gitBranch = branchEl.value.trim() || null;
+                const commitEl = document.getElementById('inspect-git-commit');
+                if (commitEl) item.gitCommit = commitEl.value.trim() || null;
+
             } else {
                 const oldLinks = item.linkedCores || [];
                 const newLinks = Array.from(document.querySelectorAll('.inspect-core-link-check:checked')).map(cb => cb.value);
@@ -425,7 +624,11 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
 
             const unblockedTasks = evaluateTaskUnblocking(preSaveBlocked);
 
-            saveWorkspace(); updateCoreUILists(); restartSimulation(0.05); if(isListView) renderListView(); closeInspector(); showToast("Saved.", "fa-save", "text-sky-400");
+            saveWorkspace(); updateCoreUILists(); restartSimulation(0.05); if(isListView) renderListView(); 
+            if (!silent) {
+                closeInspector(false);
+                showToast("Saved.", "fa-save", "text-sky-400");
+            }
 
             triggerUnblockPing(unblockedTasks);
         }
@@ -840,6 +1043,12 @@ if (typeof window !== "undefined") {
     window.addTypeItem = addTypeItem;
     window.removeWorkflowItem = removeWorkflowItem;
     window.resetWorkflowDefaults = resetWorkflowDefaults;
+    window.switchSpecTab = switchSpecTab;
+    window.toggleSpecWideMode = toggleSpecWideMode;
+    window.formatSpec = formatSpec;
+    window.insertSpecTemplate = insertSpecTemplate;
+    window.handlePromoteChecklistToMoons = handlePromoteChecklistToMoons;
+    window.isInspectorDirty = isInspectorDirty;
 }
 
 export {
@@ -867,6 +1076,12 @@ export {
     addWorkflowItem,
     addTypeItem,
     removeWorkflowItem,
-    resetWorkflowDefaults
+    resetWorkflowDefaults,
+    switchSpecTab,
+    toggleSpecWideMode,
+    formatSpec,
+    insertSpecTemplate,
+    handlePromoteChecklistToMoons,
+    isInspectorDirty
 };
 

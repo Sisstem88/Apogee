@@ -2221,6 +2221,28 @@ function getActiveClusters() {
                     return;
                 }
 
+                // Tier 1 Spec Canvas Shortcuts: Ctrl+E (Toggle Edit/Preview), Alt+Enter (Toggle Wide Mode)
+                const inspectPanel = document.getElementById('inspector-panel');
+                const isInspectorOpen = inspectPanel && !inspectPanel.classList.contains('hidden');
+                if (isInspectorOpen) {
+                    if ((e.ctrlKey || e.metaKey) && (e.key === 'e' || e.key === 'E')) {
+                        e.preventDefault();
+                        const editBtn = document.getElementById('spec-tab-edit');
+                        const isEditActive = editBtn && editBtn.classList.contains('bg-slate-800');
+                        if (typeof switchSpecTab === 'function') {
+                            switchSpecTab(isEditActive ? 'preview' : 'edit');
+                        }
+                        return;
+                    }
+                    if (e.altKey && e.key === 'Enter') {
+                        e.preventDefault();
+                        if (typeof toggleSpecWideMode === 'function') {
+                            toggleSpecWideMode();
+                        }
+                        return;
+                    }
+                }
+
                 // File Shortcuts: Ctrl+S (Save), Ctrl+Shift+S (Save As), Ctrl+O (Open)
                 if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 's' || e.key === 'S')) {
                     e.preventDefault();

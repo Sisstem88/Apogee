@@ -176,6 +176,20 @@ fn read_workspace(path: &Path) -> Result<Value, String> {
 fn write_workspace(path: &Path, mut val: Value) -> Result<(), String> {
     let now_iso = iso_now();
     val["savedAt"] = Value::String(now_iso);
+    if let Some(tasks) = val.get_mut("state").and_then(|s| s.get_mut("tasks")).and_then(|t| t.as_array_mut()) {
+        tasks.sort_by(|a, b| {
+            let id_a = a.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let id_b = b.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            id_a.cmp(id_b)
+        });
+    }
+    if let Some(cores) = val.get_mut("state").and_then(|s| s.get_mut("cores")).and_then(|c| c.as_array_mut()) {
+        cores.sort_by(|a, b| {
+            let id_a = a.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let id_b = b.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            id_a.cmp(id_b)
+        });
+    }
     let serialized = serde_json::to_string_pretty(&val).map_err(|e| e.to_string())?;
     fs::write(path, serialized).map_err(|e| format!("Failed to write {}: {}", path.display(), e))?;
 
