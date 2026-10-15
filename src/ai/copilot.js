@@ -2,7 +2,7 @@
  * AI Copilot: Google Gemini API & Local Offline Orbital Heuristics Engine.
  */
 import { state } from "../core/state.js";
-import { escapeHtml, showToast } from "../core/utils.js";
+import { escapeHtml, showToast, getCoreIterations } from "../core/utils.js";
 
         /* --- GEMINI AI SETTINGS & UTILITIES --- */
         function getGeminiApiKey() {
@@ -554,15 +554,105 @@ import { escapeHtml, showToast } from "../core/utils.js";
                 document.getElementById('inspect-task-fields').classList.add('hidden');
                 document.getElementById('inspect-core-fields').classList.remove('hidden');
                 
-                const otherCores = state.cores.filter(c => c.id !== data.id && c.status !== 'Completed');
+                const otherCores = state.cores.filter(c => c.id !== data.id && c.status !== 'Archived');
                 const links = data.linkedCores || [];
                 document.getElementById('inspect-core-links-list').innerHTML = otherCores.map(c => `<label class="cursor-pointer"><input type="checkbox" class="inspect-core-link-check hidden peer" value="${c.id}" ${links.includes(c.id)?'checked':''}><div class="px-3 py-1 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all">${escapeHtml(c.title)}</div></label>`).join("");
                 if (typeof updateSoloCoreButtonUI === 'function') {
                     updateSoloCoreButtonUI(data.id);
                 }
+                renderCoreAccretionList(data);
             }
             renderUpdatesList(data);
         }
+
+        function renderCoreAccretionList(core) {
+            const section = document.getElementById('inspect-core-accretion-section');
+            const badge = document.getElementById('inspect-core-iteration-badge');
+            const list = document.getElementById('inspect-core-accretion-list');
+            if (!section || !badge || !list) return;
+
+            const iterData = typeof getCoreIterations === 'function' ? getCoreIterations(core, state.tasks) : (typeof window.getCoreIterations === 'function' ? window.getCoreIterations(core, state.tasks) : null);
+            if (!iterData) return;
+
+            badge.innerHTML = iterData.isCoreCompleted ? 
+                `<i class="fa-solid fa-sun mr-1 text-amber-400"></i> Corona Sealed (100%)` : 
+                `<i class="fa-solid fa-arrows-rotate mr-1 text-sky-400"></i> Iteration ${iterData.currentIteration} (${Math.round(iterData.overallProgress * 100)}%)`;
+
+            if (iterData.iterations.length === 0 || iterData.totalTasks === 0) {
+                list.innerHTML = `<div class="text-[11px] text-slate-500 italic p-2 text-center bg-slate-900/50 rounded border border-slate-800">No orbiters assigned to this core yet.</div>`;
+                return;
+            }
+
+            let html = '';
+            iterData.iterations.forEach(it => {
+                const isCurrent = (it.iteration === iterData.currentIteration);
+                html += `<div class="p-2.5 rounded-lg border ${it.isSealed ? 'bg-amber-950/20 border-amber-500/40' : (isCurrent ? 'bg-sky-950/30 border-sky-500/40' : 'bg-slate-900/50 border-slate-700/60')}">
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="font-bold flex items-center gap-1.5 ${it.isSealed ? 'text-amber-300' : 'text-sky-300'}">
+                            <i class="fa-solid ${it.isSealed ? 'fa-circle-check text-amber-400' : 'fa-circle-notch fa-spin text-sky-400'}"></i>
+                            Iteration ${it.iteration}
+                        </span>
+                        <span class="text-[10px] font-mono text-slate-400">${it.completed}/${it.total} Absorbed (${Math.round(it.progress * 100)}%)</span>
+                    </div>`;
+
+                if (it.tasks.length === 0) {
+                    html += `<div class="text-[10px] text-slate-500 italic">No tasks in this iteration.</div>`;
+                } else {
+                    html += `<div class="space-y-1.5 mt-2">`;
+                    it.tasks.forEach(t => {
+                        const isAbsorbed = (t.status === 'Completed');
+                        html += `<div class="flex items-center justify-between gap-2 p-1.5 rounded bg-slate-900/80 border border-slate-800 text-[11px]">
+                            <div class="flex items-center gap-1.5 truncate">
+                                <i class="fa-solid ${isAbsorbed ? 'fa-circle-check text-emerald-400' : 'fa-circle-dot text-sky-400'} text-[10px]"></i>
+                                <span class="truncate ${isAbsorbed ? 'text-slate-300 line-through' : 'text-slate-200'}" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="text-[9px] px-1.5 py-0.5 rounded font-mono bg-slate-800 text-slate-400">${t.oeiFib || 1}pt</span>
+                                ${isAbsorbed ? `
+                                <button type="button" onclick="ejectTaskFromCore('${t.id}')" class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950/80 text-indigo-300 border border-indigo-600/50 hover:bg-indigo-900 hover:text-white transition-all cursor-pointer" title="Eject back into active orbit">
+                                    <i class="fa-solid fa-arrow-up-from-bracket mr-0.5"></i> Eject
+                                </button>` : `
+                                <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-sky-950 text-sky-300 border border-sky-600/40">In Orbit</span>
+                                `}
+                            </div>
+                        </div>`;
+                    });
+                    html += `</div>`;
+                }
+
+                html += `</div>`;
+            });
+
+            list.innerHTML = html;
+        }
+
+        window.ejectTaskFromCore = function(taskId) {
+            const task = (state.tasks || []).find(t => t.id === taskId);
+            if (!task) return;
+            task.status = 'In Progress';
+            task.absorbed = false;
+            delete task.absorbedAt;
+            task.lastTouchedAt = new Date().toISOString();
+            task.updates = task.updates || [];
+            task.updates.push({ date: new Date().toISOString(), text: "Ejected from core back into active orbit." });
+            
+            const core = state.cores.find(c => task.coreIds && task.coreIds.includes(c.id));
+            if (core && core.status === 'Completed') {
+                core.status = 'In Progress';
+            }
+            
+            if (typeof saveWorkspace === 'function') saveWorkspace();
+            else if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
+            
+            if (typeof restartSimulation === 'function') restartSimulation(0.1);
+            else if (typeof window.restartSimulation === 'function') window.restartSimulation(0.1);
+            
+            if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') renderListView();
+            else if (typeof window.renderListView === 'function' && window.isListView) window.renderListView();
+            
+            showToast(`Orbiter "${escapeHtml(task.title)}" ejected into active orbit!`, "fa-rocket", "text-sky-400");
+            if (core) openInspector(core, 'core');
+        };
 
         function renderInspectorBlockerWell(data) {
             const container = document.getElementById('inspect-blocker-well-card');

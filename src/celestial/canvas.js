@@ -4,7 +4,7 @@
  */
 
 import { state } from "../core/state.js";
-import { escapeHtml, showToast } from "../core/utils.js";
+import { escapeHtml, showToast, getCoreIterations } from "../core/utils.js";
 import { orbitRadii } from "../core/constants.js";
 import { saveWorkspace } from "../core/storage.js";
 
@@ -21,7 +21,7 @@ function getActiveClusters() {
         function updateCanvasEmptyState() {
             const el = document.getElementById('canvas-empty-state');
             if (!el) return;
-            const hasActiveCores = state.cores && state.cores.some(c => c.status !== 'Completed');
+            const hasActiveCores = state.cores && state.cores.some(c => c.status !== 'Archived');
             if (!hasActiveCores && !isListView) {
                 el.classList.remove('hidden');
             } else {
@@ -163,6 +163,15 @@ function getActiveClusters() {
             gradSuper.append("stop").attr("offset", "70%").attr("stop-color", "#831843").attr("stop-opacity", "0.55");
             gradSuper.append("stop").attr("offset", "100%").attr("stop-color", "#e11d48").attr("stop-opacity", "0"); 
 
+            // Solar Corona radial glow gradient
+            const gradCorona = defs.append("radialGradient")
+                .attr("id", "corona-glow-gradient")
+                .attr("cx", "50%").attr("cy", "50%").attr("r", "50%");
+            gradCorona.append("stop").attr("offset", "30%").attr("stop-color", "var(--core-glow, rgba(56, 189, 248, 0.6))").attr("stop-opacity", "0.95");
+            gradCorona.append("stop").attr("offset", "60%").attr("stop-color", "var(--core-stroke, #38bdf8)").attr("stop-opacity", "0.45");
+            gradCorona.append("stop").attr("offset", "85%").attr("stop-color", "var(--theme-accent, #38bdf8)").attr("stop-opacity", "0.15");
+            gradCorona.append("stop").attr("offset", "100%").attr("stop-color", "transparent").attr("stop-opacity", "0");
+
             d3Zoom = d3.zoom().scaleExtent([0.1, 4])
                 .filter(event => !event.shiftKey && event.type !== 'dblclick' && !event.button)
                 .on("zoom", (e) => {
@@ -249,7 +258,7 @@ function getActiveClusters() {
         }
 
         function canvasRelaxLayout() {
-            const active = state.cores.filter(c => c.status !== 'Completed');
+            const active = state.cores.filter(c => c.status !== 'Archived');
             const anchorRadius = active.length > 1 ? Math.max(460, active.length * 230) : 0;
             active.forEach((c, idx) => {
                 const angle = c.anchorAngle !== undefined ? c.anchorAngle : (idx / active.length) * 2 * Math.PI;
@@ -598,7 +607,7 @@ function getActiveClusters() {
         function zoomToFit(duration = 750) {
             if (isListView) return;
             if (!svg || !d3Zoom) return;
-            let targetCores = state.cores.filter(c => c.status !== 'Completed');
+            let targetCores = state.cores.filter(c => c.status !== 'Archived');
             if (targetCores.length === 0) targetCores = state.cores;
 
             const sidebarOffset = isSidebarCollapsed ? 0 : 320;
@@ -644,14 +653,182 @@ function getActiveClusters() {
             );
         }
 
+        /* --- ACCRETION & CORONA IGNITION ENGINE --- */
+        function triggerAccretionImpactRipple(core) {
+            if (!g || !core) return;
+            const ripple = g.append("circle")
+                .attr("class", "accretion-ripple")
+                .attr("cx", core.x || (width / 2))
+                .attr("cy", core.y || (height / 2))
+                .attr("r", 40)
+                .attr("fill", "none")
+                .attr("stroke", "var(--theme-accent, #38bdf8)")
+                .attr("stroke-width", 3)
+                .attr("opacity", 1);
+                
+            ripple.transition()
+                .duration(450)
+                .ease(d3.easeQuadOut)
+                .attr("r", 65)
+                .attr("stroke-width", 0.5)
+                .attr("opacity", 0)
+                .remove();
+        }
+
+        function triggerCoronaIgnitionPulse(core) {
+            if (!g || !core) return;
+            showToast(`🌟 Stellar Core Sealed: "${escapeHtml(core.title)}" achieved 100% completion!`, "fa-sun", "text-amber-400");
+            
+            const pulse = g.append("circle")
+                .attr("class", "corona-ignition-pulse")
+                .attr("cx", core.x || (width / 2))
+                .attr("cy", core.y || (height / 2))
+                .attr("r", 40)
+                .attr("fill", "none")
+                .attr("stroke", "var(--core-stroke, #38bdf8)")
+                .attr("stroke-width", 6)
+                .attr("opacity", 1);
+                
+            pulse.transition()
+                .duration(1000)
+                .ease(d3.easeCubicOut)
+                .attr("r", 120)
+                .attr("stroke-width", 0.5)
+                .attr("opacity", 0)
+                .remove();
+        }
+
+        function animateAccretionSpiral(task, targetCore, onFinish) {
+            if (!g || !task || !targetCore) {
+                if (onFinish) onFinish();
+                return;
+            }
+            
+            const startX = task.x || (width / 2);
+            const startY = task.y || (height / 2);
+            const targetX = targetCore.x || (width / 2);
+            const targetY = targetCore.y || (height / 2);
+            
+            const dx = startX - targetX;
+            const dy = startY - targetY;
+            const startRadius = Math.hypot(dx, dy) || 120;
+            const startAngle = Math.atan2(dy, dx);
+            
+            const ghost = g.append("g")
+                .attr("class", "accretion-ghost-node")
+                .attr("transform", `translate(${startX}, ${startY})`);
+                
+            ghost.append("circle")
+                .attr("r", 14)
+                .attr("fill", "var(--theme-accent, #38bdf8)")
+                .attr("fill-opacity", 0.92)
+                .attr("stroke", "#ffffff")
+                .attr("stroke-width", 2)
+                .style("filter", "drop-shadow(0 0 10px var(--core-glow, rgba(56,189,248,0.85)))");
+                
+            ghost.append("text")
+                .attr("text-anchor", "middle")
+                .attr("dy", "0.35em")
+                .attr("fill", "#ffffff")
+                .attr("font-size", "10px")
+                .attr("font-family", "FontAwesome, sans-serif")
+                .text("\uf00c");
+                
+            const startTime = performance.now();
+            const duration = 650;
+            
+            function step(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(1, elapsed / duration);
+                const ease = progress < 0.5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+                
+                const curCoreX = targetCore.x || targetX;
+                const curCoreY = targetCore.y || targetY;
+                
+                const curR = startRadius * (1 - ease) + 38 * ease;
+                const curAngle = startAngle + (ease * 3 * Math.PI);
+                
+                const curX = curCoreX + Math.cos(curAngle) * curR;
+                const curY = curCoreY + Math.sin(curAngle) * curR;
+                const curScale = 1 - (ease * 0.5);
+                const curOpacity = progress > 0.8 ? (1 - progress) / 0.2 : 1;
+                
+                ghost.attr("transform", `translate(${curX}, ${curY}) scale(${curScale})`)
+                     .attr("opacity", curOpacity);
+                     
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    ghost.remove();
+                    triggerAccretionImpactRipple(targetCore);
+                    if (onFinish) onFinish();
+                }
+            }
+            
+            requestAnimationFrame(step);
+        }
+
+        function absorbTaskIntoCore(taskId, options = {}) {
+            const task = (state.tasks || []).find(t => t.id === taskId);
+            if (!task) return;
+            
+            task.status = 'Completed';
+            task.lastTouchedAt = new Date().toISOString();
+            
+            const primaryCoreId = (task.coreIds && task.coreIds[0]) || null;
+            const targetCore = primaryCoreId ? (state.cores || []).find(c => c.id === primaryCoreId) : null;
+            
+            if (targetCore) {
+                task.iteration = task.iteration || targetCore.currentIteration || 1;
+            } else {
+                task.iteration = task.iteration || 1;
+            }
+            
+            const shouldAnimate = state.animationsEnabled !== false && !options.instant && targetCore && task.x !== undefined;
+            
+            if (!shouldAnimate) {
+                task.absorbed = true;
+                task.absorbedAt = new Date().toISOString();
+                if (targetCore) {
+                    const iterInfo = typeof getCoreIterations === 'function' ? getCoreIterations(targetCore, state.tasks) : null;
+                    if (iterInfo && iterInfo.isCoreCompleted && iterInfo.totalTasks > 0) {
+                        triggerCoronaIgnitionPulse(targetCore);
+                    }
+                }
+                saveWorkspace();
+                restartSimulation(0.1);
+                if (options.onComplete) options.onComplete();
+                return;
+            }
+            
+            animateAccretionSpiral(task, targetCore, () => {
+                task.absorbed = true;
+                task.absorbedAt = new Date().toISOString();
+                
+                const iterInfo = typeof getCoreIterations === 'function' ? getCoreIterations(targetCore, state.tasks) : null;
+                if (iterInfo && iterInfo.isCoreCompleted && iterInfo.totalTasks > 0) {
+                    triggerCoronaIgnitionPulse(targetCore);
+                }
+                
+                saveWorkspace();
+                restartSimulation(0.1);
+                if (options.onComplete) options.onComplete();
+            });
+        }
+
         function restartSimulation(alphaTarget = 0.3) {
             if (isListView) return;
             if (!coreLinkGroup || !multiCoreLinkGroup || !taskLinkGroup || !taskPulseGroup || !coreGroup || !orbitGroup || !taskGroup) {
                 return;
             }
 
-            activeCores = (state.cores || []).filter(c => c.status !== 'Completed');
-            activeTasks = (state.tasks || []).filter(t => Array.isArray(t.coreIds) && t.coreIds.some(cid => activeCores.find(c => c.id === cid)) && t.status !== 'Archived');
+            activeCores = (state.cores || []).filter(c => c.status !== 'Archived');
+            activeTasks = (state.tasks || []).filter(t => 
+                Array.isArray(t.coreIds) && 
+                t.coreIds.some(cid => activeCores.find(c => c.id === cid)) && 
+                t.status !== 'Archived' &&
+                !(t.status === 'Completed' && t.absorbed !== false)
+            );
             if (typeof window !== 'undefined') {
                 window.activeCores = activeCores;
                 window.activeTasks = activeTasks;
@@ -926,21 +1103,109 @@ function getActiveClusters() {
                 .on("mouseleave", (e, d) => highlightNode(null, false, 'core'));
 
             const activePalette = (typeof getAllThemes === 'function' ? getAllThemes()[state.theme] : palettes[state.theme]) || palettes.default;
+
+            // 1. Solar Corona Layer (100% completion aura & flares)
+            const coronaGroup = coreEnter.append("g").attr("class", "core-corona-container").style("display", "none").style("opacity", 0);
+            coronaGroup.append("circle").attr("class", "core-corona-halo").attr("r", 72).attr("cx", 0).attr("cy", 0);
+            const flaresGroup = coronaGroup.append("g").attr("class", "core-corona-flares");
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12) * 360;
+                const rayLen = (i % 2 === 0) ? 26 : 18;
+                flaresGroup.append("line")
+                    .attr("class", "corona-ray")
+                    .attr("x1", 0).attr("y1", -42)
+                    .attr("x2", 0).attr("y2", -(42 + rayLen))
+                    .attr("transform", `rotate(${angle})`);
+            }
+
+            // 2. Concentric Iteration Rings Layer
+            coreEnter.append("g").attr("class", "core-iteration-rings");
+
+            // 3. Central Core Body
             coreEnter.append("circle").attr("class", "core-node core-glow").attr("r", 40).attr("fill", activePalette.coreFill || "#0f172a").attr("stroke", activePalette.core || activePalette.accent || "#38bdf8").attr("stroke-width", 3);
             coreEnter.append("text").attr("class", "node-label").attr("dy", "0.3em");
             
             const coreUpdate = coreEnter.merge(coreNodes);
             coreUpdate.select("text").text(d => d.title);
-            coreUpdate.select("circle")
-                .attr("stroke", d => {
-                    if (d.status === 'Completed') return '#10b981';
-                    if (d.status === 'Blocked') return '#ef4444';
-                    if (d.status === 'On Hold') return '#64748b';
-                    if (getUrgencyClass(d)) return null; 
-                    return activePalette.core || '#38bdf8';
-                })
-                .attr("fill", activePalette.coreFill || '#0f172a')
-                .attr("class", d => `core-node core-glow ${getUrgencyClass(d)}`);
+
+            coreUpdate.each(function(d) {
+                const group = d3.select(this);
+                const iterData = typeof getCoreIterations === 'function' ? getCoreIterations(d, state.tasks) : { isCoreCompleted: false, iterations: [], currentIteration: 1, totalTasks: 0 };
+                
+                // 1. Update Solar Corona
+                const corona = group.select(".core-corona-container");
+                if (iterData.isCoreCompleted && iterData.totalTasks > 0) {
+                    corona.style("display", "block")
+                          .style("opacity", 1);
+                    corona.select(".core-corona-halo").attr("fill", "url(#corona-glow-gradient)");
+                    corona.selectAll(".corona-ray")
+                        .attr("stroke", activePalette.core || activePalette.accent || "#38bdf8");
+                } else {
+                    corona.style("display", "none")
+                          .style("opacity", 0);
+                }
+                
+                // 2. Update Concentric Iteration Rings
+                const ringsLayer = group.select(".core-iteration-rings");
+                const ringData = (iterData.iterations && iterData.iterations.length > 0) ? iterData.iterations : [];
+                
+                const rings = ringsLayer.selectAll(".iteration-ring-group")
+                    .data(ringData, it => it.iteration);
+                    
+                rings.exit().transition().duration(400).style("opacity", 0).remove();
+                
+                const ringEnter = rings.enter().append("g").attr("class", "iteration-ring-group");
+                ringEnter.append("circle").attr("class", "iteration-ring-track");
+                ringEnter.append("circle").attr("class", "iteration-ring-progress");
+                
+                const allRings = ringEnter.merge(rings);
+                allRings.each(function(it, idx) {
+                    const ringG = d3.select(this);
+                    const radius = 45 + (idx * 6);
+                    const circum = 2 * Math.PI * radius;
+                    const offset = circum * (1 - Math.min(1, Math.max(0, it.progress)));
+                    const isSealed = it.isSealed;
+                    
+                    ringG.select(".iteration-ring-track")
+                        .attr("r", radius)
+                        .attr("cx", 0).attr("cy", 0)
+                        .attr("stroke", isSealed ? (activePalette.core || '#38bdf8') : "rgba(255, 255, 255, 0.12)")
+                        .attr("stroke-opacity", isSealed ? 0.35 : 0.15)
+                        .attr("stroke-width", isSealed ? 1.8 : 2.2);
+                        
+                    ringG.select(".iteration-ring-progress")
+                        .attr("r", radius)
+                        .attr("cx", 0).attr("cy", 0)
+                        .attr("stroke", isSealed ? (activePalette.core || '#38bdf8') : (activePalette.accent || '#38bdf8'))
+                        .attr("stroke-width", isSealed ? 3.5 : 2.8)
+                        .attr("stroke-dasharray", circum)
+                        .attr("stroke-dashoffset", offset)
+                        .attr("transform", "rotate(-90)")
+                        .attr("class", `iteration-ring-progress ${isSealed ? 'iteration-ring-sealed' : ''}`)
+                        .style("filter", isSealed ? `drop-shadow(0 0 5px ${activePalette.coreGlow || 'rgba(56,189,248,0.6)'})` : "none");
+                });
+
+                // 3. Central Core Body
+                group.select("circle.core-node")
+                    .attr("stroke", () => {
+                        if (iterData.isCoreCompleted && iterData.totalTasks > 0) return activePalette.core || '#10b981';
+                        if (d.status === 'Blocked') return '#ef4444';
+                        if (d.status === 'On Hold') return '#64748b';
+                        if (getUrgencyClass(d)) return null; 
+                        return activePalette.core || '#38bdf8';
+                    })
+                    .attr("stroke-width", (iterData.isCoreCompleted && iterData.totalTasks > 0) ? 3.8 : 3)
+                    .attr("fill", activePalette.coreFill || '#0f172a')
+                    .attr("class", `core-node core-glow ${getUrgencyClass(d)}`);
+
+                // 4. Hover Tooltip
+                let tooltipText = d.title;
+                if (iterData.totalTasks > 0) {
+                    tooltipText += `\nIteration ${iterData.currentIteration}: ${iterData.completedTasks}/${iterData.totalTasks} absorbed (${Math.round(iterData.overallProgress * 100)}%)`;
+                    if (iterData.isCoreCompleted) tooltipText += `\n🌟 Solar Corona Active (100% Completed)`;
+                }
+                group.attr("title", tooltipText);
+            });
 
             const orbits = orbitGroup.selectAll(".core-orbits").data(activeCores, d => d.id);
             orbits.exit().transition().duration(800).attr("transform", d => `translate(${d.x},${d.y}) scale(0.001)`).style("opacity", 0).remove();
@@ -2077,9 +2342,23 @@ function getActiveClusters() {
                     status: 'Not Started', 
                     createdAt: now, 
                     lastTouchedAt: now,
+                    iteration: 1,
                     updates: [{ date: now, text: `Launched into ${phase} orbit.` }], 
                     moons: [] 
                 };
+
+                const parentCore = (coreIds && coreIds.length > 0) ? state.cores.find(c => c.id === coreIds[0]) : null;
+                if (parentCore) {
+                    const iterInfo = typeof getCoreIterations === 'function' ? getCoreIterations(parentCore, state.tasks) : null;
+                    if (iterInfo && iterInfo.isCoreCompleted && iterInfo.totalTasks > 0) {
+                        parentCore.currentIteration = (parentCore.currentIteration || 1) + 1;
+                        parentCore.status = 'In Progress';
+                        newTask.iteration = parentCore.currentIteration;
+                        showToast(`🌟 Core "${escapeHtml(parentCore.title)}" reopened for Iteration ${parentCore.currentIteration}!`, "fa-arrows-rotate", "text-sky-400");
+                    } else {
+                        newTask.iteration = parentCore.currentIteration || 1;
+                    }
+                }
 
                 if (tmpl && tmpl.oei) {
                     newTask.oei = { ...tmpl.oei };
@@ -2593,6 +2872,7 @@ if (typeof window !== "undefined") {
     window.openClusterPopover = openClusterPopover;
     window.closeClusterPopover = closeClusterPopover;
     window.openInspectorForClusteredTask = openInspectorForClusteredTask;
+    window.absorbTaskIntoCore = absorbTaskIntoCore;
     window.getActiveClusters = () => activeClusters;
     try {
         Object.defineProperty(window, 'activeClusters', {
@@ -2630,5 +2910,6 @@ export {
     openClusterPopover,
     closeClusterPopover,
     openInspectorForClusteredTask,
-    getActiveClusters
+    getActiveClusters,
+    absorbTaskIntoCore
 };

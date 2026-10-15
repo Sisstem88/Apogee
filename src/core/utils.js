@@ -73,10 +73,79 @@ export function showToast(msg, icon = "fa-info-circle", color = "text-sky-400") 
     }, 3000);
 }
 
+/**
+ * Calculates iteration/sprint metrics, concentric ring data, and completion status for a Core.
+ */
+export function getCoreIterations(core, allTasks = []) {
+    if (!core) {
+        return {
+            currentIteration: 1,
+            iterations: [],
+            isCoreCompleted: false,
+            totalTasks: 0,
+            completedTasks: 0,
+            overallProgress: 0
+        };
+    }
+    
+    // Filter tasks that belong to this core and are not archived
+    const coreTasks = (allTasks || []).filter(t => 
+        Array.isArray(t.coreIds) && t.coreIds.includes(core.id) && t.status !== 'Archived'
+    );
+    
+    // Find all iteration numbers
+    const taskIters = coreTasks.map(t => parseInt(t.iteration) || 1);
+    const maxIter = Math.max(1, ...(taskIters.length > 0 ? taskIters : [1]), parseInt(core.currentIteration) || 1);
+    
+    const iterations = [];
+    let totalAll = 0;
+    let completedAll = 0;
+    
+    for (let iterNum = 1; iterNum <= maxIter; iterNum++) {
+        const iterTasks = coreTasks.filter(t => (parseInt(t.iteration) || 1) === iterNum);
+        const total = iterTasks.length;
+        const completed = iterTasks.filter(t => t.status === 'Completed').length;
+        const progress = total > 0 ? (completed / total) : 0;
+        const isSealed = total > 0 && completed === total;
+        
+        totalAll += total;
+        completedAll += completed;
+        
+        iterations.push({
+            iteration: iterNum,
+            total,
+            completed,
+            progress,
+            isSealed,
+            tasks: iterTasks
+        });
+    }
+    
+    // Core is 100% completed if it has tasks and all tasks across all iterations are completed
+    const latestIter = iterations[iterations.length - 1];
+    const isCoreCompleted = totalAll > 0 && completedAll === totalAll;
+    const overallProgress = totalAll > 0 ? (completedAll / totalAll) : 0;
+    
+    return {
+        currentIteration: core.currentIteration || maxIter,
+        iterations,
+        isCoreCompleted,
+        totalTasks: totalAll,
+        completedTasks: completedAll,
+        overallProgress,
+        latestIteration: latestIter
+    };
+}
+
+if (typeof window !== 'undefined') {
+    window.getCoreIterations = getCoreIterations;
+}
+
 export default {
     escapeHtml,
     hexToRgba,
     getContrastColor,
     lightenOrDarkenColor,
-    showToast
+    showToast,
+    getCoreIterations
 };

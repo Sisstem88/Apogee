@@ -2,7 +2,7 @@
  * In-Canvas Quick-Add ("Spawn Satellite").
  */
 import { state } from "../core/state.js";
-import { escapeHtml, showToast } from "../core/utils.js";
+import { escapeHtml, showToast, getCoreIterations } from "../core/utils.js";
 
 let currentQuickAddData = null;
 
@@ -164,17 +164,28 @@ let currentQuickAddData = null;
                 }));
             }
 
-            const activeCores = (state.cores || []).filter(c => c.status !== 'Completed');
+            const activeCores = (state.cores || []).filter(c => c.status !== 'Archived');
             const core = activeCores.find(c => c.id === currentQuickAddData.coreId) || state.cores.find(c => c.id === currentQuickAddData.coreId);
             const w = window.width || window.innerWidth || 1200;
             const h = window.height || window.innerHeight || 800;
             if (core) {
+                const iterInfo = typeof getCoreIterations === 'function' ? getCoreIterations(core, state.tasks) : (typeof window.getCoreIterations === 'function' ? window.getCoreIterations(core, state.tasks) : null);
+                if (iterInfo && iterInfo.isCoreCompleted && iterInfo.totalTasks > 0) {
+                    core.currentIteration = (core.currentIteration || 1) + 1;
+                    core.status = 'In Progress';
+                    newTask.iteration = core.currentIteration;
+                    showToast(`🌟 Core "${escapeHtml(core.title)}" reopened for Iteration ${core.currentIteration}!`, "fa-arrows-rotate", "text-sky-400");
+                } else {
+                    newTask.iteration = core.currentIteration || 1;
+                }
                 const cx = core.x || w / 2;
                 const cy = core.y || h / 2;
                 const angle = Math.atan2(currentQuickAddData.canvasY - cy, currentQuickAddData.canvasX - cx);
                 const speed = phase === 'inner' ? 1.5 : (phase === 'middle' ? 1 : 0.5);
                 const orbTime = (typeof window !== 'undefined' && window.orbitalTime !== undefined) ? window.orbitalTime : 0;
                 newTask.idealAngleOffset = angle - orbTime * speed;
+            } else {
+                newTask.iteration = 1;
             }
 
             state.tasks.push(newTask);

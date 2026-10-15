@@ -558,9 +558,25 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
             item.title = document.getElementById('inspect-title').value.trim() || item.title;
             item.category = document.getElementById('inspect-category').value;
             item.desc = document.getElementById('inspect-desc').value;
+            const prevStatus = item.status;
             item.status = document.getElementById('inspect-progress-status').value;
             if (item.status !== 'Completed' && item.sprintCompleted) {
                 delete item.sprintCompleted;
+            }
+            if (type === 'task') {
+                if (item.status === 'Completed') {
+                    if (prevStatus !== 'Completed') {
+                        item.absorbed = true;
+                        item.absorbedAt = new Date().toISOString();
+                        const parentCore = state.cores.find(c => item.coreIds && item.coreIds.includes(c.id));
+                        if (parentCore) {
+                            item.iteration = item.iteration || parentCore.currentIteration || 1;
+                        }
+                    }
+                } else {
+                    item.absorbed = false;
+                    delete item.absorbedAt;
+                }
             }
             item.owner = document.getElementById('inspect-owner').value;
             item.stakeholder = document.getElementById('inspect-stakeholder').value;

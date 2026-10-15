@@ -46,9 +46,21 @@ import { escapeHtml, showToast } from "../core/utils.js";
                             const preSaveBlocked = new Map(state.tasks.map(t => [t.id, isTaskBlocked(t)]));
                             if (isDone) {
                                 nodeData.status = 'In Progress';
+                                nodeData.absorbed = false;
+                                delete nodeData.absorbedAt;
                                 if (nodeData.sprintCompleted) delete nodeData.sprintCompleted;
                             } else {
+                                if (typeof window.absorbTaskIntoCore === 'function') {
+                                    window.absorbTaskIntoCore(nodeData.id);
+                                    if (well.isWell) triggerWellCollapsePing(nodeData);
+                                    const unblockedTasks = evaluateTaskUnblocking(preSaveBlocked);
+                                    triggerUnblockPing(unblockedTasks);
+                                    showToast(well.isWell ? `Blocker Well dissolved! "${escapeHtml(nodeData.title)}" absorbed.` : `Task "${escapeHtml(nodeData.title)}" absorbed into core.`, well.isWell ? "fa-atom" : "fa-check", well.isWell ? "text-rose-400" : "text-emerald-400");
+                                    return;
+                                }
                                 nodeData.status = 'Completed';
+                                nodeData.absorbed = true;
+                                nodeData.absorbedAt = new Date().toISOString();
                                 if (well.isWell) triggerWellCollapsePing(nodeData);
                             }
                             const unblockedTasks = evaluateTaskUnblocking(preSaveBlocked);

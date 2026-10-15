@@ -79,18 +79,37 @@ import { escapeHtml, showToast } from "../core/utils.js";
             if (selectedTaskIds.size === 0) return;
             const preSaveBlocked = new Map(state.tasks.map(t => [t.id, isTaskBlocked(t)]));
             let count = 0;
+            const tasksToAbsorb = [];
             selectedTaskIds.forEach(id => {
                 const task = state.tasks.find(t => t.id === id);
                 if (task) {
+                    const wasDone = task.status === 'Completed';
                     task.status = newStatus;
-                    if (newStatus !== 'Completed' && task.sprintCompleted) {
-                        delete task.sprintCompleted;
+                    if (newStatus === 'Completed') {
+                        if (!wasDone) {
+                            tasksToAbsorb.push(task.id);
+                        } else {
+                            task.absorbed = true;
+                            task.absorbedAt = new Date().toISOString();
+                        }
+                    } else {
+                        task.absorbed = false;
+                        delete task.absorbedAt;
+                        if (task.sprintCompleted) {
+                            delete task.sprintCompleted;
+                        }
                     }
                     task.updates = task.updates || [];
                     task.updates.push({ date: new Date().toISOString(), text: `Batch status changed to ${newStatus}.` });
                     count++;
                 }
             });
+
+            if (tasksToAbsorb.length > 0 && typeof window.absorbTaskIntoCore === 'function') {
+                tasksToAbsorb.forEach(taskId => {
+                    window.absorbTaskIntoCore(taskId);
+                });
+            }
 
             const unblockedTasks = evaluateTaskUnblocking(preSaveBlocked);
             saveWorkspace();

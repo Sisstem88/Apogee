@@ -169,6 +169,64 @@
         .task-node:active { cursor: grabbing; }
         .node-label { font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, sans-serif; fill: var(--theme-text, #f8fafc); font-size: 12px; font-weight: 600; pointer-events: none; paint-order: stroke fill; stroke: var(--theme-bg, rgba(15, 23, 42, 0.95)); stroke-width: 3.5px; stroke-linejoin: round; text-shadow: 0px 2px 5px rgba(0,0,0,0.9); text-anchor: middle; transition: fill 0.3s, opacity 0.3s; }
         .core-glow { filter: drop-shadow(0 0 15px var(--core-glow, rgba(56, 189, 248, 0.4))); }
+        .core-node { cursor: grab; transition: fill 0.3s ease, stroke 0.4s ease; }
+        .core-node:active { cursor: grabbing; }
+
+        /* Solar Corona (100% Core Completion Aura) */
+        @keyframes corona-pulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; filter: drop-shadow(0 0 18px var(--core-glow, rgba(56, 189, 248, 0.5))); }
+            50% { transform: scale(1.09); opacity: 1; filter: drop-shadow(0 0 30px var(--core-glow, rgba(56, 189, 248, 0.85))); }
+        }
+        @keyframes corona-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes corona-flares-shimmer {
+            0%, 100% { opacity: 0.65; stroke-width: 2px; }
+            50% { opacity: 1; stroke-width: 2.8px; }
+        }
+        .core-corona-container {
+            pointer-events: none;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .core-corona-halo {
+            transform-origin: 0px 0px;
+            animation: corona-pulse 4.5s infinite ease-in-out;
+            pointer-events: none;
+        }
+        .core-corona-flares {
+            transform-origin: 0px 0px;
+            animation: corona-spin 45s infinite linear;
+            pointer-events: none;
+        }
+        .corona-ray {
+            stroke: var(--core-stroke, #38bdf8);
+            stroke-width: 2px;
+            stroke-linecap: round;
+            opacity: 0.85;
+            filter: drop-shadow(0 0 6px var(--core-glow, rgba(56, 189, 248, 0.6)));
+            animation: corona-flares-shimmer 3s infinite ease-in-out;
+        }
+        .iteration-ring-track {
+            fill: none;
+            transition: stroke 0.3s ease;
+        }
+        .iteration-ring-progress {
+            fill: none;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1), stroke 0.4s ease;
+        }
+        .iteration-ring-sealed {
+            filter: drop-shadow(0 0 6px var(--core-glow, rgba(56, 189, 248, 0.65)));
+        }
+        .accretion-ghost-node, .accretion-ripple, .corona-ignition-pulse {
+            pointer-events: none;
+        }
+        body.animations-disabled .core-corona-halo,
+        body.animations-disabled .core-corona-flares,
+        body.animations-disabled .corona-ray {
+            animation: none !important;
+        }
         .task-icon-container { display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; color: white; font-size: 14px; pointer-events: none; }
 
         .toggle-checkbox:checked { right: 0; border-color: var(--theme-accent, #38bdf8) !important; }
