@@ -224,6 +224,7 @@ async function run() {
         const newCoreCount = await evalScript(`window.state.cores.length`);
         testResults.push({ name: `Add Core Action: cores=${newCoreCount}`, pass: newCoreCount === 2 });
 
+        const initialTaskCount = await evalScript(`window.state.tasks.length`);
         await evalScript(`
             const cb = document.querySelector('.form-core-check');
             if (cb) cb.checked = true;
@@ -231,7 +232,7 @@ async function run() {
             document.getElementById('add-task-form').dispatchEvent(new Event('submit'));
         `);
         const newTaskCount = await evalScript(`window.state.tasks.length`);
-        testResults.push({ name: `Add Task Action: tasks=${newTaskCount}`, pass: newTaskCount === 2 });
+        testResults.push({ name: `Add Task Action: tasks=${newTaskCount}`, pass: newTaskCount === initialTaskCount + 1 });
     } catch (e) {
         testResults.push({ name: `Add Core/Task Actions`, pass: false, error: e.message });
     }
@@ -433,6 +434,8 @@ async function run() {
             window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
             const statusAfterC = target.status;
             results.toggleStatus = (initialStatus !== statusAfterC && statusAfterC === 'Completed');
+            // Toggle back to active orbit so it remains an active satellite for cycling
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
 
             // Test 5: Cycle Satellites ('J' & 'K')
             const idBeforeJ = Array.from(window.selectedTaskIds)[0];
@@ -609,8 +612,8 @@ async function run() {
                 // 1. Initial State: orbitalClusteringEnabled is true, cluster threshold is 8
                 results.initialConfig = (window.state.orbitalClusteringEnabled !== false) && (window.state.orbitalClusterThreshold === 8);
 
-                // Count existing outer tasks for this core
-                const existingOuterCount = window.state.tasks.filter(t => t.coreIds && t.coreIds[0] === coreId && t.phase === 'outer').length;
+                // Count existing active outer tasks for this core
+                const existingOuterCount = window.state.tasks.filter(t => !t.absorbed && t.status !== 'Archived' && t.coreIds && t.coreIds[0] === coreId && t.phase === 'outer').length;
 
                 // 2. Add 10 tasks to the outer orbit of core 0 to trigger clustering (>8 threshold)
                 const baseId = Date.now();

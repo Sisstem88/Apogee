@@ -516,7 +516,11 @@ function main(argv = process.argv.slice(2)) {
     }
 
     if (command === '--version' || command === '-V' || command === 'version') {
-        console.log('apogee v1.0.0 (Celestial CLI)');
+        let ver = '1.1.0';
+        try {
+            ver = JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')).version || ver;
+        } catch (e) {}
+        console.log(`apogee v${ver} (Celestial CLI)`);
         process.exit(0);
     }
 
