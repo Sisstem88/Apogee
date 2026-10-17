@@ -18,6 +18,8 @@
   Natural priority rings, zero-clutter task accretion, blocker gravity wells, and permanent local-first ownership.
 </p>
 
+<img src="docs/assets/hero-workspace.png" alt="Apogee Spatial Workspace — Cores, 3 Priority Rings, Subtask Moons, Blocker Wells & Radar Minimap" width="100%" />
+
 </div>
 
 ---
@@ -212,6 +214,12 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 └──────────────────────────────────┴──────────────────────────────────┘
 ```
 
+<div align="center">
+  <img src="docs/assets/demo-accretion.gif" alt="Task Accretion Spiral & 4 Milestone Completion Visual Styles" width="92%" />
+  <br/>
+  <sub><i>Task accretion inward spiral & live switching across all 4 Milestone Completion Styles (Solar Prominence, Supernova Pulsar, Dyson Swarm, Stellar Hybrid).</i></sub>
+</div>
+
 ---
 
 ### 🔴 3.3 Blocker Wells, Dependency Cords & Multi-Core Tethering
@@ -286,6 +294,12 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 * **Multi-Select Lasso & Batch Action Dock (`Shift + Drag`)**: Draw a selection lasso around multiple orbiters to open the bottom Batch Action Dock for bulk ring migration, status updates, tagging, or deletion.
 * **Solo Focus Mode & Accordion Collapse**: Isolate a single Core by dimming the rest of the workspace, or collapse individual priority rings and entire Cores into compact summary orbs.
 
+<div align="center">
+  <img src="docs/assets/demo-radial-quickadd.gif" alt="6-Way Radial Context HUD & In-Canvas Quick Add Demo" width="92%" />
+  <br/>
+  <sub><i>Spawning the 6-Way Radial Context HUD (`Space`) and creating a new orbiter directly at cursor with In-Canvas Quick Add (`N` / Double-Click).</i></sub>
+</div>
+
 ---
 
 ### 📄 3.7 Spec Canvas & Markdown Architecture Studio
@@ -294,6 +308,12 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 * **Split-Pane Markdown Editor (`Ctrl + E`)**: Side-by-side editing and live GitHub Flavored Markdown (GFM) preview supporting tables, code blocks, and architectural notes.
 * **Wide Spec Studio (`Alt + Enter`)**: Expands the inspector into a full-width, distraction-free writing studio linked directly to your Core milestones.
 * **One-Click Checklist Promotion**: Draft implementation steps using standard Markdown `- [ ]` checklists, then click **Convert Checklists to Moons** to automatically promote every item into an orbiting subtask moon on the canvas.
+
+<div align="center">
+  <img src="docs/assets/demo-dual-view-spec.gif" alt="Dual-View Toggle (Spatial Canvas vs Flat List View) & Wide Split-Pane Spec Studio" width="92%" />
+  <br/>
+  <sub><i>Toggling between the 2D Spatial Canvas and High-Density Flat List View (`L`), plus editing technical specs in the Wide Split-Pane Markdown Studio.</i></sub>
+</div>
 
 ---
 
@@ -342,6 +362,12 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 │ • Hackerman Matrix     │                       │                       │
 └────────────────────────┴───────────────────────┴───────────────────────┘
 ```
+
+<div align="center">
+  <img src="docs/assets/demo-palette-themes.gif" alt="Universal Command Palette (Ctrl+K) & 17 Sensory-Conscious Themes Showcase" width="92%" />
+  <br/>
+  <sub><i>Searching via the Universal Command Palette (`Ctrl+K`) and live-switching across Ristretto, Catppuccin Mocha, Nord Arctic, Amberbyte CRT, and High-Contrast ADHD themes.</i></sub>
+</div>
 
 ---
 
@@ -505,7 +531,8 @@ Apogee/
 │
 ├── src-tauri/             # Rust native desktop backend & OS window configuration
 ├── public/                # Vendored offline dependencies (Tailwind, D3, Chart.js, JSZip)
-├── docs/                  # Authoritative documentation suite
+├── docs/                  # Authoritative documentation suite & visual demo assets
+│   ├── assets/            # High-res hero screenshot & animated feature walkthrough GIFs
 │   ├── USER_GUIDE.md      # End-user guide and spatial workflow tutorials
 │   ├── USER_MANUAL.md     # Technical & architectural reference manual
 │   └── KEYBINDINGS.md     # Complete keyboard navigation reference
