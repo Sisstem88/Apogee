@@ -3,43 +3,47 @@
 <img src="apogee_icon.svg" alt="Apogee Logo" width="160" height="160" />
 
 # Apogee
-### Spatial Project and Task Management
+### Spatial Project & Task Management Powered by Natural Visual Gravity
 
+[![Version](https://img.shields.io/badge/Version-v1.1.0-00E5FF?style=for-the-badge)](https://github.com/AnxAnd/Apogee)
 [![Architecture](https://img.shields.io/badge/Architecture-Tauri%20v2%20%2B%20Vite-00E5FF?style=for-the-badge&logo=tauri&logoColor=white)](https://github.com/AnxAnd/Apogee)
 [![Interactive Engine](https://img.shields.io/badge/Physics%20Engine-D3.js%20Force%20%2B%20Polar%20Orbits-FF5722?style=for-the-badge&logo=d3.js&logoColor=white)](https://github.com/AnxAnd/Apogee)
-[![Persistence](https://img.shields.io/badge/Persistence-Canonical%20Git%20JSON-10B981?style=for-the-badge&logo=git&logoColor=white)](https://github.com/AnxAnd/Apogee)
+[![Local First](https://img.shields.io/badge/Storage-100%25%20Local%20First%20Git%20JSON-10B981?style=for-the-badge&logo=git&logoColor=white)](https://github.com/AnxAnd/Apogee)
 [![Visual Styles](https://img.shields.io/badge/Core%20Completion-4%20Visual%20Styles-F59E0B?style=for-the-badge)](https://github.com/AnxAnd/Apogee)
 [![Themes](https://img.shields.io/badge/Themes-17%20Palettes%20%2B%20Studio-A855F7?style=for-the-badge)](https://github.com/AnxAnd/Apogee)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
 <p align="center">
-  <b>Organize work through natural visual gravity:</b><br/>
-  Prioritize intuitively, clear completed clutter automatically, and celebrate project milestones.
+  <b>Stop managing flat lists. Organize work through spatial physics.</b><br/>
+  Natural priority rings, zero-clutter task accretion, blocker gravity wells, and permanent local-first ownership.
 </p>
 
 </div>
 
 ---
 
-## 📖 Overview
+## 🌌 1. Why Apogee?
 
-**Apogee** is a visual, spatial project and task management system designed to bring clarity, momentum, and focus to your work. Whether you are leading a product team, designing a creative campaign, managing software milestones, or organizing personal projects, Apogee provides an intuitive space where priorities are immediately visible and milestones feel rewarding to achieve.
+Modern task management tools struggle with three fundamental problems:
 
-Instead of navigating flat lists or sprawling horizontal boards, Apogee organizes work around central anchors called **Cores**:
+1. **Flat List Fatigue**: Linear boards (Kanban columns, P1/P2/P3 spreadsheets) treat every task with identical visual weight, hiding critical bottlenecks and creating cognitive overwhelm.
+2. **Completed Clutter**: Finished tasks pile up in "Done" columns, consuming valuable screen space and generating visual noise around active work.
+3. **Cloud Lock-In**: Proprietary SaaS databases hold your project history hostage behind subscriptions, requiring internet access just to view or update your next action.
 
-* **Natural Spatial Prioritization**: Tasks revolve around your Cores across three distance-based rings: **Focus** for active work, **Up Next** for staged items, and **Backlog** for future ideas. Priorities are understood at a glance through proximity.
-* **Clutter-Free Progress**: When tasks are finished, they are absorbed into the Core. Completed items clear from the orbital paths automatically, while the Core's progress gauge visibly fills as milestones near completion.
-* **Iterative Sprint Cycles**: Completed milestones seal with a radiant glow, preserving a permanent record of past cycles. Adding new work seamlessly advances the project to the next iteration.
-* **Universal & Accessible**: Designed with 17 sensory-conscious themes (including low-stimulation, ADHD high-contrast, and colorblind palettes), full keyboard-first navigation, and an instant toggle between a 2D spatial canvas and a structured spreadsheet view.
-* **Local-First & Private**: Your data is always yours. Apogee stores projects locally in lightweight `.apogee` JSON files with optional zero-cost team synchronization via standard Git repositories.
+**Apogee reimagines project and task management as a living spatial system:**
+
+* **Proximity is Priority**: Tasks physically revolve around high-level milestones (**Cores**) across 3 distance-based rings: **Focus** (active work), **Up Next** (staged), and **Backlog** (future horizon). Priorities are understood at a glance through distance.
+* **Physical WIP Limits**: The inner **Focus** ring has a strictly limited geometric circumference (`160px` radius). Overloading it creates immediate visual crowding, naturally protecting you and your team from taking on too much concurrent work.
+* **Accretion Clears the Path**: Finished work spirals inward and is absorbed into the Core. It clears orbital clutter immediately while visibly advancing the Core's 360° completion gauge.
+* **Zero Cloud Lock-In**: Everything lives in human-readable, canonical `.apogee` JSON files on your disk—or runs completely offline from a single `2.2 MB` standalone `apogee.html` bundle. Sync with your team at zero cost using standard Git repositories.
 
 ---
 
-## ⚡ Architecture & System Flow
+## ⚡ 2. Visual Architecture & Spatial Mental Model
 
-Apogee is built with a dual-runtime architecture combining a high-performance 2D force simulation with a deterministic local-first storage and synchronization engine:
+Apogee combines a 60 FPS 2D polar force simulation with a deterministic three-tier local-first storage and Git synchronization engine:
 
-```
+```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │                                  APOGEE SYSTEM OVERVIEW                                │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
@@ -47,9 +51,9 @@ Apogee is built with a dual-runtime architecture combining a high-performance 2D
 │   [ SPATIAL WORKSPACE CANVAS ]                                                         │
 │   ┌────────────────────────────────────────────────────────────────────────────────┐   │
 │   │                                                                                │   │
-│   │   Backlog Ring (Outer Priority) ─────────────────────────┐                     │   │
-│   │   Up Next Ring (Staged Work) ──────────────────────┐     │                     │   │
-│   │   Focus Ring (Active WIP) ──────────────────┐      │     │                     │   │
+│   │   Backlog Ring (Outer Priority — 480px) ─────────────────┐                     │   │
+│   │   Up Next Ring (Staged Work — 320px) ──────────────┐     │                     │   │
+│   │   Focus Ring (Active WIP — 160px) ──────────┐      │     │                     │   │
 │   │                                             ▼      ▼     ▼                     │   │
 │   │        [Task]        [Task]               (Focus) (Next) (Backlog)             │   │
 │   │           \            /                     │      │       │                  │   │
@@ -60,21 +64,21 @@ Apogee is built with a dual-runtime architecture combining a high-performance 2D
 │   │          └──────────────┘ ─── 4 Visual Completion Styles on 100%               │   │
 │   │                 │                                                              │   │
 │   │                 ▼                                                              │   │
-│   │         Dependency Cords & Blocker Detection                                  │   │
+│   │         Dependency Cords, Blocker Wells & Subtask Moons                        │   │
 │   │                                                                                │   │
 │   └────────────────────────────────────────────────────────────────────────────────┘   │
 │                                           │                                            │
 │   [ DUAL RUNTIME ENVIRONMENTS ]           │ Dynamic Level of Detail (LoD 0.1x - 4.0x)  │
 │   ┌──────────────────────────────────┐    │ Smooth 60 FPS D3 Force Simulation Loop     │
 │   │ Desktop Application (Tauri v2)   │◀───┼────────────────────────────────────────────┤
-│   │ • Lightweight native performance │    │ Standalone Web Application                 │
-│   │ • Direct local file operations   │    │ • Single-file distribution (`apogee.html`) │
-│   │ • Frameless minimalist window   │    │ • Zero external dependencies at runtime    │
+│   │ • Lightweight native performance │    │ Standalone Single-File Web                 │
+│   │ • Direct local file operations   │    │ • Self-contained 2.2 MB `apogee.html`      │
+│   │ • Frameless minimalist window    │    │ • Zero external network dependencies       │
 │   └──────────────────────────────────┘    └────────────────────────────────────────────┘
 │                     │                                           │                      │
 │   [ THREE-TIER LOCAL-FIRST STORAGE ]                            │                      │
 │   ┌─────────────────────────────────────────────────────────────▼──────────────────┐   │
-│   │ 1. Synchronous Cache (`localStorage` for instant application resume)           │   │
+│   │ 1. Synchronous Cache (`localStorage` for instant <50ms application resume)     │   │
 │   │ 2. Structured Database (`IndexedDB` / `ApogeeDB` for assets & workspaces)      │   │
 │   │ 3. Native Disk Storage (`.apogee` JSON files for direct project portability)   │   │
 │   └────────────────────────────────────────────────────────────────────────────────┘   │
@@ -82,22 +86,17 @@ Apogee is built with a dual-runtime architecture combining a high-performance 2D
 │   [ TEAM COLLABORATION & DEVELOPER TOOLING ]                                           │
 │   ┌────────────────────────────────────────────────────────────────────────────────┐   │
 │   │ • Canonical JSON Serialization: Alphabetical key ordering for clean diffs      │   │
-│   │ • 3-Way AST Merge: Intelligent conflict resolution for distributed workspaces   │   │
+│   │ • 3-Way AST Merge: Intelligent conflict resolution for distributed workspaces  │   │
 │   │ • GitHub Sync: Direct team sync using standard Git repositories                │   │
-│   │ • CLI Companion: Manage tasks, change status, and view status from terminal    │   │
+│   │ • CLI Companion: Manage tasks, update status, and run Git hooks from terminal  │   │
 │   └────────────────────────────────────────────────────────────────────────────────┘   │
 │                                                                                        │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
----
+### 🎯 Cores, Orbiters & Subtask Moons
 
-## 🌟 Core Capabilities
-
-### 🎯 1. Cores, Orbiters & Subtasks
-> *An intuitive visual hierarchy designed for clear spatial reasoning.*
-
-```
+```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │                                   PROJECT HIERARCHY                                    │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
@@ -108,9 +107,9 @@ Apogee is built with a dual-runtime architecture combining a high-performance 2D
 │   │                                                                                    │
 │   ├── ORBITERS (TASKS)                                                                 │
 │   │   Actionable tasks arranged in three distance-based priority rings:                │
-│   │   • Focus (Inner Ring)    : Active in-progress work (strictly limited WIP space)   │
-│   │   • Up Next (Middle Ring) : Staged items ready to execute next                     │
-│   │   • Backlog (Outer Ring)  : Prospective ideas, backlog items, and future scope     │
+│   │   • Focus (Inner Ring — 160px)    : Active in-progress work (strict WIP space)     │
+│   │   • Up Next (Middle Ring — 320px) : Staged items ready to execute next             │
+│   │   • Backlog (Outer Ring — 480px)  : Prospective ideas, backlog, and future scope   │
 │   │   │                                                                                │
 │   │   └── SUBTASK MOONS (MICRO-CHECKLISTS)                                             │
 │   │       Granular sub-steps and verification items that orbit directly around tasks.  │
@@ -119,22 +118,26 @@ Apogee is built with a dual-runtime architecture combining a high-performance 2D
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* **Cores**: High-level initiatives and milestones that serve as gravitational centers. A Core’s visual mass, boundary glow, and concentric iteration rings reflect overall progress and health.
-* **Orbiters**: Discrete tasks revolving around their parent Core. Status is communicated through clean colorways: Active (Cyan), Staged (Violet), Completed (Emerald), Blocked (Red), and On Hold (Amber).
+* **Cores**: High-level initiatives and milestones that serve as gravitational centers. A Core’s visual mass, boundary glow, and concentric iteration rings reflect overall progress and urgency.
+* **Orbiters**: Discrete tasks revolving around their parent Core. Status is communicated through crisp colorways: Active (Cyan), Staged (Violet), Completed (Emerald), Blocked (Red), and On Hold (Amber).
 * **Subtask Moons**: Granular checklist items that rotate as dedicated satellite nodes around their parent task. Toggle subtasks directly on the canvas without opening drawers or context-switching.
-* **3 Priority Rings**:
-  * **Focus (Inner Ring — 160px)**: Active Work-In-Progress. Limited geometric circumference provides a natural physical constraint against taking on too much concurrent work.
-  * **Up Next (Middle Ring — 320px)**: Staged tasks prioritized for execution once focus capacity frees up.
-  * **Backlog (Outer Ring — 480px)**: Dedicated area for upcoming ideas, backlog items, and future iterations.
+* **Dynamic Level of Detail (LoD `0.1x` – `4.0x`) & Radar Minimap**:
+  * `< 50% Zoom`: Tasks simplify into compact status indicators and cluster heatmaps for macro roadmap planning.
+  * `50% – 120% Zoom`: Balanced task cards displaying titles, status rings, and iteration badges.
+  * `> 120% Zoom`: Micro-verification view exposing subtask moon labels, Fibonacci story points, and due dates.
+  * **Interactive Radar Minimap**: Window-resize-synchronized corner spatial radar providing live viewport bounds and one-click camera teleportation across large multi-core workspaces.
+  * **Zero-Drain Idle Render Sleep**: The 60 FPS D3 force simulation automatically pauses `requestAnimationFrame` when the window or tab is backgrounded (`visibilitychange`) or switched to List View, ensuring zero idle CPU or laptop battery drain.
 
 ---
 
-### 🌀 2. Task Accretion & Mass Absorption
+## 🌟 3. The 10 Hero Features (Detailed Deep Dive)
+
+### 🌀 3.1 Task Accretion & Mass Absorption
 > *Eliminate visual clutter by absorbing finished work directly into the Core.*
 
-As tasks are completed, they do not clutter your workspace. Instead, Apogee absorbs completed tasks into the center of the Core:
+When tasks are completed, they do not sit around cluttering your workspace. Instead, Apogee absorbs completed tasks directly into the center of their parent Core:
 
-```
+```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │ TASK ACCRETION WORKFLOW                                                                │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
@@ -147,7 +150,7 @@ As tasks are completed, they do not clutter your workspace. Instead, Apogee abso
 │              ▼                                                                         │
 │   [ Inward Spiral Animation ]                                                          │
 │   ┌───────────────────────┐                                                            │
-│   │ Task smoothly glides  │ ──▶ Clears visual clutter from orbit lanes                 │
+│   │ Task smoothly glides  │ ──▶ Clears visual clutter from active orbit lanes          │
 │   │ into center of Core   │                                                            │
 │   └──────────┬────────────┘                                                            │
 │              │                                                                         │
@@ -160,18 +163,16 @@ As tasks are completed, they do not clutter your workspace. Instead, Apogee abso
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* **Smooth Inward Absorption**: Marking a task complete (via keyboard shortcut `C`, the batch dock, the inspector, or the CLI) triggers an inward spiral into the Core.
-* **Dynamic Core Mass**: Once absorbed, the task clears from active orbit lanes while remaining safely recorded in state. The Core's circumference progress gauge advances toward 100%.
-* **Fully Reversible**: Absorbed tasks can be ejected back into orbit at any time without data loss.
+* **Smooth Inward Absorption**: Marking a task complete (via keyboard shortcut `C`, the 6-Way Radial HUD, the batch dock, the inspector, or the CLI) triggers an inward logarithmic spiral into the Core.
+* **Dynamic Core Mass**: Once absorbed, the task clears from active orbit lanes while remaining safely recorded in state. The Core's 360° circumference progress gauge advances toward 100%.
+* **Fully Reversible**: Absorbed tasks can be inspected or ejected back into active orbit at any time without data loss.
 
 ---
 
-### 🪐 3. Concentric Iteration Rings
-> *Sprint cycles tracked as visual milestone rings.*
+### 🪐 3.2 Concentric Iteration Rings & 4 Visual Completion Styles
+> *Sprint cycles tracked as permanent milestone rings, rewarded with selectable completion visuals.*
 
-Apogee visualizes iterative cycles through permanent concentric rings around each Core:
-
-```
+```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │ CONCENTRIC ITERATION RINGS (SPRINT TRACKING)                                           │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
@@ -187,54 +188,36 @@ Apogee visualizes iterative cycles through permanent concentric rings around eac
 │         │  └──────────────────────────────────────────────────────┘  │                 │
 │         └────────────────────────────────────────────────────────────┘                 │
 │                                                                                        │
-│   Cycle Completion: All tasks absorbed ──▶ Ring seals with radiant glow                │
+│   Cycle Completion: All tasks absorbed ──▶ Ring seals & empty orbit guides collapse    │
 │   Cycle Iteration : Adding new work    ──▶ Core reopens and generates Ring N+1         │
 │                                                                                        │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* **Visual History of Work**: Each iteration cycle forms a dedicated concentric ring hugging the perimeter of the Core.
-* **Sealed Milestones**: Reaching 100% completion permanently seals the iteration ring with a glowing emerald border.
-* **Automatic Roll-Over**: When new tasks are added to a sealed Core, it automatically advances to iteration $N+1$, opening a fresh outer ring while preserving the visual record of previous sprints.
+* **Visual History of Work**: Each completed sprint cycle forms a permanent concentric ring hugging the perimeter of the Core. Adding new work to a completed Core automatically advances to iteration $N+1$.
+* **Dynamic Orbit Ring Collapse**: When a Core reaches 100% completion, its empty priority orbit guide lines smoothly collapse and fade out so completed initiatives float cleanly without vacant lines.
+* **Four Selectable Completion Styles**: When an iteration hits 100%, celebrate delivery with one of four real-time visual styles configurable in Workspace Settings:
 
----
-
-### 🎆 4. Four Visual Completion Styles
-> *Distinct visual celebrations when a milestone reaches 100% completion.*
-
-When all tasks within an iteration are completed, the Core activates one of four user-selectable visual styles:
-
-```
+```text
 ┌──────────────────────────────────┬──────────────────────────────────┐
-│ 1. SOLAR PROMINENCE              │ 2. SUPERNOVA PULSAR              │
+│ 1. SOLAR PROMINENCE (`solar`)    │ 2. SUPERNOVA PULSAR (`pulsar`)   │
 │ • Pulsating dynamic corona halo  │ • Sweeping dual light beams      │
 │ • Rotating flare rays            │ • Radiant focal beacon           │
 │ • Magnetic loop prominences      │ • Energetic particle pulses      │
 ├──────────────────────────────────┼──────────────────────────────────┤
-│ 3. DYSON SWARM                   │ 4. STELLAR HYBRID                │
+│ 3. DYSON SWARM (`dyson`)         │ 4. STELLAR HYBRID (`hybrid`)     │
 │ • High-tech containment lattice  │ • Grand unified visual spectacle │
 │ • Counter-rotating rings         │ • Combines Living Corona halo,   │
 │ • Orbiting energy collectors     │   Pulsar beams, and Dyson swarm  │
 └──────────────────────────────────┴──────────────────────────────────┘
 ```
 
-* **Instant Switching**: Choose your preferred completion style in Workspace Settings with real-time updates across all active Cores.
-
 ---
 
-### 💫 5. Dynamic Orbit Ring Collapse
-> *Automated workspace decluttering for completed milestones.*
+### 🔴 3.3 Blocker Wells, Dependency Cords & Multi-Core Tethering
+> *Immediate visual feedback for mission-critical bottlenecks and cross-team dependencies.*
 
-* When a Core reaches 100% completion, its empty priority orbit guide lines smoothly collapse and fade out.
-* Completed initiatives float cleanly in the workspace without vacant lines cluttering your view.
-* Adding a new task instantly expands the rings back to full scale with a smooth transition.
-
----
-
-### 🔴 6. Critical Path Blockers & Dependencies
-> *Immediate visual feedback for mission-critical bottlenecks.*
-
-```
+```text
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │ DEPENDENCY VISUALIZATION & BLOCKER DETECTION                                           │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
@@ -249,33 +232,77 @@ When all tasks within an iteration are completed, the Core activates one of four
 │                          ▼                                                             │
 │             CRITICAL PATH BLOCKER WELL                                                 │
 │             • Visual highlight with elevated collision radius                          │
-│             • Connective energy cords illustrate dependency flow                       │
-│             • One-click Quick Resolve to unblock downstream tasks                      │
+│             • Connective bezier cords illustrate dependency flow                       │
+│             • One-click Quick Resolve sends unblock ping to downstream tasks           │
 │                                                                                        │
 └────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* **Dependency Cords**: Visual connective lines link tasks together to illustrate prerequisite flows.
-* **Blocker Wells**: When a task blocks multiple downstream items, it renders with an elevated collision boundary and a prominent warning highlight, making bottlenecks impossible to overlook.
-* **⚡ One-Click Quick Resolve**: Click the blocker warning to dissolve the block and unlock all downstream tasks in a single action.
+* **Dependency Cords**: Dynamic bezier tension lines link dependent tasks to illustrate prerequisite execution order.
+* **Blocker Wells**: Tasks that block downstream work render inside localized gravitational depressions with an elevated collision radius and crimson warning aura, making bottlenecks impossible to overlook.
+* **⚡ One-Click Quick Resolve & Unblock Pings**: Resolving a blocker dissolves the well and fires a radiant green energy pulse along dependency cords to automatically unblock downstream tasks.
+* **Multi-Core Gravitational Tethering**: Cross-cutting tasks can belong to multiple Cores simultaneously, hovering in the gravitational equilibrium zone between parent initiatives tethered by dual harmonic lines.
 
 ---
 
-### ❄️ 7. Inactivity Decay & The Event Horizon
-> *Automatic detection for neglected backlog items.*
+### ❄️ 3.4 Inactivity Decay, The Event Horizon & Historical Vault
+> *Automated detection and archival for neglected backlog items with zero data loss.*
 
-* **Inactivity Tracking**: Tasks resting untouched in the outer Backlog ring for 30+ days gradually cool in color and display an age counter (e.g. `❄️ 42d`).
-* **The Event Horizon**: Stale, neglected items drift toward the perimeter of the workspace.
-* **Bulk Archive**: Sweep decaying items into the workspace archive with a single click.
+* **Inactivity Cooling**: Tasks resting untouched in the outer Backlog ring (default `30+ days`) gradually cool in color, slow their orbital velocity, and display an age badge (e.g., `❄️ 42d`).
+* **The Event Horizon**: Stale items drift toward the outer perimeter where they can be swept in bulk out of active lanes—or re-energized back to full warmth with a single click.
+* **Historical Vault Archive**: Both **Completed and Archived Cores**, retired sprint iterations, and archived Event Horizon tasks are preserved in the **Vault**, complete with an interactive historical canvas preview, search, and one-click restoration back to the active workspace.
 
 ---
 
-### 📐 8. Effort Estimation & Telemetry Analytics
-> *Consistent effort estimation and milestone analytics.*
+### ⚡ 3.5 Dual-View Engine: Spatial Canvas ⟷ High-Density List View
+> *Spatial visualization for strategic planning; high-density spreadsheet speed for sprint audits.*
 
+```text
+┌───────────────────────────┐                       ┌───────────────────────────┐
+│      SPATIAL CANVAS       │ ◀─── Key: 'L' ────▶   │      FLAT LIST VIEW       │
+│ Interactive 2D workspace  │                       │ Structured tabular grid   │
+│ with natural priority     │                       │ with sorting, filters,    │
+│ rings and dynamic zoom    │                       │ and high-density details  │
+└───────────────────────────┘                       └───────────────────────────┘
 ```
+
+* Press **`L`** at any moment to toggle instantaneously between the 2D Spatial Canvas and the structured **Flat List View**.
+* Retains both active and **Completed** Core milestones (and their associated tasks) so teams can audit delivered work alongside in-flight tasks, filtering out only archived records.
+* Sort and filter by Type, Title, Category, Status, Priority Ring, Fibonacci Story Points (OEI), and Due Date, with real-time bidirectional synchronization.
+
+---
+
+### 🎯 3.6 Rapid Canvas Interaction: 6-Way Radial HUD, Quick Add & Batch Lasso
+> *Fitts's Law flick menus, cursor-anchored spawning, and bulk spatial manipulation.*
+
+* **Six-Way Radial Context HUD (`Space` / Right-Click)**: Spawns a circular pie menu centered directly on any task or Core for rapid flick actions:
+  * 🟢 **Complete / Dissolve Well** (`C`): Accrete task into its parent Core.
+  * 🟡 **Focus Ring** (`1`): Promote inward to active WIP.
+  * 🔵 **Up Next Ring** (`2`): Stage in the middle ring.
+  * 🟣 **Backlog Ring** (`3`): Push outward to the backlog ring.
+  * 🔍 **Inspect** (`Enter`): Open the deep metadata drawer.
+  * 🔴 **Block / Hold**: Toggle blocker or on-hold state.
+* **In-Canvas Quick Add (`N` / Double-Click)**: Double-clicking anywhere on the canvas (or pressing `N`) spawns a floating input node at your cursor, automatically snapping to the nearest Core and priority ring by geometric proximity.
+* **Multi-Select Lasso & Batch Action Dock (`Shift + Drag`)**: Draw a selection lasso around multiple orbiters to open the bottom Batch Action Dock for bulk ring migration, status updates, tagging, or deletion.
+* **Solo Focus Mode & Accordion Collapse**: Isolate a single Core by dimming the rest of the workspace, or collapse individual priority rings and entire Cores into compact summary orbs.
+
+---
+
+### 📄 3.7 Spec Canvas & Markdown Architecture Studio
+> *Write Product Requirement Documents (PRDs) and technical specs directly alongside your tasks.*
+
+* **Split-Pane Markdown Editor (`Ctrl + E`)**: Side-by-side editing and live GitHub Flavored Markdown (GFM) preview supporting tables, code blocks, and architectural notes.
+* **Wide Spec Studio (`Alt + Enter`)**: Expands the inspector into a full-width, distraction-free writing studio linked directly to your Core milestones.
+* **One-Click Checklist Promotion**: Draft implementation steps using standard Markdown `- [ ]` checklists, then click **Convert Checklists to Moons** to automatically promote every item into an orbiting subtask moon on the canvas.
+
+---
+
+### 📐 3.8 Blueprints, Effort Estimation (OEI) & Telemetry Analytics
+> *Standardized project templates, multi-factor Fibonacci sizing, and scientific flow metrics.*
+
+```text
 ┌────────────────────────────────────────────────────────┐
-│                EFFORT ESTIMATION MATRIX                │
+│            ORBIT EFFICIENCY INDEX (OEI)                │
 ├──────────────────────────┬─────────────────────────────┤
 │ PARAMETER                │ HEURISTIC SCALE             │
 ├──────────────────────────┼─────────────────────────────┤
@@ -287,164 +314,218 @@ When all tasks within an iteration are completed, the Core activates one of four
 └────────────────────────────────────────────────────────┘
 ```
 
-* **Effort Estimator (OEI)**: Built-in estimation tool standardizes Fibonacci story points based on time, complexity, and coordination requirements.
-* **Sprint Analytics & Burndown (`S`)**: Velocity tracking, target trajectories, and burndown charts.
-* **Daily Executive Briefing (`B`)**: Generates an instant Markdown summary of completed work, active focus tasks, and blockers for morning check-ins and standups.
+* **Blueprints & Task Templates**: Spin up pre-engineered task templates (*Bug Report, Feature Spike, Research Spike, Operational Task* with pre-populated Markdown sections and default subtask moons) or save entire multi-core workspace structures as reusable blueprints.
+* **Orbit Efficiency Index (OEI)**: Standardizes Fibonacci story points (`1` to `21`) across Execution Time, Technical Complexity, and Coordination Overhead—proportionally scaling the physical radius of task nodes on the canvas.
+* **Telemetry Hub (`M`) & Sprint Analytics (`S`)**: Velocity runways, Cumulative Flow Diagrams (CFD), sprint burndown/burnup trajectories, retrospective logbooks, and stale backlog radars.
+* **Daily Executive Briefing (`B`)**: Generates an instant, copy-ready Markdown standup summary of completed work, active Focus items, and critical blockers in one click.
 
 ---
 
-### 📑 9. Multi-View Engine: Spatial Canvas & Flat List
-> *Seamlessly toggle between a spatial 2D canvas and a structured spreadsheet view.*
+### 🎨 3.9 17 Sensory-Conscious Themes & Live Theme Studio
+> *Crafted for diverse visual environments, neurodivergent focus, and colorblind accessibility.*
 
+```text
+┌────────────────────────────────────────────────────────────────────────┐
+│                       17 BUILT-IN THEME PALETTES                       │
+├────────────────────────┬───────────────────────┬───────────────────────┤
+│ MODERN DARK PALETTES   │ SENSORY & FOCUS       │ COLORBLIND VALIDATED  │
+├────────────────────────┼───────────────────────┼───────────────────────┤
+│ • Default (Deep Space) │ • Sensory Calm        │ • Deuteranopia Safe   │
+│ • Ristretto            │   (Low-Stimulation)   │ • Protanopia Safe     │
+│ • Catppuccin Mocha     │ • High-Contrast Focus │ • Tritanopia Safe     │
+│ • Nord Arctic          │   (ADHD Optimized)    │                       │
+│ • Everforest           │ • Monochrome          │ PLUS:                 │
+│ • Gruvbox Dark         │   Minimalist          │ • Live Theme Studio   │
+│ • Rosé Pine            │                       │   (Custom RGB/HEX     │
+│ • Tokyo Night          │                       │   editor & desktop    │
+│ • Amberbyte CRT        │                       │   theme importer)     │
+│ • Hackerman Matrix     │                       │                       │
+└────────────────────────┴───────────────────────┴───────────────────────┘
 ```
-┌───────────────────────────┐                       ┌───────────────────────────┐
-│      SPATIAL CANVAS       │ ◀─── Key: 'L' ────▶   │      FLAT LIST VIEW       │
-│ Interactive 2D workspace  │                       │ Structured tabular grid   │
-│ with natural priority     │                       │ with sorting, filters,    │
-│ rings and dynamic zoom    │                       │ and high-density details  │
-└───────────────────────────┘                       └───────────────────────────┘
-```
-
-* **Spatial Canvas**: 2D force-directed interactive workspace with dynamic Level of Detail:
-  * `< 50% Zoom`: Tasks simplify to compact status indicators for a high-level overview.
-  * `50% - 120% Zoom`: Standard task cards with titles and status.
-  * `> 120% Zoom`: Expanded detailed cards displaying assignees, story points, and due dates.
-* **Flat List View (`L`)**: Dense, spreadsheet-style table with sortable columns, urgency flags, subtask counts, and instant search filtering.
 
 ---
 
-### 🎨 10. 17 Handcrafted Themes & Theme Studio
-> *Sensory-friendly palettes and an integrated theme editor.*
+### 🔄 3.10 Three-Tier Local-First Storage & Git 3-Way AST Merge
+> *Complete data ownership with deterministic Git serialization for zero-cost team collaboration.*
 
-* **17 Built-In Palettes**:
-  * *Modern Dark Themes*: Ristretto, Catppuccin Mocha, Nord Arctic, Everforest, Gruvbox Dark, Rose Pine, Tokyo Night, Amberbyte CRT, and Hackerman Matrix.
-  * *Neurodivergent & Sensory Focus*: Sensory Calm (Low-Stimulation), High-Contrast Focus (ADHD), and Monochrome Minimalist.
-  * *Colorblind-Safe Palettes*: Deuteranopia, Protanopia, and Tritanopia validated palettes.
-* **Theme Studio**: Custom editor with live RGB/HEX pickers, real-time preview, and support for importing desktop themes.
-
----
-
-### 💻 11. Developer CLI Companion & Git Hooks
-> *Terminal interface and automated commit message processing.*
-
-Apogee includes a command-line companion for managing tasks directly from your shell:
-
-```bash
-# View workspace status in terminal
-apogee status
-
-# Add a task to an initiative
-apogee add "Refactor memory allocator" --core "Core Engine" --priority inner
-
-# Move a task to the active Focus ring
-apogee focus T-12
-
-# Mark a task complete and trigger absorption
-apogee done T-12
-
-# Install git commit hook into repository
-apogee hook install
-```
-
-#### Git Commit Directives
-With the commit hook installed (`apogee hook install`), your commit messages can automatically update task state:
-* `git commit -m "fix: resolve audio thread deadlock [apogee:close:T-12]"` — Absorbs `T-12` into its Core.
-* `git commit -m "feat: begin GPU shader rewrite [apogee:focus:T-15]"` — Promotes `T-15` to the Focus ring.
-* `git commit -m "docs: update manual fixes #T-14"` — Standard GitHub/Linear close syntax.
-
----
-
-### 🔄 12. Deterministic Git Serialization & Team Sync
-> *Use any Git repository as a distributed team database.*
-
-```
+```text
 Local Canvas ──▶ Canonical JSON Engine ──▶ Clean 1-Line Diffs ──▶ Git Remote / GitHub
      ▲                                                                  │
      │                      3-Way AST Merge Engine                      │
      └───────────────── (Base ⟷ Ours ⟷ Theirs Merge) ◀──────────────────┘
 ```
 
-* **Canonical Serialization**: Alphabetically sorted object keys and deterministic ID ordering eliminate file jitter, resulting in clean, readable Git diffs.
-* **Three-Way Merge Engine**: AST-aware merge algorithm comparing `base` (last synced state), `ours` (local changes), and `theirs` (remote changes) to reconcile non-conflicting edits automatically.
-* **GitHub Team Sync**: Connect any GitHub repository for background synchronization with debounced push, automated pull, offline queuing, and remote update beacons.
+1. **Tier 1 — Synchronous Cache (`localStorage`)**: Instant `<50ms` application startup and viewport state recovery.
+2. **Tier 2 — Structured Asset Store (`IndexedDB` / `ApogeeDB`)**: Multi-workspace registry, snapshots, and offline backup history.
+3. **Tier 3 — Native Disk Files (`.apogee` JSON)**: Human-readable project files with alphabetically sorted keys for clean, 1-line Git diffs and cross-platform path persistence across Linux, macOS, and Windows (`HOME`, `USERPROFILE`, `APPDATA`).
+4. **3-Way AST Merge & GitHub Team Sync**: Compares `base` (last synced state), `ours` (local changes), and `theirs` (remote changes) to automatically merge non-conflicting task additions, completions, and edits while preserving all v1.1.0 workspace state (`coreCompletionStyle`, `orbitalClusteringEnabled`, `specDocuments`, `customThemes`, `taskTemplates`, and `sprintHistory`).
 
 ---
 
-### 📝 13. Rich Spec Canvas & Markdown Studio
-> *Dedicated environment for project specifications and documentation.*
+## 🛠️ 4. Developer & Power-User Tooling
 
-* **Split-Pane Markdown Editor**: Side-by-side editing and formatted GitHub Flavored Markdown preview (`Ctrl+E`).
-* **Wide Spec Studio (`Alt+Enter`)**: Expands the inspector into a full-width focused writing environment.
-* **Checklist Promotion**: Write implementation checklists using standard markdown `- [ ]` syntax, then click **Convert Checklists to Moons** to promote every item into an orbiting subtask node.
+### 💻 4.1 Terminal CLI Companion & Git Commit Hooks
+Manage your workspace directly from your terminal, `tmux` session, or editor without switching windows:
 
----
+```bash
+# View workspace status radar, active Cores, and Focus ring tasks
+apogee status
 
-## 🕹️ Keyboard Controls & Navigation
+# Quickly spawn a task into a Core's Focus ring
+apogee add "Refactor memory allocator" --core "Core Engine" --priority inner
 
-Apogee features a comprehensive keyboard navigation system that is active on the canvas and automatically pauses when typing into input fields or modals.
+# Promote an existing task (by ID or title substring) to the Focus ring
+apogee focus T-12
 
-| Shortcut | Action | Description |
-| :--- | :--- | :--- |
-| **`Space`** | **Quick Radial Action HUD** | Spawns a 6-way circular menu centered on the selected task |
-| **`1`** | **Move to Focus Ring** | Moves selected task to the active inner execution ring |
-| **`2`** | **Move to Up Next Ring** | Moves selected task to the staged middle ring |
-| **`3`** | **Move to Backlog Ring** | Moves selected task to the outer backlog ring |
-| **`C`** | **Complete / Accrete** | Toggles Complete and triggers smooth absorption into the Core |
-| **`J` / `K`** | **Cycle Selected Tasks** | Cycles selection forward or backward between tasks |
-| **`L`** | **Toggle Canvas / Flat List** | Switches between the 2D spatial canvas and the structured table view |
-| **`Z`** | **Zoom to Fit** | Centers and scales the viewport to fit all active elements |
-| **`Alt + L`** | **Toggle Canvas Lock** | Locks node positions to prevent accidental dragging |
-| **`Alt + C`** | **Toggle Clustering** | Groups dense orbits into expandable cluster nodes |
-| **`Ctrl + K`** | **Command Palette** | Quick search for tasks, blueprints, cores, and commands |
-| **`Ctrl + B`** | **Toggle Sidebar** | Expands or collapses the left navigation panel |
-| **`/`** | **Focus Search** | Focuses the search input |
-| **`S`** | **Sprint Analytics** | Opens sprint velocity and burndown charts |
-| **`M`** | **Metrics Dashboard** | Opens flow metrics, cycle analytics, and blocker summary |
-| **`B`** | **Daily Briefing** | Generates an instant Markdown summary for standup updates |
-| **`Shift + 1 / 2 / 3`**| **Ring Isolation** | Highlights a specific priority ring while dimming others |
-| **`Shift + B`** | **Blocker Path Isolation** | Isolates critical dependency chains and blocker wells |
-| **`Enter`** | **Inspect Task** | Opens the detailed inspector drawer for the selected item |
-| **`Delete`** | **Delete Task** | Removes the selected task from the workspace |
-| **`Escape`** | **Deselect / Close** | Exits Solo mode, clears selection, or closes active modals |
+# Mark a task complete and trigger core accretion
+apogee done T-12
+
+# Install automated git commit-msg hook into your repository
+apogee hook install
+```
+
+#### Automated Git Commit Directives
+With the commit hook installed (`apogee hook install`), standard Git commits automatically update your workspace state:
+* `git commit -m "fix: resolve audio thread deadlock [apogee:close:T-12]"` — Marks `T-12` complete and absorbs it into its Core.
+* `git commit -m "feat: begin GPU shader rewrite [apogee:focus:T-15]"` — Moves `T-15` to the inner Focus ring.
+* `git commit -m "docs: update manual fixes #T-14"` — Recognizes standard GitHub/Linear close syntax.
 
 ---
 
-## 📂 Repository Structure
+### 🚀 4.2 Universal Command Palette (`Ctrl + K` / `Cmd + K`)
+Press **`Ctrl + K`** (or **`Cmd + K`**) from anywhere in the application to open the Spotlight Command Palette:
+* Fuzzy-search across every task title, tag, and Core milestone.
+* Jump camera focus directly to any node on the canvas.
+* Trigger workspace commands, switch themes, apply blueprints, toggle List View, or export backups without touching the mouse.
 
-```text
-Apogee/
-├── index.html             # Application entrypoint and workspace interface
-├── apogee.html            # Standalone single-file distribution bundle
-├── manifest.json          # Progressive Web App manifest
-├── vite.config.js         # Build pipeline & single-file inlining plugin
-├── package.json           # Dependencies and lifecycle scripts
-│
-├── src/                   # Modular ES Modules
-│   ├── celestial/         # Force simulation, orbital canvas loop, blocker wells, decay
-│   ├── core/              # State management, constants, utilities, native file bridge
-│   ├── ui/                # Sidebar, inspector, batch dock, shortcuts, spec canvas
-│   ├── themes/            # 17 handcrafted palettes, theme engine, theme studio
-│   ├── sync/              # Git sync, GitHub REST client, canonical JSON engine
-│   ├── bridge/            # Tauri desktop runtime interop & frameless windowing
-│   ├── telemetry/         # Burndown charts, sprint ceremonies, daily briefing
-│   └── cli/               # Node developer companion CLI
-│
-├── src-tauri/             # Rust desktop backend & native window configuration
-├── public/                # Vendored dependencies (Tailwind, D3, Chart.js, JSZip)
-├── docs/                  # Documentation suite
-│   ├── USER_GUIDE.md      # Authoritative end-user guide and workflow tutorials
-│   ├── USER_MANUAL.md     # Technical and architectural reference manual
-│   └── KEYBINDINGS.md     # Keyboard navigation cheatsheet
-└── test/                  # Test suites for accretion, workspace isolation & sync
+---
+
+### 🤖 4.3 AI Copilot
+Apogee includes an optional, configurable AI assistant (`src/ai/copilot.js`) supporting OpenAI, Anthropic, Google Gemini, or local Ollama endpoints:
+* **Subtask Moon Decomposition**: Breaks complex tasks into actionable 3–7 step micro-checklists with a single click.
+* **Smart OEI Estimation**: Suggests Execution Time, Complexity, and Coordination scores based on task scope.
+* **Executive Milestone Summaries**: Synthesizes Core health, velocity bottlenecks, and blocker chains into natural-language status reports.
+
+---
+
+## 📦 5. Getting Started & Installation
+
+### Distribution Matrix
+
+| Distribution | Size | Requirements | Best For | How to Run |
+| :--- | :--- | :--- | :--- | :--- |
+| **Native Desktop (Tauri v2)** | `~15 MB` | Linux / macOS / Windows | Daily production use, native disk I/O, frameless window | Run `./launch-app.sh` or install release bundle |
+| **Single-File Web (`apogee.html`)** | `2.2 MB` | Any modern web browser | Locked-down enterprise PCs, Chromebooks, USB drives | Double-click `apogee.html` (100% offline, zero install) |
+| **Developer CLI (`apogee`)** | `~24 KB` | Node.js 18+ | Engineers living in terminal / `tmux` / Vim | `node src/cli/apogee-cli.cjs status` (or symlink) |
+| **From Source** | Full repo | Node.js 18+, Rust (for Tauri) | Contributors, local customization | `npm install && npm run dev` |
+
+---
+
+### Option A: Zero-Install Standalone Web (`apogee.html`)
+Apogee compiles its entire application, styles, and vendored dependencies (D3.js, Chart.js, Tailwind, FontAwesome, JSZip) into a single self-contained `2.2 MB` HTML file:
+1. Locate [`apogee.html`](apogee.html) in the root of the repository (or download it from Releases).
+2. Double-click `apogee.html` to open it in any browser—no web server, installation, or internet connection required.
+
+### Option B: 3-Step Developer Quickstart (From Source)
+
+```bash
+# 1. Clone the repository and install dependencies
+git clone https://github.com/AnxAnd/Apogee.git
+cd Apogee
+npm install
+
+# 2. Start the Vite development server (Web) OR launch the Tauri v2 native desktop app
+npm run dev          # Opens http://localhost:5173
+npm run desktop      # Launches native Tauri v2 desktop window
+
+# 3. Build single-file apogee.html bundle or run the verification test suite
+npm run build        # Compiles standalone dist/index.html & apogee.html
+npm test             # Runs all 9 automated test suites (accretion, git-sync, CLI, E2E, bug-fixes)
 ```
 
 ---
 
-## 📚 Documentation
+## 🕹️ 6. Keyboard Controls & Navigation Cheat Sheet
 
-* 📖 **[Authoritative User Guide](docs/USER_GUIDE.md)** — Comprehensive walkthrough of features, workflows, and workspace management.
-* 🏛️ **[Technical & Architectural Manual](docs/USER_MANUAL.md)** — Architectural reference covering data schemas, force simulation physics, and synchronization.
-* ⌨️ **[Keybindings Cheatsheet](docs/KEYBINDINGS.md)** — Quick reference for all keyboard shortcuts and navigation gestures.
+Apogee features a keyboard-first navigation engine that is active across the workspace and automatically pauses when typing inside text inputs or markdown editors.
+
+| Shortcut | Action | Description |
+| :--- | :--- | :--- |
+| **`Ctrl + K` / `Cmd + K`** | **Command Palette** | Universal fuzzy search for tasks, Cores, blueprints, themes, and actions |
+| **`Space`** | **6-Way Radial HUD** | Spawns the circular flick action menu centered on the selected task |
+| **`N` / `Double-Click`** | **In-Canvas Quick Add** | Spawns a new task at cursor and auto-snaps to nearest Core & ring |
+| **`1`** | **Move to Focus Ring** | Snaps selected task(s) to the active inner execution ring (`160px`) |
+| **`2`** | **Move to Up Next Ring** | Snaps selected task(s) to the staged middle ring (`320px`) |
+| **`3`** | **Move to Backlog Ring** | Snaps selected task(s) to the outer backlog ring (`480px`) |
+| **`C`** | **Complete / Accrete** | Toggles completion and spirals the task into its parent Core |
+| **`J` / `K`** | **Cycle Selected Tasks** | Cycles selection forward or backward across active tasks with smooth pan |
+| **`L`** | **Toggle Canvas / List View** | Instantly switches between the 2D spatial canvas and the spreadsheet table |
+| **`Z`** | **Zoom to Fit** | Centers and scales the camera viewport to fit all active elements |
+| **`Alt + L`** | **Toggle Canvas Lock** | Locks Core and task coordinates to prevent accidental dragging |
+| **`Alt + C`** | **Toggle Clustering** | Groups high-density orbits into expandable cluster nodes |
+| **`Ctrl + B`** | **Toggle Sidebar** | Expands or collapses the left navigation panel |
+| **`/`** | **Focus Search** | Focuses the real-time workspace search filter |
+| **`S`** | **Sprint Analytics** | Opens sprint velocity, cadence configuration, and burndown charts |
+| **`M`** | **Telemetry Dashboard** | Opens flow metrics, Cumulative Flow Diagrams, and blocker radar |
+| **`B`** | **Daily Briefing** | Generates an instant Markdown summary for morning standups |
+| **`Shift + 1 / 2 / 3`** | **Ring Isolation** | Highlights a specific priority ring while dimming all other tracks |
+| **`Shift + B`** | **Blocker Path Isolation** | Isolates critical dependency chains and active blocker wells |
+| **`Enter`** | **Inspect Task / Core** | Opens the right-hand inspector drawer for the selected item |
+| **`Ctrl + E`** | **Spec Split Preview** | Toggles split-pane Markdown editing and live GFM preview |
+| **`Alt + Enter`** | **Wide Spec Studio** | Expands the inspector into the full-width PRD writing studio |
+| **`Delete`** | **Delete Selected** | Removes the selected task(s) from the workspace |
+| **`Escape`** | **Deselect / Exit Solo** | Exits Solo mode, clears active selection, or closes open modals |
+| **`?`** | **Shortcuts Overlay** | Opens the in-app interactive keyboard shortcuts reference modal |
+
+---
+
+## 📂 7. Repository Structure, Documentation & Privacy Guarantee
+
+### Repository Layout
+
+```text
+Apogee/
+├── index.html             # Application entrypoint and workspace interface
+├── apogee.html            # Standalone 2.2 MB single-file distribution bundle
+├── manifest.json          # Progressive Web App (PWA) manifest
+├── vite.config.js         # Build pipeline & single-file inlining configuration
+├── package.json           # Dependencies, build scripts, and test runner
+│
+├── src/                   # Modular ES Modules
+│   ├── ai/                # AI Copilot (subtask decomposition, OEI estimation, summaries)
+│   ├── bridge/            # Tauri v2 desktop runtime interop & frameless window controls
+│   ├── celestial/         # D3 polar force simulation, canvas loop, blocker wells, decay
+│   ├── cli/               # Node developer CLI companion (`apogee-cli.cjs`) & Git hooks
+│   ├── core/              # State management, 3-tier storage, utilities, native file I/O
+│   ├── styles/            # Core stylesheet tokens and layout rules
+│   ├── sync/              # Git 3-way AST merge engine, GitHub REST client, canonical JSON
+│   ├── telemetry/         # Telemetry hub, burndown charts, sprint manager, daily briefing
+│   ├── themes/            # 17 handcrafted palettes, theme engine, live Theme Studio
+│   └── ui/                # Radial HUD, quick add, list view, inspector, spec canvas, minimap
+│
+├── src-tauri/             # Rust native desktop backend & OS window configuration
+├── public/                # Vendored offline dependencies (Tailwind, D3, Chart.js, JSZip)
+├── docs/                  # Authoritative documentation suite
+│   ├── USER_GUIDE.md      # End-user guide and spatial workflow tutorials
+│   ├── USER_MANUAL.md     # Technical & architectural reference manual
+│   └── KEYBINDINGS.md     # Complete keyboard navigation reference
+└── test/                  # 9 automated test suites (accretion, isolation, CLI, sync, bug-fixes)
+```
+
+### 📚 Documentation Suite
+
+* 📖 **[Authoritative User Guide](docs/USER_GUIDE.md)** — Comprehensive walkthrough of features, spatial workflows, and workspace management.
+* 🏛️ **[Technical & Architectural Manual](docs/USER_MANUAL.md)** — Deep-dive reference covering data schemas, polar force physics, and 3-way AST merge internals.
+* ⌨️ **[Keybindings Cheat Sheet](docs/KEYBINDINGS.md)** — Quick reference for all keyboard shortcuts, chorded commands, and mouse gestures.
+
+---
+
+### 🔒 Privacy & 100% Local-First Guarantee
+
+Apogee is built on a strict **Local-First, Zero-Telemetry** foundation:
+* **No Mandatory Accounts or Cloud Servers**: The application runs entirely on your local machine—either as a native Tauri v2 binary or inside a single offline `apogee.html` file.
+* **Zero Tracking**: Apogee collects zero analytics, zero telemetry, and makes zero background network calls unless you explicitly configure optional GitHub repository synchronization or an AI API endpoint.
+* **Permanent File Ownership**: Your workspaces are stored in open, human-readable `.apogee` JSON files that you own forever, inspect with any text editor, and version-control with standard Git.
 
 ---
 
