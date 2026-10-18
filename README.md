@@ -3,7 +3,7 @@
 <img src="apogee_icon.svg" alt="Apogee Logo" width="160" height="160" />
 
 # Apogee
-### Spatial Project & Task Management Powered by Natural Visual Gravity
+### Visual project and task management that works with your brain, not against it.
 
 [![Version](https://img.shields.io/badge/Version-v1.1.0-00E5FF?style=for-the-badge)](https://github.com/AnxAnd/Apogee)
 [![Architecture](https://img.shields.io/badge/Architecture-Tauri%20v2%20%2B%20Vite-00E5FF?style=for-the-badge&logo=tauri&logoColor=white)](https://github.com/AnxAnd/Apogee)
