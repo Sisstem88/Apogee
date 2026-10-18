@@ -127,8 +127,15 @@ Apogee combines a 60 FPS 2D polar force simulation with a deterministic three-ti
   * `< 50% Zoom`: Tasks simplify into compact status indicators and cluster heatmaps for macro roadmap planning.
   * `50% – 120% Zoom`: Balanced task cards displaying titles, status rings, and iteration badges.
   * `> 120% Zoom`: Micro-verification view exposing subtask moon labels, Fibonacci story points, and due dates.
+  * **Collapsible Sidebar & Full-Bleed Open Canvas View (`Ctrl + B`)**: Minimise the left navigation sidebar with a single click or shortcut to expand the spatial workspace into a distraction-free, 100% full-bleed open canvas view.
   * **Interactive Radar Minimap**: Window-resize-synchronized corner spatial radar providing live viewport bounds and one-click camera teleportation across large multi-core workspaces.
   * **Zero-Drain Idle Render Sleep**: The 60 FPS D3 force simulation automatically pauses `requestAnimationFrame` when the window or tab is backgrounded (`visibilitychange`) or switched to List View, ensuring zero idle CPU or laptop battery drain.
+
+<div align="center">
+  <img src="docs/assets/open-canvas-workspace.png" alt="Apogee Open Canvas View — Sidebar Minimised (Ctrl+B) with Non-Overlapping Orbits" width="94%" />
+  <br/>
+  <sub><i>Full-bleed Open Canvas View with the left sidebar minimised (`Ctrl + B`), giving multi-core orbital systems maximum breathing room.</i></sub>
+</div>
 
 ---
 
@@ -295,9 +302,9 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 * **Solo Focus Mode & Accordion Collapse**: Isolate a single Core by dimming the rest of the workspace, or collapse individual priority rings and entire Cores into compact summary orbs.
 
 <div align="center">
-  <img src="docs/assets/demo-radial-quickadd.gif" alt="6-Way Radial Context HUD & In-Canvas Quick Add Demo" width="92%" />
+  <img src="docs/assets/demo-radial-quickadd.gif" alt="Sidebar Minimise to Open Canvas, 6-Way Radial Context HUD & In-Canvas Quick Add Demo" width="92%" />
   <br/>
-  <sub><i>Spawning the 6-Way Radial Context HUD (`Space`) and creating a new orbiter directly at cursor with In-Canvas Quick Add (`N` / Double-Click).</i></sub>
+  <sub><i>Minimising the left sidebar (`Ctrl + B`) into the Open Canvas View, opening the 6-Way Radial Context HUD (`Space`), and spawning a new orbiter at the cursor with In-Canvas Quick Add (`N` / Double-Click).</i></sub>
 </div>
 
 ---
@@ -310,9 +317,9 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 * **One-Click Checklist Promotion**: Draft implementation steps using standard Markdown `- [ ]` checklists, then click **Convert Checklists to Moons** to automatically promote every item into an orbiting subtask moon on the canvas.
 
 <div align="center">
-  <img src="docs/assets/demo-dual-view-spec.gif" alt="Dual-View Toggle (Spatial Canvas vs Flat List View) & Wide Split-Pane Spec Studio" width="92%" />
+  <img src="docs/assets/demo-dual-view-spec.gif" alt="Sidebar Collapse (Open Canvas View), Dual-View Toggle (Spatial Canvas vs Flat List View) & Wide Spec Studio" width="92%" />
   <br/>
-  <sub><i>Toggling between the 2D Spatial Canvas and High-Density Flat List View (`L`), plus editing technical specs in the Wide Split-Pane Markdown Studio.</i></sub>
+  <sub><i>Collapsing the sidebar (`Ctrl + B`) for an Open Canvas View, toggling between the 2D Spatial Canvas and High-Density Flat List View (`L`), and inspecting technical specs in the Wide Markdown Studio (`Alt + Enter`).</i></sub>
 </div>
 
 ---
