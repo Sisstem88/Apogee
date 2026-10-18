@@ -432,11 +432,12 @@ Press **`Ctrl + K`** (or **`Cmd + K`**) from anywhere in the application to open
 
 ---
 
-### 🤖 4.3 AI Copilot
-Apogee includes an optional, configurable AI assistant (`src/ai/copilot.js`) supporting OpenAI, Anthropic, Google Gemini, or local Ollama endpoints:
-* **Subtask Moon Decomposition**: Breaks complex tasks into actionable 3–7 step micro-checklists with a single click.
-* **Smart OEI Estimation**: Suggests Execution Time, Complexity, and Coordination scores based on task scope.
-* **Executive Milestone Summaries**: Synthesizes Core health, velocity bottlenecks, and blocker chains into natural-language status reports.
+### 🤖 4.3 AI Copilot (Google Gemini & Local Offline Heuristics)
+Apogee includes an optional **Google Gemini AI Copilot** (`src/ai/copilot.js`) supporting `gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-1.5-flash`, and `gemini-3-flash-preview`—backed by a built-in **Local Orbital Heuristics Engine** that works completely offline when no API key is configured or when Air-Gapped Mode is active:
+* **Core Kick-Off Task Generation**: Automatically generates 3–5 starting tasks across the Focus, Up Next, and Backlog priority rings when creating a new Core milestone.
+* **Subtask Moon Decomposition**: Breaks complex tasks down into 3–5 concrete, actionable subtask moons with a single click inside the Inspector.
+* **Smart OEI Effort Estimation**: Analyzes task titles, descriptions, and types to suggest Fibonacci scores (`1, 2, 3, 5, 8`) for Execution Time, Complexity, and Coordination.
+* **Zero-Key Offline Heuristics Fallback**: If no Gemini API key is set (or the app is in Air-Gapped Offline Mode), all three features seamlessly fall back to local deterministic heuristics without making any network calls.
 
 ---
 
@@ -552,7 +553,7 @@ flowchart TD
 | [`src/telemetry/`](src/telemetry/) | **Analytics** | Telemetry Hub, Cumulative Flow Diagrams, sprint velocity/burndown charts & Daily Briefing |
 | [`src/themes/`](src/themes/) | **Theming** | 17 sensory-conscious and colorblind-safe palettes plus the live RGB/HEX Theme Studio |
 | [`src/cli/`](src/cli/) | **Developer CLI** | Terminal companion (`apogee-cli.cjs`) and automated Git `commit-msg` hook integration |
-| [`src/ai/`](src/ai/) | **AI Copilot** | Optional LLM integration for subtask moon decomposition, OEI sizing & executive summaries |
+| [`src/ai/`](src/ai/) | **AI Copilot** | Optional Google Gemini API (`gemini-2.5-flash` / `2.0` / `1.5` / `3`) & local offline heuristics for Core kick-off tasks, subtask moons & OEI sizing |
 | [`src/bridge/`](src/bridge/) & [`src-tauri/`](src-tauri/) | **Native Desktop** | Tauri v2 Rust backend, native OS file dialogs, and frameless window controls |
 | [`docs/`](docs/) & [`test/`](test/) | **Docs & QA** | User Guide, Technical Manual, Keybindings reference, and 9 automated verification suites |
 
