@@ -783,7 +783,7 @@ import { orbitRadii } from "../core/constants.js";
         function openVault() {
             closeAllNavModals();
             document.getElementById('vault-modal').classList.remove('hidden');
-            const vaultCores = state.cores.filter(c => c.status === 'Completed');
+            const vaultCores = state.cores.filter(c => c.status === 'Completed' || c.status === 'Archived');
             const vaultTasks = state.tasks.filter(t => t.status === 'Archived');
             
             const coresCountEl = document.getElementById('vault-cores-count');
@@ -793,7 +793,7 @@ import { orbitRadii } from "../core/constants.js";
 
             const listEl = document.getElementById('vault-core-list');
             if(vaultCores.length === 0) {
-                listEl.innerHTML = '<div class="text-xs text-slate-500 italic p-3 text-center mt-10">No completed cores found.</div>';
+                listEl.innerHTML = '<div class="text-xs text-slate-500 italic p-3 text-center mt-10">No completed or archived cores found.</div>';
             } else {
                 listEl.innerHTML = vaultCores.map(c => `
                     <button onclick="renderVaultCanvas('${c.id}')" class="w-full text-left p-3 hover:bg-slate-700/50 rounded transition-colors border border-transparent hover:border-slate-600 group">
@@ -806,7 +806,9 @@ import { orbitRadii } from "../core/constants.js";
         }
 
         function closeVault() {
-            document.getElementById('vault-modal').classList.add('hidden');
+            const modal = document.getElementById('vault-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            modal.classList.add('hidden');
             document.getElementById('vault-canvas-container').innerHTML = ''; 
             document.getElementById('vault-canvas-container').classList.add('opacity-0');
             document.getElementById('vault-empty-state').classList.remove('hidden');
@@ -820,7 +822,7 @@ import { orbitRadii } from "../core/constants.js";
             container.classList.remove('opacity-0');
             
             const core = state.cores.find(c => c.id === coreId);
-            const vaultTasks = state.tasks.filter(t => t.coreIds.includes(coreId));
+            const vaultTasks = state.tasks.filter(t => Array.isArray(t.coreIds) && t.coreIds.includes(coreId));
             
             const vw = container.clientWidth;
             const vh = container.clientHeight;

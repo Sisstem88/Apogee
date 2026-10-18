@@ -26,6 +26,8 @@
             --modal-bg: rgba(15, 23, 42, 0.98);
             --modal-header: rgba(30, 41, 59, 0.9);
             --modal-card: rgba(30, 41, 59, 0.55);
+            --badge-bg: var(--theme-card-header, rgba(30, 41, 59, 0.85));
+            --badge-text: var(--theme-text, #f8fafc);
         }
 
         html, body, select, option, input, textarea {
@@ -88,93 +90,91 @@
         ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
-        .glass-panel { background: var(--theme-sidebar, rgba(15, 23, 42, 0.95)) !important; backdrop-filter: blur(10px); border-right: 1px solid var(--theme-border, #334155) !important; transition: background-color 0.4s ease, border-color 0.4s ease; }
-        .glass-modal { background: var(--modal-bg, rgba(15, 23, 42, 0.98)) !important; backdrop-filter: blur(15px); border: 1px solid var(--theme-border, rgba(51, 65, 85, 0.7)); transition: background-color 0.4s ease, border-color 0.4s ease; }
+        .glass-panel { background: var(--theme-sidebar, rgba(15, 23, 42, 0.97)) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-right: 1px solid var(--theme-border, #334155) !important; }
+        .glass-modal { background: var(--modal-bg, rgba(15, 23, 42, 0.98)) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border: 1px solid var(--theme-border, rgba(51, 65, 85, 0.7)); }
+        [class*="backdrop-blur"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        svg foreignObject { pointer-events: none; }
         
-        #omarchy-workspaces-bar { background-color: var(--topbar-bg, rgba(15, 23, 42, 0.85)) !important; border-color: var(--theme-border, rgba(51, 65, 85, 0.8)) !important; transition: background-color 0.4s ease, border-color 0.4s ease; }
+        #omarchy-workspaces-bar { background-color: var(--topbar-bg, rgba(15, 23, 42, 0.94)) !important; border-color: var(--theme-border, rgba(51, 65, 85, 0.8)) !important; }
 
         /* Core Dependencies Connector - Slate */
-        .core-connector { fill: none; stroke: #334155; stroke-width: 2px; stroke-dasharray: 4 6; opacity: 0.4; transition: opacity 0.3s, stroke-width 0.3s; pointer-events: none; }
-        .core-connector.active { opacity: 1; stroke-width: 3px; stroke-dasharray: none; filter: drop-shadow(0 0 6px rgba(51, 65, 85, 0.6)); }
+        .core-connector { fill: none; stroke: #334155; stroke-width: 2px; stroke-dasharray: 4 6; opacity: 0.4; pointer-events: none; }
+        .core-connector.active { opacity: 1; stroke-width: 3px; stroke-dasharray: none; }
 
         /* Multi-Core Gravitational Projections & Secondary Tethers - Indigo / Purple Flux */
-        .multi-core-connector { fill: none; stroke: #818cf8; stroke-width: 1.5px; stroke-dasharray: 4 4; opacity: 0.35; transition: opacity 0.3s, stroke-width 0.3s, stroke 0.3s; pointer-events: none; }
-        .multi-core-connector.active { opacity: 0.95; stroke: #c084fc; stroke-width: 2.5px; stroke-dasharray: 6 3; filter: drop-shadow(0 0 8px rgba(192, 132, 252, 0.7)); }
+        .multi-core-connector { fill: none; stroke: #818cf8; stroke-width: 1.5px; stroke-dasharray: 4 4; opacity: 0.35; pointer-events: none; }
+        .multi-core-connector.active { opacity: 0.95; stroke: #c084fc; stroke-width: 2.5px; stroke-dasharray: 6 3; }
         .multi-core-connector.dim { opacity: 0.04; }
         
         /* Task Dependencies Connector - Violet */
-        .task-connector { fill: none; stroke: #a855f7; stroke-width: 2px; opacity: 0.15; transition: opacity 0.3s, stroke-width 0.3s; pointer-events: none; }
+        .task-connector { fill: none; stroke: #a855f7; stroke-width: 2px; opacity: 0.15; pointer-events: none; }
         .task-connector.active { opacity: 0.9; stroke-width: 3.5px; }
         .task-connector.dim { opacity: 0.02; }
         
         /* Task Dependency Traveling Pulse - Violet */
-        .task-pulse { fill: #c084fc; pointer-events: none; opacity: 0.2; transition: opacity 0.3s, r 0.3s; filter: drop-shadow(0 0 2px #a855f7); }
-        .task-pulse.active { opacity: 1; r: 4.5px; filter: drop-shadow(0 0 8px #d8b4fe); }
+        .task-pulse { fill: #c084fc; pointer-events: none; opacity: 0.2; }
+        .task-pulse.active { opacity: 1; r: 4.5px; }
         .task-pulse.dim { opacity: 0; }
 
         /* Orbit Ring Rendering */
-        .orbit-ring { fill: none; pointer-events: none; transition: r 0.5s ease-in-out, stroke 0.4s ease; }
+        .orbit-ring { fill: none; pointer-events: none; }
         .orbit-ring-inner { stroke: var(--orbit-inner, #0ea5e9); stroke-dasharray: 4 4; stroke-width: 2.5px; opacity: 0.45; }
         .orbit-ring-middle { stroke: var(--orbit-middle, #fbbf24); stroke-dasharray: 6 6; stroke-width: 2px; opacity: 0.3; }
         .orbit-ring-outer { stroke: var(--orbit-outer, #64748b); stroke-dasharray: 8 8; stroke-width: 1.5px; opacity: 0.2; }
 
         /* Drag-to-Orbit Ring Target Highlights */
-        .orbit-ring.drag-target-inner { stroke: var(--orbit-inner, #38bdf8) !important; stroke-width: 4px !important; opacity: 0.95 !important; stroke-dasharray: none !important; filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.85)); }
-        .orbit-ring.drag-target-middle { stroke: var(--orbit-middle, #fbbf24) !important; stroke-width: 4px !important; opacity: 0.95 !important; stroke-dasharray: none !important; filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.85)); }
-        .orbit-ring.drag-target-outer { stroke: var(--orbit-outer, #94a3b8) !important; stroke-width: 3.5px !important; opacity: 0.85 !important; stroke-dasharray: none !important; filter: drop-shadow(0 0 10px rgba(148, 163, 184, 0.75)); }
+        .orbit-ring.drag-target-inner { stroke: var(--orbit-inner, #38bdf8) !important; stroke-width: 4px !important; opacity: 0.95 !important; stroke-dasharray: none !important; }
+        .orbit-ring.drag-target-middle { stroke: var(--orbit-middle, #fbbf24) !important; stroke-width: 4px !important; opacity: 0.95 !important; stroke-dasharray: none !important; }
+        .orbit-ring.drag-target-outer { stroke: var(--orbit-outer, #94a3b8) !important; stroke-width: 3.5px !important; opacity: 0.85 !important; stroke-dasharray: none !important; }
         
-        .task-node-group.is-dragging .task-node { stroke: var(--theme-accent, #38bdf8) !important; stroke-width: 3.5px !important; filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.95)); cursor: grabbing !important; }
+        .task-node-group.is-dragging .task-node { stroke: var(--theme-accent, #38bdf8) !important; stroke-width: 3.5px !important; cursor: grabbing !important; }
 
-        .orbit-label { font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 600; text-anchor: middle; pointer-events: none; transition: fill 0.4s ease; }
+        .orbit-label { font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 600; text-anchor: middle; pointer-events: none; }
         .orbit-label-inner { fill: var(--orbit-inner, #0ea5e9); opacity: 0.7; }
         .orbit-label-middle { fill: var(--orbit-middle, #fbbf24); opacity: 0.6; }
         .orbit-label-outer { fill: var(--orbit-outer, #64748b); opacity: 0.5; }
 
-        .orbit-marker { pointer-events: none; transition: fill 0.4s ease; }
+        .orbit-marker { pointer-events: none; }
         .orbit-marker-inner { fill: var(--orbit-inner, #0ea5e9); opacity: 0.8; }
         .orbit-marker-middle { fill: var(--orbit-middle, #fbbf24); opacity: 0.7; }
         .orbit-marker-outer { fill: var(--orbit-outer, #64748b); opacity: 0.6; }
 
-        .core-node { cursor: grab; stroke: var(--core-stroke, #38bdf8); stroke-width: 2px; transition: filter 0.4s, stroke 0.4s, fill 0.4s; }
+        .core-node { cursor: grab; stroke: var(--core-stroke, #38bdf8); stroke-width: 2px; }
         .core-node:active { cursor: grabbing; }
         
         /* Highlight & Dim States for Links/Search */
+        .core-node-group.dim { opacity: 0.25; }
         .core-node-group.dim .core-node { stroke: #334155 !important; animation: none !important; }
         .core-node-group.dim .node-label { fill: #64748b; }
-        .core-node-group.highlight .core-node { stroke: #f5a623 !important; filter: drop-shadow(0 0 10px rgba(245,166,35,0.6)) !important; animation: none !important; }
+        .core-node-group.highlight .core-node { stroke: #f5a623 !important; stroke-width: 3.5px !important; animation: none !important; }
         
-        .task-node-group.dim .task-node { stroke: #334155 !important; fill: #0f172a !important; animation: none !important; opacity: 0.3 !important; }
-        .task-node-group.dim .node-label { fill: #475569 !important; }
-        .task-node-group.dim .task-icon-container { opacity: 0.2 !important; }
-        .task-node-group.dim .task-lock-badge { opacity: 0.2 !important; }
-        .task-node-group.dim .task-completed-badge { opacity: 0.2 !important; }
-        .task-node-group.highlight .task-node { stroke: #f5a623 !important; filter: drop-shadow(0 0 10px rgba(245,166,35,0.6)) !important; animation: none !important; opacity: 1 !important; }
+        .task-node-group.dim { opacity: 0.22; }
+        .task-node-group.dim .task-node { stroke: #334155 !important; fill: #0f172a !important; animation: none !important; }
+        .task-node-group.highlight .task-node { stroke: #f5a623 !important; stroke-width: 3px !important; animation: none !important; opacity: 1 !important; }
         .core-connector.dim { opacity: 0.05; }
 
         /* Urgency animations */
         @keyframes urgency-pulse-red {
-            0% { filter: drop-shadow(0 0 4px rgba(225, 29, 72, 0.8)); stroke: #e11d48; stroke-width: 2px; }
-            50% { filter: drop-shadow(0 0 15px rgba(251, 113, 133, 1)); stroke: #fb7185; stroke-width: 6px; }
-            100% { filter: drop-shadow(0 0 4px rgba(225, 29, 72, 0.8)); stroke: #e11d48; stroke-width: 2px; }
+            0%, 100% { stroke: #e11d48; stroke-width: 2px; }
+            50% { stroke: #fb7185; stroke-width: 5.5px; }
         }
         @keyframes urgency-pulse-amber {
-            0% { filter: drop-shadow(0 0 4px rgba(217, 119, 6, 0.8)); stroke: #d97706; stroke-width: 2px; }
-            50% { filter: drop-shadow(0 0 15px rgba(251, 191, 36, 1)); stroke: #fbbf24; stroke-width: 6px; }
-            100% { filter: drop-shadow(0 0 4px rgba(217, 119, 6, 0.8)); stroke: #d97706; stroke-width: 2px; }
+            0%, 100% { stroke: #d97706; stroke-width: 2px; }
+            50% { stroke: #fbbf24; stroke-width: 5.5px; }
         }
         .urgency-overdue { animation: urgency-pulse-red 2s infinite ease-in-out !important; }
         .urgency-due-soon { animation: urgency-pulse-amber 2s infinite ease-in-out !important; }
 
-        .task-node { cursor: grab; stroke: var(--theme-accent, #38bdf8); stroke-width: 1.5px; transition: fill 0.3s ease, opacity 0.3s, stroke 0.4s ease; }
+        .task-node { cursor: grab; stroke: var(--theme-accent, #38bdf8); stroke-width: 1.5px; }
         .task-node:active { cursor: grabbing; }
-        .node-label { font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, sans-serif; fill: var(--theme-text, #f8fafc); font-size: 12px; font-weight: 600; pointer-events: none; paint-order: stroke fill; stroke: var(--theme-bg, rgba(15, 23, 42, 0.95)); stroke-width: 3.5px; stroke-linejoin: round; text-shadow: 0px 2px 5px rgba(0,0,0,0.9); text-anchor: middle; transition: fill 0.3s, opacity 0.3s; }
-        .core-glow { filter: drop-shadow(0 0 15px var(--core-glow, rgba(56, 189, 248, 0.4))); }
-        .core-node { cursor: grab; transition: fill 0.3s ease, stroke 0.4s ease; }
+        .node-label { font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, sans-serif; fill: var(--theme-text, #f8fafc); font-size: 12px; font-weight: 600; pointer-events: none; paint-order: stroke fill; stroke: var(--theme-bg, rgba(15, 23, 42, 0.95)); stroke-width: 3.5px; stroke-linejoin: round; text-anchor: middle; }
+        .core-glow { stroke-opacity: 0.95; }
+        .core-node { cursor: grab; }
         .core-node:active { cursor: grabbing; }
 
         /* Orbit ring smooth collapse on core completion */
         .core-orbits {
-            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: opacity 0.5s ease;
         }
         .core-orbits.core-orbits-collapsed {
             opacity: 0 !important;
@@ -184,13 +184,12 @@
         /* Core Completion Visual Styles (Solar, Pulsar, Dyson, Hybrid) */
         .core-completion-layer {
             pointer-events: none;
-            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         /* 1. Solar Prominence & Coronal Loops */
         @keyframes corona-pulse {
-            0%, 100% { transform: scale(1); opacity: 0.8; filter: drop-shadow(0 0 18px var(--core-glow, rgba(56, 189, 248, 0.5))); }
-            50% { transform: scale(1.09); opacity: 1; filter: drop-shadow(0 0 30px var(--core-glow, rgba(56, 189, 248, 0.85))); }
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.09); opacity: 1; }
         }
         @keyframes corona-spin {
             from { transform: rotate(0deg); }
@@ -206,7 +205,6 @@
         }
         .core-corona-container {
             pointer-events: none;
-            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .core-corona-halo {
             transform-origin: 0px 0px;
@@ -223,7 +221,6 @@
             stroke-width: 2px;
             stroke-linecap: round;
             opacity: 0.85;
-            filter: drop-shadow(0 0 6px var(--core-glow, rgba(56, 189, 248, 0.6)));
             animation: corona-flares-shimmer 3s infinite ease-in-out;
         }
         .core-coronal-loops {
@@ -237,7 +234,6 @@
             stroke-linecap: round;
             stroke-dasharray: 6 3;
             animation: coronal-loop-pulse 4s infinite ease-in-out;
-            filter: drop-shadow(0 0 8px var(--core-glow, rgba(56, 189, 248, 0.8)));
         }
 
         /* 2. Supernova Pulsar Relativistic Beams */
@@ -246,8 +242,8 @@
             to { transform: rotate(360deg); }
         }
         @keyframes pulsar-jet-pulse {
-            0%, 100% { opacity: 0.7; stroke-width: 1.8px; filter: drop-shadow(0 0 6px var(--core-glow, rgba(56, 189, 248, 0.7))); }
-            50% { opacity: 1; stroke-width: 3.2px; filter: drop-shadow(0 0 14px var(--core-glow, rgba(56, 189, 248, 1))); }
+            0%, 100% { opacity: 0.7; stroke-width: 1.8px; }
+            50% { opacity: 1; stroke-width: 3.2px; }
         }
         .pulsar-beam-rotator {
             transform-origin: 0px 0px;
@@ -375,29 +371,29 @@
         .toast-leave { transform: translateX(100%); opacity: 0; transition: all 0.3s ease-in; }
 
         /* Orbital Moons (Subtasks) */
-        .task-moon-orbit { pointer-events: none; transition: stroke 0.3s ease, r 0.3s ease; }
-        .moon-dot { cursor: pointer; transition: r 0.15s ease, fill 0.2s ease, filter 0.2s ease; }
-        .moon-dot:hover { r: 5.5px !important; filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.95)) !important; }
+        .task-moon-orbit { pointer-events: none; }
+        .moon-dot { cursor: pointer; }
+        .moon-dot:hover { r: 5.5px !important; stroke: #ffffff !important; stroke-width: 1.5px !important; }
         .task-node-group.dim .task-moon-orbit,
         .task-node-group.dim .moon-dot,
         .task-node-group.dim .task-moon-badge { opacity: 0.15 !important; }
 
         /* Multi-selection marquee & selected state */
         .selection-marquee { fill: var(--theme-accent-dim, rgba(56, 189, 248, 0.12)); stroke: var(--theme-accent, #38bdf8); stroke-width: 1.5px; stroke-dasharray: 4 3; pointer-events: none; }
-        .task-node.is-selected { stroke: var(--theme-accent, #38bdf8) !important; stroke-width: 3.5px !important; filter: drop-shadow(0 0 10px var(--theme-accent, #38bdf8)) !important; animation: select-pulse 1.8s infinite ease-in-out; }
+        .task-node.is-selected { stroke: var(--theme-accent, #38bdf8) !important; stroke-width: 3.5px !important; animation: select-pulse 1.8s infinite ease-in-out; }
         @keyframes select-pulse {
-            0%, 100% { filter: drop-shadow(0 0 8px var(--theme-accent, #38bdf8)); }
-            50% { filter: drop-shadow(0 0 16px var(--theme-accent-hover, #0284c7)); }
+            0%, 100% { stroke-width: 3px; stroke-opacity: 0.85; }
+            50% { stroke-width: 4.5px; stroke-opacity: 1; }
         }
 
         /* Radial Context Menu */
-        .radial-action-btn { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, box-shadow 0.2s; }
+        .radial-action-btn { transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s; }
         .radial-action-btn:hover { transform: scale(1.18); }
 
         /* Gravitational Blocker Wells (Spacetime Curvature & Distortion Wells) */
         @keyframes blocker-well-pulse {
             0%, 100% { transform: scale(1); opacity: 0.82; }
-            50% { transform: scale(1.1); opacity: 1; filter: drop-shadow(0 0 16px rgba(225, 29, 72, 0.9)); }
+            50% { transform: scale(1.1); opacity: 1; }
         }
         @keyframes blocker-well-spin {
             from { transform: rotate(0deg); }
@@ -426,12 +422,10 @@
             stroke: #f43f5e !important;
             stroke-width: 2.2px !important;
             stroke-dasharray: none !important;
-            filter: drop-shadow(0 0 7px rgba(244, 63, 94, 0.8)) !important;
         }
         .task-pulse.blocker-well-pulse-dot {
             r: 3.5px !important;
             fill: #fda4af !important;
-            filter: drop-shadow(0 0 8px #f43f5e) !important;
         }
         .task-node-group.dim .task-blocker-well,
         .task-node-group.dim .task-blocker-well-badge {
@@ -440,20 +434,18 @@
 
         /* Event Horizon & Cosmic Decay Styles */
         .orbit-ring.orbit-ring-event-horizon {
-            stroke: rgba(168, 85, 247, 0.32) !important;
+            stroke: rgba(168, 85, 247, 0.35) !important;
             stroke-width: 1.5px !important;
             stroke-dasharray: 6 6 !important;
-            filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.45));
             animation: event-horizon-pulse 6s infinite ease-in-out;
             pointer-events: none;
         }
         @keyframes event-horizon-pulse {
-            0%, 100% { stroke-opacity: 0.25; filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.25)); }
-            50% { stroke-opacity: 0.75; filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.7)); }
+            0%, 100% { stroke-opacity: 0.25; }
+            50% { stroke-opacity: 0.75; }
         }
         .orbit-marker.orbit-marker-event-horizon {
             fill: #c084fc !important;
-            filter: drop-shadow(0 0 5px #c084fc);
         }
         .orbit-label.orbit-label-event-horizon {
             fill: #c084fc !important;
@@ -466,13 +458,11 @@
             fill: #1e1b4b !important;
             stroke: #c084fc !important;
             stroke-dasharray: 3 3 !important;
-            filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.6)) !important;
         }
         .task-node.cosmic-decay-extreme {
             fill: #0f172a !important;
             stroke: #818cf8 !important;
             stroke-dasharray: 2 4 !important;
-            filter: drop-shadow(0 0 10px rgba(129, 140, 248, 0.65)) !important;
         }
         .task-node-group.cosmic-decay text.node-label {
             fill: #cbd5e1 !important;
@@ -545,7 +535,6 @@
         .lod-low .task-node {
             r: 7px !important;
             stroke-width: 1.5px !important;
-            filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.95)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.5)) !important;
             transition: r 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .lod-low .task-blocker-well {
@@ -558,14 +547,13 @@
             overflow: visible;
         }
         .telemetry-card-content {
-            background: rgba(15, 23, 42, 0.94);
+            background: rgba(15, 23, 42, 0.96);
             border: 1px solid rgba(56, 189, 248, 0.45);
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), 0 0 10px rgba(56, 189, 248, 0.2);
             border-radius: 8px;
             padding: 5px 7px;
             font-family: ui-sans-serif, system-ui, sans-serif;
             color: #f8fafc;
-            backdrop-filter: blur(8px);
             white-space: nowrap;
         }
 
@@ -673,6 +661,12 @@
         .bg-sky-400\/20, .bg-sky-400\/10, .bg-sky-600\/30,
         .bg-sky-950\/70, .bg-sky-950\/80, .bg-sky-950\/40, .bg-sky-900\/50, .bg-sky-950 {
             background-color: var(--theme-accent-dim) !important;
+        }
+        body[data-theme="highcontrast"] span.bg-slate-900\/80,
+        body[data-theme="monochrome"] span.bg-slate-900\/80,
+        .inspect-tag-badge {
+            background-color: var(--badge-bg, var(--theme-card-header)) !important;
+            color: var(--badge-text, var(--theme-text)) !important;
         }
 
         /* 5. Range Sliders & Toggles & Checkboxes */
@@ -867,9 +861,8 @@
 
         /* Celestial Team Beacon Pulse Animation for Remote Updates */
         @keyframes teamBeaconPulse {
-            0% { filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.9)); }
-            50% { filter: drop-shadow(0 0 16px rgba(129, 140, 248, 1)); }
-            100% { filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.9)); }
+            0%, 100% { opacity: 0.8; stroke-width: 2px; }
+            50% { opacity: 1; stroke-width: 4px; }
         }
         .satellite-team-beacon {
             animation: teamBeaconPulse 2s infinite ease-in-out;

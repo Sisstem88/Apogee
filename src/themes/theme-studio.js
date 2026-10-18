@@ -437,7 +437,17 @@ import { state } from "../core/state.js";
             navigator.clipboard.writeText(jsonStr).then(() => {
                 showToast('Custom themes copied to clipboard as JSON!', 'fa-copy', 'text-sky-400');
             }).catch(() => {
-                prompt('Copy custom themes JSON:', jsonStr);
+                if (typeof window.openCelestialPrompt === 'function') {
+                    window.openCelestialPrompt({
+                        title: 'Export Custom Themes JSON',
+                        subtitle: 'THEME STUDIO',
+                        label: 'Copy Custom Themes JSON below:',
+                        defaultValue: jsonStr,
+                        confirmText: 'Done',
+                        icon: 'fa-solid fa-code',
+                        onConfirm: () => {}
+                    });
+                }
             });
         }
 

@@ -61,7 +61,7 @@ let currentQuickAddData = null;
             const phaseSelect = document.getElementById('quick-add-phase');
             const templateSelect = document.getElementById('quick-add-template');
 
-            typeSelect.innerHTML = state.workflow.types.map(t => `<option value="${t.name}">${t.name}</option>`).join('');
+            typeSelect.innerHTML = state.workflow.types.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join('');
             phaseSelect.value = targetPhase;
 
             if (templateSelect) {
@@ -81,7 +81,7 @@ let currentQuickAddData = null;
                 };
             }
 
-            targetInfo.innerHTML = `<i class="fa-solid fa-satellite text-sky-400"></i> Spawn in <strong class="text-white">${nearestCore.title}</strong>`;
+            targetInfo.innerHTML = `<i class="fa-solid fa-satellite text-sky-400"></i> Spawn in <strong class="text-white">${escapeHtml(nearestCore.title)}</strong>`;
             titleInput.value = '';
             titleInput.placeholder = "Task satellite title...";
 

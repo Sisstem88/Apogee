@@ -22,19 +22,43 @@ function getActiveWorkspaceName() {
 
 function getDefaultWorkspaceDirectory() {
     if (typeof window !== 'undefined') {
+        const candidates = [];
+        if (window.activeFilePath) candidates.push(window.activeFilePath);
+        const curWs = getActiveWorkspaceName();
+        if (curWs) {
+            try {
+                const cp = localStorage.getItem('apogee_file_path_' + curWs);
+                if (cp) candidates.push(cp);
+            } catch (e) {}
+        }
         const list = (typeof getWorkspacesList === 'function') 
             ? getWorkspacesList() 
             : (window.getWorkspacesList ? window.getWorkspacesList() : []);
         for (const ws of list) {
-            const p = localStorage.getItem('apogee_file_path_' + ws);
+            try {
+                const p = localStorage.getItem('apogee_file_path_' + ws);
+                if (p) candidates.push(p);
+            } catch (e) {}
+        }
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith('apogee_file_path_')) {
+                    const p = localStorage.getItem(k);
+                    if (p) candidates.push(p);
+                }
+            }
+        } catch (e) {}
+        for (const p of candidates) {
             if (p && (p.includes('/') || p.includes('\\'))) {
                 const sep = p.includes('/') ? '/' : '\\';
                 const dir = p.substring(0, p.lastIndexOf(sep));
                 if (dir) return dir;
             }
         }
+        if (window.__APOGEE_DEFAULT_DIR__) return window.__APOGEE_DEFAULT_DIR__;
     }
-    return '/home/james';
+    return '.';
 }
 
         // --- NATIVE .APOGEE FILE MANAGER ENGINE ---
@@ -73,6 +97,8 @@ function getDefaultWorkspaceDirectory() {
                     tasks: cleanTasks,
                     theme: state.theme,
                     coreCompletionStyle: state.coreCompletionStyle || 'hybrid',
+                    orbitalClusteringEnabled: state.orbitalClusteringEnabled !== false,
+                    orbitalClusterThreshold: state.orbitalClusterThreshold || 8,
                     animationsEnabled: state.animationsEnabled,
                     animationSpeed: state.animationSpeed,
                     blockerWellsEnabled: state.blockerWellsEnabled !== false,
@@ -82,7 +108,9 @@ function getDefaultWorkspaceDirectory() {
                     sprint: state.sprint,
                     sprintHistory: state.sprintHistory,
                     workflow: state.workflow,
-                    taskTemplates: state.taskTemplates
+                    taskTemplates: state.taskTemplates,
+                    ...(state.specDocuments ? { specDocuments: state.specDocuments } : {}),
+                    ...(state.customThemes ? { customThemes: state.customThemes } : {})
                 }
             };
         }
@@ -613,9 +641,6 @@ function getDefaultWorkspaceDirectory() {
             if (!filePath) return;
             clearTimeout(autoSaveApogeeDiskTimeout);
             const targetWorkspace = wsName || getActiveWorkspaceName();
-            const payload = getApogeePayload();
-            payload.workspaceName = targetWorkspace;
-            const dataString = typeof canonicalJsonStringify === 'function' ? canonicalJsonStringify(payload) : JSON.stringify(payload, null, 2);
 
             autoSaveApogeeDiskTimeout = setTimeout(async () => {
                 try {
@@ -623,6 +648,10 @@ function getDefaultWorkspaceDirectory() {
                     if (currentLinked !== filePath) {
                         return; // Target workspace path changed or unlinked while debouncing
                     }
+
+                    const payload = getApogeePayload();
+                    payload.workspaceName = targetWorkspace;
+                    const dataString = typeof canonicalJsonStringify === 'function' ? canonicalJsonStringify(payload) : JSON.stringify(payload, null, 2);
 
                     // Clean up any stale duplicate links from other workspaces
                     const list = (typeof getWorkspacesList === 'function') 

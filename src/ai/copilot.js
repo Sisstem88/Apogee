@@ -142,11 +142,15 @@ import { escapeHtml, showToast, getCoreIterations } from "../core/utils.js";
         }
 
         function renderListView() {
-            const activeCores = state.cores.filter(c => c.status !== 'Completed');
-            const activeTasksLocal = state.tasks.filter(t => t.status !== 'Archived' && t.coreIds.some(cid => activeCores.find(c => c.id === cid)));
+            const visibleCores = (state.cores || []).filter(c => c.status !== 'Archived');
+            const activeTasksLocal = (state.tasks || []).filter(t => 
+                t.status !== 'Archived' && 
+                Array.isArray(t.coreIds) && 
+                t.coreIds.some(cid => visibleCores.find(c => c.id === cid))
+            );
 
             const hasFilter = currentSearchQuery.trim() !== '' || activeFacet !== 'all';
-            const displayCores = hasFilter ? activeCores.filter(c => matchesFilter(c, true)) : activeCores;
+            const displayCores = hasFilter ? visibleCores.filter(c => matchesFilter(c, true)) : visibleCores;
             const displayTasks = hasFilter ? activeTasksLocal.filter(t => matchesFilter(t, false)) : activeTasksLocal;
 
             const noCoresMsg = hasFilter ? `No cores matching filters.` : `No active cores found.`;
@@ -256,8 +260,17 @@ import { escapeHtml, showToast, getCoreIterations } from "../core/utils.js";
             if (quickTypeSelect) quickTypeSelect.innerHTML = typeHtml;
         }
 
+        let highlightRafId = null;
+        let lastHighlightState = null;
+
         function highlightNode(id, isHovering, type) {
+            if (highlightRafId) {
+                cancelAnimationFrame(highlightRafId);
+                highlightRafId = null;
+            }
+
             if (!isHovering) {
+                lastHighlightState = null;
                 if (currentSearchQuery) {
                     applySearchFilter();
                 } else {
@@ -271,53 +284,59 @@ import { escapeHtml, showToast, getCoreIterations } from "../core/utils.js";
                 return;
             }
 
-            d3.selectAll('.core-node-group').classed('dim', true);
-            d3.selectAll('.task-node-group').classed('dim', true);
-            d3.selectAll('.core-connector').classed('dim', true).classed('active', false);
-            d3.selectAll('.multi-core-connector').classed('dim', true).classed('active', false);
-            d3.selectAll('.task-connector').classed('dim', true).classed('active', false);
-            d3.selectAll('.task-pulse').classed('dim', true).classed('active', false);
+            if (lastHighlightState === id) return;
+            lastHighlightState = id;
 
-            if (type === 'core') {
-                const core = state.cores.find(c => c.id === id);
-                if (!core) return;
-                const links = core.linkedCores || [];
-                
-                d3.select(`#g-${id}`).classed('dim', false).classed('highlight', true);
-                links.forEach(lId => d3.select(`#g-${lId}`).classed('dim', false).classed('highlight', true));
-                state.cores.forEach(c => {
-                    if (c.linkedCores && c.linkedCores.includes(id)) d3.select(`#g-${c.id}`).classed('dim', false).classed('highlight', true);
-                });
-                
-                d3.selectAll('.core-connector').classed('active', d => d.source.id === id || d.target.id === id).classed('dim', d => !(d.source.id === id || d.target.id === id));
-                d3.selectAll('.multi-core-connector').classed('active', d => d.target.id === id).classed('dim', d => d.target.id !== id);
-                state.tasks.forEach(t => {
-                    if (t.coreIds && t.coreIds.includes(id)) {
-                        d3.select(`#g-${t.id}`).classed('dim', false).classed('highlight', true);
-                    }
-                });
-            } else if (type === 'task') {
-                const task = state.tasks.find(t => t.id === id);
-                if (!task) return;
-                
-                d3.select(`#g-${id}`).classed('dim', false).classed('highlight', true);
-                
-                task.coreIds.forEach(cId => {
-                    d3.select(`#g-${cId}`).classed('dim', false).classed('highlight', true);
-                    d3.selectAll('.core-connector').filter(d => d.source.id === cId || d.target.id === cId).classed('active', true).classed('dim', false);
-                });
+            highlightRafId = requestAnimationFrame(() => {
+                highlightRafId = null;
+                d3.selectAll('.core-node-group').classed('dim', true);
+                d3.selectAll('.task-node-group').classed('dim', true);
+                d3.selectAll('.core-connector').classed('dim', true).classed('active', false);
+                d3.selectAll('.multi-core-connector').classed('dim', true).classed('active', false);
+                d3.selectAll('.task-connector').classed('dim', true).classed('active', false);
+                d3.selectAll('.task-pulse').classed('dim', true).classed('active', false);
 
-                d3.selectAll('.multi-core-connector').classed('active', d => d.source.id === id).classed('dim', d => d.source.id !== id);
+                if (type === 'core') {
+                    const core = state.cores.find(c => c.id === id);
+                    if (!core) return;
+                    const links = core.linkedCores || [];
+                    
+                    d3.select(`#g-${id}`).classed('dim', false).classed('highlight', true);
+                    links.forEach(lId => d3.select(`#g-${lId}`).classed('dim', false).classed('highlight', true));
+                    state.cores.forEach(c => {
+                        if (c.linkedCores && c.linkedCores.includes(id)) d3.select(`#g-${c.id}`).classed('dim', false).classed('highlight', true);
+                    });
+                    
+                    d3.selectAll('.core-connector').classed('active', d => d.source.id === id || d.target.id === id).classed('dim', d => !(d.source.id === id || d.target.id === id));
+                    d3.selectAll('.multi-core-connector').classed('active', d => d.target.id === id).classed('dim', d => d.target.id !== id);
+                    state.tasks.forEach(t => {
+                        if (t.coreIds && t.coreIds.includes(id)) {
+                            d3.select(`#g-${t.id}`).classed('dim', false).classed('highlight', true);
+                        }
+                    });
+                } else if (type === 'task') {
+                    const task = state.tasks.find(t => t.id === id);
+                    if (!task) return;
+                    
+                    d3.select(`#g-${id}`).classed('dim', false).classed('highlight', true);
+                    
+                    (Array.isArray(task.coreIds) ? task.coreIds : []).forEach(cId => {
+                        d3.select(`#g-${cId}`).classed('dim', false).classed('highlight', true);
+                        d3.selectAll('.core-connector').filter(d => d.source.id === cId || d.target.id === cId).classed('active', true).classed('dim', false);
+                    });
 
-                const outgoingDeps = task.dependsOn || [];
-                outgoingDeps.forEach(depId => d3.select(`#g-${depId}`).classed('dim', false).classed('highlight', true));
-                
-                const incomingDeps = state.tasks.filter(t => (t.dependsOn || []).includes(id)).map(t => t.id);
-                incomingDeps.forEach(depId => d3.select(`#g-${depId}`).classed('dim', false).classed('highlight', true));
+                    d3.selectAll('.multi-core-connector').classed('active', d => d.source.id === id).classed('dim', d => d.source.id !== id);
 
-                d3.selectAll('.task-connector').classed('active', d => d.source.id === id || d.target.id === id).classed('dim', d => !(d.source.id === id || d.target.id === id));
-                d3.selectAll('.task-pulse').classed('active', d => d.source.id === id || d.target.id === id).classed('dim', d => !(d.source.id === id || d.target.id === id));
-            }
+                    const outgoingDeps = task.dependsOn || [];
+                    outgoingDeps.forEach(depId => d3.select(`#g-${depId}`).classed('dim', false).classed('highlight', true));
+                    
+                    const incomingDeps = state.tasks.filter(t => (t.dependsOn || []).includes(id)).map(t => t.id);
+                    incomingDeps.forEach(depId => d3.select(`#g-${depId}`).classed('dim', false).classed('highlight', true));
+
+                    d3.selectAll('.task-connector').classed('active', d => d.source.id === id || d.target.id === id).classed('dim', d => !(d.source.id === id || d.target.id === id));
+                    d3.selectAll('.task-pulse').classed('active', d => d.source.id === id || d.target.id === id).classed('dim', d => !(d.source.id === id || d.target.id === id));
+                }
+            });
         }
 
         let activeFacet = 'all';
@@ -530,7 +549,7 @@ import { escapeHtml, showToast, getCoreIterations } from "../core/utils.js";
                 
                 document.getElementById('inspect-phase').value = data.phase;
                 document.getElementById('inspect-task-type').value = data.type || (state.workflow.types.length > 0 ? state.workflow.types[0].name : '');
-                document.getElementById('inspect-task-cores-list').innerHTML = state.cores.filter(c => c.status !== 'Completed').map(c => `<label class="cursor-pointer"><input type="checkbox" onchange="updateInspectorMultiCoreStatus()" class="inspect-core-check hidden peer" value="${c.id}" ${data.coreIds.includes(c.id)?'checked':''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all">${escapeHtml(c.title)}</div></label>`).join("");
+                document.getElementById('inspect-task-cores-list').innerHTML = state.cores.filter(c => c.status !== 'Completed').map(c => `<label class="cursor-pointer"><input type="checkbox" onchange="updateInspectorMultiCoreStatus()" class="inspect-core-check hidden peer" value="${c.id}" ${(Array.isArray(data.coreIds) && data.coreIds.includes(c.id))?'checked':''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all">${escapeHtml(c.title)}</div></label>`).join("");
                 updateInspectorMultiCoreStatus();
                 
                 document.getElementById('oei-time').value = data.oeiTime || 1;

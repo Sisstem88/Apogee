@@ -30,8 +30,12 @@ async fn pick_apogee_save_file(app: tauri::AppHandle, default_name: Option<Strin
 }
 
 fn record_last_workspace(path: &str) {
-    if let Ok(home) = std::env::var("HOME") {
-        let conf_dir = std::path::PathBuf::from(home).join(".config/apogee");
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .or_else(|_| std::env::var("APPDATA"));
+
+    if let Ok(h) = home {
+        let conf_dir = std::path::PathBuf::from(h).join(".config").join("apogee");
         let _ = std::fs::create_dir_all(&conf_dir);
         let _ = std::fs::write(conf_dir.join("last_workspace.path"), path);
     }

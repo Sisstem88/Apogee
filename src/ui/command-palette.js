@@ -44,9 +44,10 @@ let paletteSelectedIndex = 0;
         }
 
         function closeCommandPalette() {
-            lastPaletteToggleTime = Date.now();
             const modal = document.getElementById('command-palette-modal');
-            if (modal) modal.classList.add('hidden');
+            if (!modal || modal.classList.contains('hidden')) return;
+            lastPaletteToggleTime = Date.now();
+            modal.classList.add('hidden');
             const input = document.getElementById('command-palette-input');
             if (input && typeof input.blur === 'function') input.blur();
         }
@@ -90,7 +91,7 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-angles-right', 
                     iconColor: 'text-amber-400', 
                     shortcut: '2', 
-                    action: () => snapSelectedTaskOrbit('middle') 
+                    action: () => (typeof window.snapSelectedTaskOrbit === 'function' ? window.snapSelectedTaskOrbit('middle') : null)
                 },
                 { 
                     id: 'cmd_orbit_3', 
@@ -100,7 +101,7 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-inbox', 
                     iconColor: 'text-slate-400', 
                     shortcut: '3', 
-                    action: () => snapSelectedTaskOrbit('outer') 
+                    action: () => (typeof window.snapSelectedTaskOrbit === 'function' ? window.snapSelectedTaskOrbit('outer') : null)
                 },
                 { 
                     id: 'cmd_cycle_sat', 
@@ -110,7 +111,7 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-satellite', 
                     iconColor: 'text-sky-400', 
                     shortcut: 'J', 
-                    action: () => cycleSelectedTask(1) 
+                    action: () => (typeof window.cycleSelectedTask === 'function' ? window.cycleSelectedTask(1) : null)
                 },
                 { 
                     id: 'cmd_cycle_sat_prev', 
@@ -120,7 +121,7 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-satellite', 
                     iconColor: 'text-sky-400', 
                     shortcut: 'K', 
-                    action: () => cycleSelectedTask(-1) 
+                    action: () => (typeof window.cycleSelectedTask === 'function' ? window.cycleSelectedTask(-1) : null)
                 },
                 { 
                     id: 'cmd_radial_hud', 
@@ -130,12 +131,12 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-compass', 
                     iconColor: 'text-purple-400', 
                     shortcut: 'Space', 
-                    action: () => openSelectedTaskQuickHUD() 
+                    action: () => (typeof window.openSelectedTaskQuickHUD === 'function' ? window.openSelectedTaskQuickHUD() : null)
                 },
 
-                { id: 'view_toggle', title: 'Toggle Canvas / List View', subtitle: 'Switch between orbital canvas and flat table view', category: 'View', icon: 'fa-table-list', iconColor: 'text-sky-400', shortcut: 'L', action: () => (typeof window.toggleListView === 'function' ? window.toggleListView() : toggleListView()) },
-                { id: 'view_sidebar', title: 'Toggle Sidebar Navigation', subtitle: 'Collapse or expand the left sidebar', category: 'View', icon: 'fa-bars', iconColor: 'text-slate-400', shortcut: 'Ctrl+B', action: () => toggleSidebar() },
-                { id: 'view_zoomfit', title: 'Zoom to Fit Entire Universe', subtitle: 'Fit all cores and satellites into view', category: 'View', icon: 'fa-expand', iconColor: 'text-indigo-400', shortcut: 'Z', action: () => zoomToFit() },
+                { id: 'view_toggle', title: 'Toggle Canvas / List View', subtitle: 'Switch between orbital canvas and flat table view', category: 'View', icon: 'fa-table-list', iconColor: 'text-sky-400', shortcut: 'L', action: () => (typeof window.toggleListView === 'function' ? window.toggleListView() : null) },
+                { id: 'view_sidebar', title: 'Toggle Sidebar Navigation', subtitle: 'Collapse or expand the left sidebar', category: 'View', icon: 'fa-bars', iconColor: 'text-slate-400', shortcut: 'Ctrl+B', action: () => (typeof window.toggleSidebar === 'function' ? window.toggleSidebar() : null) },
+                { id: 'view_zoomfit', title: 'Zoom to Fit Entire Universe', subtitle: 'Fit all cores and satellites into view', category: 'View', icon: 'fa-expand', iconColor: 'text-indigo-400', shortcut: 'Z', action: () => (typeof window.zoomToFit === 'function' ? window.zoomToFit() : null) },
                 { 
                     id: 'cmd_toggle_canvas_lock', 
                     title: state.isCanvasLocked ? 'Unlock Canvas (Exit Presentation Mode)' : 'Lock Canvas (Presentation & Review Mode)', 
@@ -206,7 +207,7 @@ let paletteSelectedIndex = 0;
                     shortcut: 'Esc',
                     action: () => (typeof window.clearFocusFilter === 'function' ? window.clearFocusFilter() : null)
                 }] : []),
-                ...(typeof soloCoreId !== 'undefined' && soloCoreId ? [{
+                ...(typeof window.soloCoreId !== 'undefined' && window.soloCoreId ? [{
                     id: 'cmd_exit_solo',
                     title: 'Exit Solo Core Mode',
                     subtitle: 'Restore full visibility to all active projects and cores',
@@ -214,27 +215,27 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-globe',
                     iconColor: 'text-amber-400',
                     shortcut: 'Esc',
-                    action: () => exitSoloCore()
+                    action: () => (typeof window.exitSoloCore === 'function' ? window.exitSoloCore() : null)
                 }] : []),
                 ...((state.cores || []).filter(c => c.status !== 'Completed').map(c => ({
                     id: `cmd_solo_${c.id}`,
                     title: `Solo Core: ${c.title}`,
-                    subtitle: (typeof soloCoreId !== 'undefined' && soloCoreId === c.id) ? 'Currently isolated (select to exit)' : `Focus camera and isolate "${c.title}"`,
+                    subtitle: (typeof window.soloCoreId !== 'undefined' && window.soloCoreId === c.id) ? 'Currently isolated (select to exit)' : `Focus camera and isolate "${c.title}"`,
                     category: 'View',
-                    icon: (typeof soloCoreId !== 'undefined' && soloCoreId === c.id) ? 'fa-eye-slash' : 'fa-crosshairs',
-                    iconColor: (typeof soloCoreId !== 'undefined' && soloCoreId === c.id) ? 'text-amber-400' : 'text-sky-400',
+                    icon: (typeof window.soloCoreId !== 'undefined' && window.soloCoreId === c.id) ? 'fa-eye-slash' : 'fa-crosshairs',
+                    iconColor: (typeof window.soloCoreId !== 'undefined' && window.soloCoreId === c.id) ? 'text-amber-400' : 'text-sky-400',
                     action: () => {
-                        if (typeof soloCoreId !== 'undefined' && soloCoreId === c.id) {
-                            exitSoloCore();
+                        if (typeof window.soloCoreId !== 'undefined' && window.soloCoreId === c.id) {
+                            if (typeof window.exitSoloCore === 'function') window.exitSoloCore();
                         } else {
-                            enterSoloCore(c.id);
+                            if (typeof window.enterSoloCore === 'function') window.enterSoloCore(c.id);
                         }
                     }
                 }))),
                 // Agile Ceremonies & Telemetry
-                { id: 'ceremony_sprint', title: 'Sprint Orbit Ceremony & Planning', subtitle: 'Review sprint progress, target points, and burndown', category: 'Agile', icon: 'fa-flag-checkered', iconColor: 'text-indigo-400', shortcut: 'S', action: () => openSprintModal() },
-                { id: 'analytics_telemetry', title: 'Mission Analytics & Telemetry', subtitle: 'Open Mission Control, Flow & Risk Radar', category: 'Telemetry', icon: 'fa-chart-pie', iconColor: 'text-emerald-400', shortcut: 'M', action: () => openDashboard() },
-                { id: 'briefing_exec', title: 'Executive Mission Briefing', subtitle: 'Generate 1-click summary for standups and syncs', category: 'Agile', icon: 'fa-clipboard-list', iconColor: 'text-amber-400', shortcut: 'B', action: () => openExecutiveBriefing() },
+                { id: 'ceremony_sprint', title: 'Sprint Orbit Ceremony & Planning', subtitle: 'Review sprint progress, target points, and burndown', category: 'Agile', icon: 'fa-flag-checkered', iconColor: 'text-indigo-400', shortcut: 'S', action: () => (typeof window.openSprintModal === 'function' ? window.openSprintModal() : null) },
+                { id: 'analytics_telemetry', title: 'Mission Analytics & Telemetry', subtitle: 'Open Mission Control, Flow & Risk Radar', category: 'Telemetry', icon: 'fa-chart-pie', iconColor: 'text-emerald-400', shortcut: 'M', action: () => (typeof window.openDashboard === 'function' ? window.openDashboard() : null) },
+                { id: 'briefing_exec', title: 'Executive Mission Briefing', subtitle: 'Generate 1-click summary for standups and syncs', category: 'Agile', icon: 'fa-clipboard-list', iconColor: 'text-amber-400', shortcut: 'B', action: () => (typeof window.openExecutiveBriefing === 'function' ? window.openExecutiveBriefing() : null) },
 
                 // Workspaces Navigation
                 {
@@ -245,7 +246,7 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-rotate-right',
                     iconColor: 'text-sky-400',
                     shortcut: 'Tab',
-                    action: () => cycleWorkspace(1)
+                    action: () => (typeof window.cycleWorkspace === 'function' ? window.cycleWorkspace(1) : null)
                 },
                 {
                     id: 'ws_cycle_prev',
@@ -255,7 +256,7 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-arrow-rotate-left',
                     iconColor: 'text-slate-400',
                     shortcut: 'Shift+Tab',
-                    action: () => cycleWorkspace(-1)
+                    action: () => (typeof window.cycleWorkspace === 'function' ? window.cycleWorkspace(-1) : null)
                 },
 
                 // File & Persistence Commands
@@ -267,7 +268,7 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-floppy-disk',
                     iconColor: 'text-emerald-400',
                     shortcut: 'Ctrl+S',
-                    action: () => quickSaveApogee()
+                    action: () => (typeof window.quickSaveApogee === 'function' ? window.quickSaveApogee() : null)
                 },
                 {
                     id: 'file_save_as_apogee',
@@ -277,7 +278,7 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-file-export',
                     iconColor: 'text-sky-400',
                     shortcut: 'Ctrl+Shift+S',
-                    action: () => saveApogeeFileAsAction()
+                    action: () => (typeof window.saveApogeeFileAsAction === 'function' ? window.saveApogeeFileAsAction() : null)
                 },
                 {
                     id: 'file_git_sync',
@@ -296,7 +297,7 @@ let paletteSelectedIndex = 0;
                     icon: 'fa-folder-open',
                     iconColor: 'text-sky-400',
                     shortcut: 'Ctrl+O',
-                    action: () => openApogeeFileAction()
+                    action: () => (typeof window.openApogeeFileAction === 'function' ? window.openApogeeFileAction() : null)
                 },
                 {
                     id: 'file_backup_modal',
@@ -305,7 +306,7 @@ let paletteSelectedIndex = 0;
                     category: 'File & Disk',
                     icon: 'fa-database',
                     iconColor: 'text-slate-400',
-                    action: () => openBackup()
+                    action: () => (typeof window.openBackup === 'function' ? window.openBackup() : null)
                 },
                 {
                     id: 'network_toggle_offline',
@@ -314,12 +315,12 @@ let paletteSelectedIndex = 0;
                     category: 'Network & Security',
                     icon: 'fa-satellite-dish',
                     iconColor: 'text-amber-400',
-                    action: () => toggleOfflineMode()
+                    action: () => (typeof window.toggleOfflineMode === 'function' ? window.toggleOfflineMode() : null)
                 },
 
                 // Help & System
-                { id: 'shortcuts_help', title: 'Keyboard Shortcuts Cheatsheet', subtitle: 'View complete keybindings and gestures reference', category: 'Help', icon: 'fa-keyboard', iconColor: 'text-sky-400', shortcut: '?', action: () => openShortcutsModal() },
-                { id: 'app_launch_window', title: 'Launch in Standalone App Window', subtitle: 'Pop out Apogee into a dedicated borderless app window', category: 'System', icon: 'fa-window-restore', iconColor: 'text-sky-400', action: () => { if (typeof launchInAppMode === 'function') launchInAppMode(); } },
+                { id: 'shortcuts_help', title: 'Keyboard Shortcuts Cheatsheet', subtitle: 'View complete keybindings and gestures reference', category: 'Help', icon: 'fa-keyboard', iconColor: 'text-sky-400', shortcut: '?', action: () => (typeof window.openShortcutsModal === 'function' ? window.openShortcutsModal() : null) },
+                { id: 'app_launch_window', title: 'Launch in Standalone App Window', subtitle: 'Pop out Apogee into a dedicated borderless app window', category: 'System', icon: 'fa-window-restore', iconColor: 'text-sky-400', action: () => { if (typeof window.launchInAppMode === 'function') window.launchInAppMode(); } },
                 ...(typeof isDesktopApp === 'function' && isDesktopApp() ? [
                     {
                         id: 'desktop_minimize',
@@ -328,7 +329,7 @@ let paletteSelectedIndex = 0;
                         category: 'Desktop Window',
                         icon: 'fa-window-minimize',
                         iconColor: 'text-slate-400',
-                        action: () => desktopMinimizeWindow()
+                        action: () => (typeof window.desktopMinimizeWindow === 'function' ? window.desktopMinimizeWindow() : null)
                     },
                     {
                         id: 'desktop_maximize',
@@ -337,7 +338,7 @@ let paletteSelectedIndex = 0;
                         category: 'Desktop Window',
                         icon: 'fa-window-maximize',
                         iconColor: 'text-sky-400',
-                        action: () => desktopMaximizeWindow()
+                        action: () => (typeof window.desktopMaximizeWindow === 'function' ? window.desktopMaximizeWindow() : null)
                     },
                     {
                         id: 'desktop_close',
@@ -347,7 +348,7 @@ let paletteSelectedIndex = 0;
                         icon: 'fa-power-off',
                         iconColor: 'text-rose-400',
                         shortcut: 'Ctrl+Q',
-                        action: () => desktopCloseWindow()
+                        action: () => (typeof window.desktopCloseWindow === 'function' ? window.desktopCloseWindow() : null)
                     }
                 ] : [])
             ];

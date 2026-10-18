@@ -177,9 +177,14 @@ export function orbitalThreeWayMerge({ base, ours, theirs }) {
 
     // --- 3. MERGE WORKFLOW, TEMPLATES, SPRINTS ---
     const mergedState = {
+        ...theirState,
+        ...ourState,
         cores: mergedCores,
         tasks: mergedTasks,
         theme: ourState.theme || theirState.theme || 'default',
+        coreCompletionStyle: ourState.coreCompletionStyle || theirState.coreCompletionStyle || 'hybrid',
+        orbitalClusteringEnabled: ourState.orbitalClusteringEnabled !== undefined ? ourState.orbitalClusteringEnabled : (theirState.orbitalClusteringEnabled !== undefined ? theirState.orbitalClusteringEnabled : true),
+        orbitalClusterThreshold: ourState.orbitalClusterThreshold || theirState.orbitalClusterThreshold || 8,
         animationsEnabled: ourState.animationsEnabled !== undefined ? ourState.animationsEnabled : theirState.animationsEnabled,
         animationSpeed: ourState.animationSpeed || theirState.animationSpeed || 1,
         blockerWellsEnabled: ourState.blockerWellsEnabled !== false && theirState.blockerWellsEnabled !== false,
@@ -189,7 +194,9 @@ export function orbitalThreeWayMerge({ base, ours, theirs }) {
         sprint: (theirState.sprint && (theirState.sprint.number || 0) > (ourState.sprint?.number || 0)) ? theirState.sprint : (ourState.sprint || theirState.sprint),
         sprintHistory: mergeSprintHistory(ourState.sprintHistory, theirState.sprintHistory),
         workflow: ourState.workflow || theirState.workflow,
-        taskTemplates: ourState.taskTemplates || theirState.taskTemplates
+        taskTemplates: ourState.taskTemplates || theirState.taskTemplates,
+        specDocuments: { ...(theirState.specDocuments || {}), ...(ourState.specDocuments || {}) },
+        customThemes: { ...(theirState.customThemes || {}), ...(ourState.customThemes || {}) }
     };
 
     const mergedPayload = {

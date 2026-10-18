@@ -65,21 +65,6 @@ import { escapeHtml, showToast } from "../core/utils.js";
                         }
                     }
                 });
-                return;
-            }
-
-            const input = prompt("Set sprint number:", current);
-            if (input === null) return;
-            const num = parseInt(input);
-            if (!isNaN(num) && num >= 1) {
-                state.sprint = state.sprint || createDefaultSprint();
-                state.sprint.number = num;
-                saveWorkspace();
-                updateSprintUI();
-                renderSprintModalContent();
-                showToast(`Sprint number set to Sprint ${num}.`, "fa-check", "text-emerald-400");
-            } else {
-                showToast("Please enter a valid sprint number (1 or greater).", "fa-triangle-exclamation", "text-amber-400");
             }
         }
 

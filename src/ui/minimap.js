@@ -65,7 +65,10 @@ import { state } from "../core/state.js";
                 dotsSvg += `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="1.5" fill="${color}"/>`;
             });
 
-            svgMini.innerHTML = dotsSvg;
+            if (svgMini._lastDotsSvg !== dotsSvg) {
+                svgMini.innerHTML = dotsSvg;
+                svgMini._lastDotsSvg = dotsSvg;
+            }
 
             try {
                 const t = d3.zoomTransform(svg.node());
@@ -122,11 +125,18 @@ import { state } from "../core/state.js";
         }
 
 
+let minimapResizeTimer = null;
 if (typeof window !== "undefined") {
     window.toggleMinimap = toggleMinimap;
     window.toggleMinimapCollapse = toggleMinimap;
     window.updateMinimap = updateMinimap;
     window.handleMinimapClick = handleMinimapClick;
+    window.addEventListener('resize', () => {
+        if (minimapResizeTimer) clearTimeout(minimapResizeTimer);
+        minimapResizeTimer = setTimeout(() => {
+            updateMinimap();
+        }, 100);
+    });
 }
 export {
     toggleMinimap,

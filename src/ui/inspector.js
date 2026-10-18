@@ -302,11 +302,12 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
                 return;
             }
             container.innerHTML = task.tags.map(tag => {
-                const safeTag = (tag || '').replace(/"/g, '&quot;');
+                const safeTag = escapeHtml(tag || '');
+                const attrSafeTag = (tag || '').replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '&quot;');
                 return `
                     <span class="inspect-tag-badge inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-950/80 text-sky-300 border border-sky-600/50 shadow-sm" data-tag="${safeTag}">
                         <i class="fa-solid fa-tag text-[9px] text-sky-400"></i> ${safeTag}
-                        <button type="button" onclick="removeInspectTag('${safeTag}')" class="text-slate-400 hover:text-rose-400 ml-0.5 transition-colors" title="Remove tag">
+                        <button type="button" onclick="removeInspectTag('${attrSafeTag}')" class="text-slate-400 hover:text-rose-400 ml-0.5 transition-colors" title="Remove tag">
                             <i class="fa-solid fa-xmark text-[9px]"></i>
                         </button>
                     </span>
@@ -353,7 +354,7 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
         let currentSpecTab = 'edit';
         let isSpecWide = false;
 
-        function switchSpecTab(tab) {
+        function switchSpecTab(tab, shouldFocus = false) {
             currentSpecTab = tab;
             const editBtn = document.getElementById('spec-tab-edit');
             const prevBtn = document.getElementById('spec-tab-preview');
@@ -373,7 +374,7 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
                 if (toolbar) toolbar.classList.remove('hidden');
                 if (textarea) {
                     textarea.classList.remove('hidden');
-                    textarea.focus();
+                    if (shouldFocus) textarea.focus();
                 }
                 if (previewEl) previewEl.classList.add('hidden');
                 if (banner) banner.classList.add('hidden');
@@ -658,7 +659,7 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
             let html = `<p>Are you sure you want to delete <strong>${escapeHtml(titleStr)}</strong>?</p>`;
 
             if (pendingDeleteType === 'core') {
-                const orphanTasks = state.tasks.filter(t => t.coreIds.length === 1 && t.coreIds[0] === pendingDeleteId);
+                const orphanTasks = state.tasks.filter(t => Array.isArray(t.coreIds) && t.coreIds.length === 1 && t.coreIds[0] === pendingDeleteId);
                 pendingDeleteOrphans = orphanTasks;
                 
                 if (orphanTasks.length > 0) {
@@ -705,7 +706,7 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
                 });
 
                 state.tasks = state.tasks.filter(t => {
-                    t.coreIds = t.coreIds.filter(cid => cid !== pendingDeleteId);
+                    t.coreIds = (Array.isArray(t.coreIds) ? t.coreIds : []).filter(cid => cid !== pendingDeleteId);
                     return t.coreIds.length > 0;
                 });
 
@@ -839,7 +840,8 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
 
         function closeWorkflowSettings() {
             const modal = document.getElementById('workflow-settings-modal');
-            if (modal) modal.classList.add('hidden');
+            if (!modal || modal.classList.contains('hidden')) return;
+            modal.classList.add('hidden');
             updateWorkflowDropdowns();
             restartSimulation();
             if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') {
@@ -850,22 +852,39 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
         function handleWorkflowTypeIconChange(selectEl) {
             const previewEl = document.getElementById('new-type-icon-preview');
             if (selectEl.value === 'custom') {
-                const customIcon = prompt('Enter FontAwesome icon class (e.g. fa-compass, fa-database, fa-bell):', 'fa-compass');
-                if (customIcon && customIcon.trim()) {
-                    let clean = customIcon.trim();
-                    if (!clean.startsWith('fa-')) clean = 'fa-' + clean;
-                    let opt = Array.from(selectEl.options).find(o => o.value === clean);
-                    if (!opt) {
-                        opt = document.createElement('option');
-                        opt.value = clean;
-                        opt.textContent = clean;
-                        selectEl.insertBefore(opt, selectEl.lastElementChild);
+                const applyCustomIcon = (customIcon) => {
+                    if (customIcon && customIcon.trim()) {
+                        let clean = customIcon.trim();
+                        if (!clean.startsWith('fa-')) clean = 'fa-' + clean;
+                        let opt = Array.from(selectEl.options).find(o => o.value === clean);
+                        if (!opt) {
+                            opt = document.createElement('option');
+                            opt.value = clean;
+                            opt.textContent = clean;
+                            selectEl.insertBefore(opt, selectEl.lastElementChild);
+                        }
+                        selectEl.value = clean;
+                        if (previewEl) previewEl.className = `fa-solid ${clean}`;
+                    } else {
+                        selectEl.value = 'fa-clipboard-list';
+                        if (previewEl) previewEl.className = 'fa-solid fa-clipboard-list';
                     }
-                    selectEl.value = clean;
-                    if (previewEl) previewEl.className = `fa-solid ${clean}`;
-                } else {
-                    selectEl.value = 'fa-clipboard-list';
-                    if (previewEl) previewEl.className = 'fa-solid fa-clipboard-list';
+                };
+                const openPromptFn = (typeof window !== 'undefined' && typeof window.openCelestialPrompt === 'function') ? window.openCelestialPrompt : null;
+                if (openPromptFn) {
+                    openPromptFn({
+                        title: 'Custom FontAwesome Icon',
+                        subtitle: 'Enter a FontAwesome v6 solid icon class',
+                        label: 'Enter FontAwesome icon class (e.g. fa-compass, fa-database, fa-bell):',
+                        icon: 'fa-icons',
+                        defaultValue: 'fa-compass',
+                        placeholder: 'fa-compass',
+                        confirmText: 'Apply Icon',
+                        confirmIcon: 'fa-check',
+                        closeModals: false,
+                        onConfirm: applyCustomIcon,
+                        onCancel: () => applyCustomIcon(null)
+                    });
                 }
             } else {
                 if (previewEl) previewEl.className = `fa-solid ${selectEl.value}`;

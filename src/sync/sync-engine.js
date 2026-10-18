@@ -62,7 +62,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
                 let importedCount = 0;
                 issueItems.forEach(iss => {
                     const issueTitle = `#${iss.number} ${iss.title}`;
-                    const exists = state.tasks.some(t => t.title === issueTitle && t.coreIds.includes(core.id));
+                    const exists = state.tasks.some(t => t.title === issueTitle && Array.isArray(t.coreIds) && t.coreIds.includes(core.id));
                     if (!exists) {
                         const isBug = iss.labels?.some(l => (l.name || '').toLowerCase().includes('bug'));
                         const tags = (iss.labels || []).map(l => l.name);

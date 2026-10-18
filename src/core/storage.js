@@ -301,7 +301,7 @@ let workspaceFilePaths = new Map();
 
             // 3. Establish a dedicated backup file for this workspace named after the workspace
             const safeName = (trimmed.replace(/[^a-zA-Z0-9_-]/g, '_') || 'workspace') + '.apogee';
-            const baseDir = typeof getDefaultWorkspaceDirectory === 'function' ? getDefaultWorkspaceDirectory() : '/home/james';
+            const baseDir = (typeof getDefaultWorkspaceDirectory === 'function' && getDefaultWorkspaceDirectory()) || '.';
             const dedicatedFilePath = `${baseDir}/${safeName}`;
 
             localStorage.setItem('apogee_file_path_' + trimmed, dedicatedFilePath);
@@ -394,10 +394,13 @@ let workspaceFilePaths = new Map();
             placeholder = '',
             confirmText = 'Confirm',
             confirmIcon = 'fa-check',
+            closeModals = false,
             onConfirm = null,
             onCancel = null
         } = {}) {
-            closeAllNavModals();
+            if (closeModals) {
+                closeAllNavModals();
+            }
 
             const modal = document.getElementById('celestial-prompt-modal');
             if (!modal) {
@@ -472,6 +475,7 @@ let workspaceFilePaths = new Map();
                 placeholder: `e.g. ${defaultName}, Mobile App, Q4 Roadmap`,
                 confirmText: 'Create Workspace',
                 confirmIcon: 'fa-plus',
+                closeModals: true,
                 onConfirm: (name) => {
                     const finalName = (name || '').trim() || defaultName;
                     createNewWorkspace(finalName);
@@ -739,7 +743,7 @@ let workspaceFilePaths = new Map();
 
             // Establish dedicated backup file for the duplicated workspace
             const safeName = (newName.replace(/[^a-zA-Z0-9_-]/g, '_') || 'workspace') + '.apogee';
-            const baseDir = typeof getDefaultWorkspaceDirectory === 'function' ? getDefaultWorkspaceDirectory() : '/home/james';
+            const baseDir = (typeof getDefaultWorkspaceDirectory === 'function' && getDefaultWorkspaceDirectory()) || '.';
             const dedicatedFilePath = `${baseDir}/${safeName}`;
             localStorage.setItem('apogee_file_path_' + newName, dedicatedFilePath);
             if (workspaceFilePaths) workspaceFilePaths.set(newName, dedicatedFilePath);
@@ -938,6 +942,10 @@ let workspaceFilePaths = new Map();
                     if (ksToggle) ksToggle.checked = state.keyboardShortcutsEnabled;
 
                     state.coreCompletionStyle = parsed.coreCompletionStyle || 'hybrid';
+                    if (parsed.orbitalClusteringEnabled !== undefined) state.orbitalClusteringEnabled = parsed.orbitalClusteringEnabled;
+                    if (parsed.orbitalClusterThreshold !== undefined) state.orbitalClusterThreshold = parsed.orbitalClusterThreshold;
+                    if (parsed.specDocuments) state.specDocuments = parsed.specDocuments;
+                    if (parsed.customThemes) state.customThemes = parsed.customThemes;
                     if (typeof updateCoreCompletionStyleUI === 'function') updateCoreCompletionStyleUI();
 
                     if (typeof populateThemeDropdown === 'function') populateThemeDropdown();
@@ -1020,7 +1028,8 @@ let workspaceFilePaths = new Map();
             try {
                 const cleanCores = state.cores.map(c => ({ id: c.id, title: c.title, category: c.category, desc: c.desc, status: c.status, owner: c.owner, stakeholder: c.stakeholder, createdAt: c.createdAt, endDate: c.endDate, reviewDate: c.reviewDate, updates: c.updates, valAmount: c.valAmount, valUnit: c.valUnit, valType: c.valType, linkedCores: c.linkedCores || [], anchorAngle: c.anchorAngle, currentIteration: c.currentIteration || 1, x: c.x, y: c.y, fx: c.fx, fy: c.fy }));
                 const cleanTasks = state.tasks.map(t => ({ id: t.id, title: t.title, category: t.category, desc: t.desc, phase: t.phase, type: t.type, coreIds: t.coreIds, dependsOn: t.dependsOn || [], tags: t.tags || [], status: t.status, owner: t.owner, stakeholder: t.stakeholder, createdAt: t.createdAt, lastTouchedAt: t.lastTouchedAt || null, archivedAt: t.archivedAt || null, endDate: t.endDate, reviewDate: t.reviewDate, updates: t.updates, valAmount: t.valAmount, valUnit: t.valUnit, valType: t.valType, oeiTime: t.oeiTime, oeiComp: t.oeiComp, oeiCoord: t.oeiCoord, oeiFib: t.oeiFib, sprintCompleted: t.sprintCompleted || null, moons: (t.moons || []).map(m => ({ id: m.id, title: m.title, completed: !!m.completed, createdAt: m.createdAt })), gitBranch: t.gitBranch || null, gitCommit: t.gitCommit || null, absorbed: !!t.absorbed, iteration: t.iteration || 1, absorbedAt: t.absorbedAt || null, x: t.x, y: t.y, fx: t.fx, fy: t.fy }));
-                const dataString = JSON.stringify({ cores: cleanCores, tasks: cleanTasks, theme: state.theme, coreCompletionStyle: state.coreCompletionStyle || 'hybrid', animationsEnabled: state.animationsEnabled, animationSpeed: state.animationSpeed, blockerWellsEnabled: state.blockerWellsEnabled !== false, eventHorizonEnabled: state.eventHorizonEnabled !== false, eventHorizonDays: state.eventHorizonDays || 30, keyboardShortcutsEnabled: state.keyboardShortcutsEnabled !== false, sprint: state.sprint, sprintHistory: state.sprintHistory, workflow: state.workflow, taskTemplates: state.taskTemplates });
+                const payloadObj = { cores: cleanCores, tasks: cleanTasks, theme: state.theme, coreCompletionStyle: state.coreCompletionStyle || 'hybrid', orbitalClusteringEnabled: state.orbitalClusteringEnabled !== false, orbitalClusterThreshold: state.orbitalClusterThreshold || 8, animationsEnabled: state.animationsEnabled, animationSpeed: state.animationSpeed, blockerWellsEnabled: state.blockerWellsEnabled !== false, eventHorizonEnabled: state.eventHorizonEnabled !== false, eventHorizonDays: state.eventHorizonDays || 30, keyboardShortcutsEnabled: state.keyboardShortcutsEnabled !== false, sprint: state.sprint, sprintHistory: state.sprintHistory, workflow: state.workflow, taskTemplates: state.taskTemplates, ...(state.specDocuments ? { specDocuments: state.specDocuments } : {}), ...(state.customThemes ? { customThemes: state.customThemes } : {}) };
+                const dataString = JSON.stringify(payloadObj);
                 
                 const name = currentWorkspaceName || getCurrentWorkspaceName();
                 const storageKey = getWorkspaceStorageKey(name);
@@ -1029,11 +1038,13 @@ let workspaceFilePaths = new Map();
                     localStorage.setItem('orbitalWorkspace', dataString);
                 }
                 
-                // Asynchronous dual-save to IndexedDB
+                // Asynchronous dual-save to IndexedDB (deferred so it never blocks UI clicks)
                 if (typeof idbSaveWorkspace === 'function') {
-                    try {
-                        idbSaveWorkspace(name, JSON.parse(dataString));
-                    } catch (idbErr) {}
+                    setTimeout(() => {
+                        try {
+                            idbSaveWorkspace(name, payloadObj);
+                        } catch (idbErr) {}
+                    }, 0);
                 }
 
                 updateStatus(true);

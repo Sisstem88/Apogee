@@ -403,29 +403,43 @@ import { escapeHtml, showToast } from "../core/utils.js";
         }
 
         function createNewBlueprintPrompt() {
-            const name = prompt("Enter a name for the new Task Blueprint:", "New Task Blueprint");
-            if (!name || !name.trim()) return;
-            ensureTaskTemplates();
+            const handleCreate = (name) => {
+                if (!name || !name.trim()) return;
+                ensureTaskTemplates();
 
-            const newBp = {
-                id: 'tt-' + Date.now(),
-                name: name.trim(),
-                type: state.workflow.types[0]?.name || 'Task',
-                category: state.workflow.categories[0] || 'Engineering',
-                phase: 'middle',
-                placeholder: 'E.g., Define implementation steps...',
-                oei: { time: 2, comp: 2, coord: 1 },
-                oeiFib: 2,
-                descriptionTemplate: "### Objective\n\n### Acceptance Criteria\n- [ ] \n",
-                defaultMoons: ['Initial draft', 'Review and finalize']
+                const newBp = {
+                    id: 'tt-' + Date.now(),
+                    name: name.trim(),
+                    type: state.workflow.types[0]?.name || 'Task',
+                    category: state.workflow.categories[0] || 'Engineering',
+                    phase: 'middle',
+                    placeholder: 'E.g., Define implementation steps...',
+                    oei: { time: 2, comp: 2, coord: 1 },
+                    oeiFib: 2,
+                    descriptionTemplate: "### Objective\n\n### Acceptance Criteria\n- [ ] \n",
+                    defaultMoons: ['Initial draft', 'Review and finalize']
+                };
+
+                state.taskTemplates.push(newBp);
+                currentEditingBlueprintId = newBp.id;
+                saveWorkspace();
+                updateWorkflowDropdowns();
+                renderBlueprintManager();
+                showToast(`Created blueprint "${newBp.name}".`, "fa-check", "text-emerald-400");
             };
 
-            state.taskTemplates.push(newBp);
-            currentEditingBlueprintId = newBp.id;
-            saveWorkspace();
-            updateWorkflowDropdowns();
-            renderBlueprintManager();
-            showToast(`Created blueprint "${newBp.name}".`, "fa-check", "text-emerald-400");
+            if (typeof window.openCelestialPrompt === 'function') {
+                window.openCelestialPrompt({
+                    title: 'New Task Blueprint',
+                    subtitle: 'BLUEPRINT ENGINE',
+                    label: 'Blueprint Name',
+                    placeholder: 'E.g., Bug Triage Protocol',
+                    defaultValue: 'New Task Blueprint',
+                    confirmText: 'Create Blueprint',
+                    icon: 'fa-solid fa-compass-drafting',
+                    onConfirm: handleCreate
+                });
+            }
         }
 
         function saveCurrentBlueprint() {

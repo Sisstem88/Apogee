@@ -12,6 +12,10 @@ let coreLinkGroup, multiCoreLinkGroup, taskLinkGroup, taskPulseGroup, orbitGroup
 let activeCores = [];
 let activeTasks = [];
 let activeClusters = [];
+let cachedCoreMap = new Map();
+let hoveredTaskId = null;
+let lastNodeClickTime = 0;
+let lastNodeClickId = null;
 
 function getActiveClusters() {
     return activeClusters;
@@ -839,6 +843,10 @@ function getActiveClusters() {
                 t.status !== 'Archived' &&
                 !(t.status === 'Completed' && t.absorbed !== false)
             );
+            cachedCoreMap = new Map(activeCores.map(c => [c.id, c]));
+            activeTasks.forEach(t => {
+                t._cachedDecay = getTaskDecayInfo(t);
+            });
             if (typeof window !== 'undefined') {
                 window.activeCores = activeCores;
                 window.activeTasks = activeTasks;
@@ -1100,17 +1108,47 @@ function getActiveClusters() {
                 .attr("class", d => `task-pulse ${d.isBlockerWell ? 'blocker-well-pulse-dot' : ''}`)
                 .attr("r", d => d.isBlockerWell ? 3.5 : 2.5);
 
-            const coreNodes = coreGroup.selectAll(".core-node-group").data(activeCores, d => d.id);
-            coreNodes.exit().transition().duration(800).attr("transform", d => `translate(${d.x},${d.y}) scale(0.001)`).style("opacity", 0).remove();
-            
-            const coreEnter = coreNodes.enter().append("g").attr("class", "core-node-group")
-                .attr("id", d => `g-${d.id}`)
-                .attr("transform", d => `translate(${d.x || width/2},${d.y || height/2})`)
-                .call(d3.drag().clickDistance(16).on("start", dragstarted).on("drag", dragged).on("end", dragended))
-                .on("click", (e, d) => openInspector(d, 'core'))
-                .on("contextmenu", (e, d) => { e.preventDefault(); e.stopPropagation(); openRadialMenu(d, 'core', e.clientX, e.clientY); })
-                .on("mouseenter", (e, d) => highlightNode(d.id, true, 'core'))
-                .on("mouseleave", (e, d) => highlightNode(null, false, 'core'));
+        function handleCoreNodeClick(e, d) {
+            const now = Date.now();
+            if (lastNodeClickId === d.id && (now - lastNodeClickTime) < 150) return;
+            lastNodeClickTime = now;
+            lastNodeClickId = d.id;
+            openInspector(d, 'core');
+        }
+
+        function handleTaskNodeClick(e, d) {
+            const now = Date.now();
+            if (lastNodeClickId === d.id && (now - lastNodeClickTime) < 150) return;
+            lastNodeClickTime = now;
+            lastNodeClickId = d.id;
+
+            if (e && e.shiftKey) {
+                if (e.stopPropagation) e.stopPropagation();
+                if (selectedTaskIds.has(d.id)) {
+                    selectedTaskIds.delete(d.id);
+                } else {
+                    selectedTaskIds.add(d.id);
+                }
+                updateSelectionUI();
+                return;
+            }
+            selectedTaskIds.clear();
+            selectedTaskIds.add(d.id);
+            updateSelectionUI();
+            openInspector(d, 'task');
+        }
+
+        const coreNodes = coreGroup.selectAll(".core-node-group").data(activeCores, d => d.id);
+        coreNodes.exit().transition().duration(800).attr("transform", d => `translate(${d.x},${d.y}) scale(0.001)`).style("opacity", 0).remove();
+        
+        const coreEnter = coreNodes.enter().append("g").attr("class", "core-node-group")
+            .attr("id", d => `g-${d.id}`)
+            .attr("transform", d => `translate(${d.x || width/2},${d.y || height/2})`)
+            .call(d3.drag().clickDistance(16).on("start", dragstarted).on("drag", dragged).on("end", dragended))
+            .on("click", (e, d) => handleCoreNodeClick(e, d))
+            .on("contextmenu", (e, d) => { e.preventDefault(); e.stopPropagation(); openRadialMenu(d, 'core', e.clientX, e.clientY); })
+            .on("mouseenter", (e, d) => highlightNode(d.id, true, 'core'))
+            .on("mouseleave", (e, d) => highlightNode(null, false, 'core'));
 
             const activePalette = (typeof getAllThemes === 'function' ? getAllThemes()[state.theme] : palettes[state.theme]) || palettes.default;
 
@@ -1414,29 +1452,22 @@ function getActiveClusters() {
                 .attr("id", d => `g-${d.id}`)
                 .attr("transform", d => `translate(${d.x || width/2},${d.y || height/2})`)
                 .call(d3.drag().clickDistance(16).on("start", dragstarted).on("drag", dragged).on("end", dragended))
-                .on("click", (e, d) => {
-                    if (e.shiftKey) {
-                        e.stopPropagation();
-                        if (selectedTaskIds.has(d.id)) {
-                            selectedTaskIds.delete(d.id);
-                        } else {
-                            selectedTaskIds.add(d.id);
-                        }
-                        updateSelectionUI();
-                        return;
-                    }
-                    selectedTaskIds.clear();
-                    selectedTaskIds.add(d.id);
-                    updateSelectionUI();
-                    openInspector(d, 'task');
-                })
+                .on("click", (e, d) => handleTaskNodeClick(e, d))
                 .on("contextmenu", (e, d) => {
                     e.preventDefault();
                     e.stopPropagation();
                     openRadialMenu(d, 'task', e.clientX, e.clientY);
                 })
-                .on("mouseenter", (e, d) => highlightNode(d.id, true, 'task'))
-                .on("mouseleave", (e, d) => highlightNode(null, false, 'task'));
+                .on("mouseenter", (e, d) => {
+                    hoveredTaskId = d.id;
+                    highlightNode(d.id, true, 'task');
+                })
+                .on("mouseleave", (e, d) => {
+                    if (hoveredTaskId === d.id) {
+                        hoveredTaskId = null;
+                    }
+                    highlightNode(null, false, 'task');
+                });
 
             // Gravitational Blocker Well (Spacetime Curvature Grid & Lensing Well)
             const wellEnter = taskEnter.append("g").attr("class", "task-blocker-well").style("display", "none");
@@ -1664,8 +1695,7 @@ function getActiveClusters() {
 
                 const moonAll = moonEnter.merge(moonDots);
                 moonAll
-                    .attr("fill", m => m.completed ? "#10b981" : "#818cf8")
-                    .style("filter", m => m.completed ? "drop-shadow(0 0 3px #10b981)" : "drop-shadow(0 0 2.5px #818cf8)");
+                    .attr("fill", m => m.completed ? "#10b981" : "#818cf8");
 
                 moonAll.select("title")
                     .text(m => `Moon: ${m.title} [${m.completed ? '✓ Completed' : '○ Pending'}] (Click to toggle)`);
@@ -1775,7 +1805,14 @@ function getActiveClusters() {
                 });
             });
             
-            simulation.alpha(alphaTarget).restart();
+            activeTasks.forEach(d => {
+                d.vx = 0;
+                d.vy = 0;
+            });
+            simulation.alphaTarget(Math.min(alphaTarget, 0.1)).restart();
+            setTimeout(() => {
+                if (simulation) simulation.alphaTarget(0);
+            }, 400);
             wakeRenderLoop();
             
             if (currentSearchQuery) applySearchFilter();
@@ -1787,7 +1824,11 @@ function getActiveClusters() {
         let isRenderLoopSleeping = false;
 
         function wakeRenderLoop() {
-            if (isRenderLoopSleeping) {
+            if (typeof document !== 'undefined' && document.hidden) {
+                isRenderLoopSleeping = true;
+                return;
+            }
+            if (isRenderLoopSleeping || !animationFrameId) {
                 isRenderLoopSleeping = false;
                 lastFrameTime = Date.now();
                 if (animationFrameId) cancelAnimationFrame(animationFrameId);
@@ -1795,8 +1836,38 @@ function getActiveClusters() {
             }
         }
 
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    isRenderLoopSleeping = true;
+                    if (animationFrameId) {
+                        cancelAnimationFrame(animationFrameId);
+                        animationFrameId = null;
+                    }
+                } else {
+                    wakeRenderLoop();
+                }
+            });
+        }
+
+        function isAnyModalOpen() {
+            const modals = [
+                'inspector-panel', 'dashboard-modal', 'vault-modal',
+                'workflow-settings-modal', 'workspace-manager-modal',
+                'backup-modal', 'ai-settings-modal', 'command-palette-modal',
+                'shortcuts-modal', 'sprint-modal', 'theme-studio-modal',
+                'briefing-modal', 'delete-confirm-modal', 'celestial-prompt-modal',
+                'github-settings-modal'
+            ];
+            for (let i = 0; i < modals.length; i++) {
+                const el = document.getElementById(modals[i]);
+                if (el && !el.classList.contains('hidden')) return true;
+            }
+            return false;
+        }
+
         function renderLoop() {
-            if (isListView) {
+            if (isListView || (typeof document !== 'undefined' && document.hidden)) {
                 isRenderLoopSleeping = true;
                 animationFrameId = null;
                 return;
@@ -1806,20 +1877,25 @@ function getActiveClusters() {
             const dt = now - lastFrameTime;
             lastFrameTime = now;
 
+            if (isAnyModalOpen()) {
+                animationFrameId = requestAnimationFrame(renderLoop);
+                return;
+            }
+
             if (state.animationsEnabled) {
                 orbitalTime += dt * 0.0005 * (state.animationSpeed || 1);
             }
 
-            if (now - lastMinimapUpdate > 100) {
+            if (now - lastMinimapUpdate > 350) {
                 lastMinimapUpdate = now;
                 updateMinimap();
             }
 
             activeTasks.forEach(d => {
                 if (!d.fx && !d.fy && d.coreIds && d.coreIds.length > 0) {
-                    const core0 = activeCores.find(c => c.id === d.coreIds[0]);
+                    const core0 = (cachedCoreMap && cachedCoreMap.get(d.coreIds[0])) || activeCores.find(c => c.id === d.coreIds[0]);
                     if (core0) {
-                        const decay = getTaskDecayInfo(d);
+                        const decay = d._cachedDecay || getTaskDecayInfo(d);
                         let radius = d.effectiveRadius || orbitRadii[d.phase] || 100;
                         let speed = d.phase === 'inner' ? 1.5 : (d.phase === 'middle' ? 1 : 0.5);
 
@@ -1828,10 +1904,14 @@ function getActiveClusters() {
                             speed = 0.2;
                         }
 
-                        const offset = d.idealAngleOffset || 0;
-                        
-                        d.x = core0.x + Math.cos(orbitalTime * speed + offset) * radius;
-                        d.y = core0.y + Math.sin(orbitalTime * speed + offset) * radius;
+                        if (hoveredTaskId === d.id && d.x !== undefined && d.y !== undefined) {
+                            const curAngle = Math.atan2(d.y - core0.y, d.x - core0.x);
+                            d.idealAngleOffset = curAngle - orbitalTime * speed;
+                        } else {
+                            const offset = d.idealAngleOffset || 0;
+                            d.x = core0.x + Math.cos(orbitalTime * speed + offset) * radius;
+                            d.y = core0.y + Math.sin(orbitalTime * speed + offset) * radius;
+                        }
                         d.vx = 0;
                         d.vy = 0;
                     }
@@ -2093,6 +2173,14 @@ function getActiveClusters() {
                 hasDragged = false;
                 dragCandidatePhase = null;
                 dragCandidateCore = null;
+                const srcEvt = e.sourceEvent;
+                if (!srcEvt || srcEvt.button === 0 || srcEvt.button === undefined) {
+                    if (d.isCore) {
+                        handleCoreNodeClick(srcEvt || e, d);
+                    } else {
+                        handleTaskNodeClick(srcEvt || e, d);
+                    }
+                }
                 return;
             }
 

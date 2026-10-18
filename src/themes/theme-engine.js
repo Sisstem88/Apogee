@@ -91,6 +91,11 @@ export function applyTheme(themeId, shouldSave = true) {
     root.style.setProperty('--modal-bg', modalBg);
     root.style.setProperty('--modal-header', modalHeader);
     root.style.setProperty('--modal-card', modalCard);
+    root.style.setProperty('--badge-bg', t.badgeBg || t.cardHeader || 'rgba(15, 23, 42, 0.85)');
+    root.style.setProperty('--badge-text', t.badgeText || t.text || '#f8fafc');
+    if (document.body) {
+        document.body.setAttribute('data-theme', state.theme);
+    }
 
     // Sync select element
     const themeSelect = document.getElementById('theme-select');

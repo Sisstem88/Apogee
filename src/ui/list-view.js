@@ -78,8 +78,12 @@ export function toggleListView(showList = null) {
 }
 
 export function renderListView() {
-    const activeCores = state.cores.filter(c => c.status !== 'Completed');
-    const activeTasksLocal = state.tasks.filter(t => t.status !== 'Archived' && t.coreIds.some(cid => activeCores.find(c => c.id === cid)));
+    const visibleCores = (state.cores || []).filter(c => c.status !== 'Archived');
+    const activeTasksLocal = (state.tasks || []).filter(t => 
+        t.status !== 'Archived' && 
+        Array.isArray(t.coreIds) && 
+        t.coreIds.some(cid => visibleCores.find(c => c.id === cid))
+    );
 
     const currentSearchQuery = (window.currentSearchQuery || '').trim();
     const activeFacet = window.activeFacet || 'all';
@@ -92,7 +96,7 @@ export function renderListView() {
         return true;
     };
 
-    const displayCores = hasFilter ? activeCores.filter(c => matches(c, true)) : activeCores;
+    const displayCores = hasFilter ? visibleCores.filter(c => matches(c, true)) : visibleCores;
     const displayTasks = hasFilter ? activeTasksLocal.filter(t => matches(t, false)) : activeTasksLocal;
 
     const noCoresMsg = hasFilter ? `No cores matching filters.` : `No active cores found.`;
