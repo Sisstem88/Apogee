@@ -45,80 +45,87 @@ Modern task management tools struggle with three fundamental problems:
 
 Apogee combines a 60 FPS 2D polar force simulation with a deterministic three-tier local-first storage and Git synchronization engine:
 
-```text
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                  APOGEE SYSTEM OVERVIEW                                │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                        │
-│   [ SPATIAL WORKSPACE CANVAS ]                                                         │
-│   ┌────────────────────────────────────────────────────────────────────────────────┐   │
-│   │                                                                                │   │
-│   │   Backlog Ring (Outer Priority — 480px) ─────────────────┐                     │   │
-│   │   Up Next Ring (Staged Work — 320px) ──────────────┐     │                     │   │
-│   │   Focus Ring (Active WIP — 160px) ──────────┐      │     │                     │   │
-│   │                                             ▼      ▼     ▼                     │   │
-│   │        [Task]        [Task]               (Focus) (Next) (Backlog)             │   │
-│   │           \            /                     │      │       │                  │   │
-│   │            ▼          ▼                      └──────┼───────┘                  │   │
-│   │          ┌──────────────┐                           │                          │   │
-│   │          │  CORE ANCHOR │ ◀── Task Accretion (Clears orbit & fills mass gauge) │   │
-│   │          │  (Milestone) │ ─── Concentric Iteration Rings (Tracks sprint cycles)│   │
-│   │          └──────────────┘ ─── 4 Visual Completion Styles on 100%               │   │
-│   │                 │                                                              │   │
-│   │                 ▼                                                              │   │
-│   │         Dependency Cords, Blocker Wells & Subtask Moons                        │   │
-│   │                                                                                │   │
-│   └────────────────────────────────────────────────────────────────────────────────┘   │
-│                                           │                                            │
-│   [ DUAL RUNTIME ENVIRONMENTS ]           │ Dynamic Level of Detail (LoD 0.1x - 4.0x)  │
-│   ┌──────────────────────────────────┐    │ Smooth 60 FPS D3 Force Simulation Loop     │
-│   │ Desktop Application (Tauri v2)   │◀───┼────────────────────────────────────────────┤
-│   │ • Lightweight native performance │    │ Standalone Single-File Web                 │
-│   │ • Direct local file operations   │    │ • Self-contained 2.2 MB `apogee.html`      │
-│   │ • Frameless minimalist window    │    │ • Zero external network dependencies       │
-│   └──────────────────────────────────┘    └────────────────────────────────────────────┘
-│                     │                                           │                      │
-│   [ THREE-TIER LOCAL-FIRST STORAGE ]                            │                      │
-│   ┌─────────────────────────────────────────────────────────────▼──────────────────┐   │
-│   │ 1. Synchronous Cache (`localStorage` for instant <50ms application resume)     │   │
-│   │ 2. Structured Database (`IndexedDB` / `ApogeeDB` for assets & workspaces)      │   │
-│   │ 3. Native Disk Storage (`.apogee` JSON files for direct project portability)   │   │
-│   └────────────────────────────────────────────────────────────────────────────────┘   │
-│                                           │                                            │
-│   [ TEAM COLLABORATION & DEVELOPER TOOLING ]                                           │
-│   ┌────────────────────────────────────────────────────────────────────────────────┐   │
-│   │ • Canonical JSON Serialization: Alphabetical key ordering for clean diffs      │   │
-│   │ • 3-Way AST Merge: Intelligent conflict resolution for distributed workspaces  │   │
-│   │ • GitHub Sync: Direct team sync using standard Git repositories                │   │
-│   │ • CLI Companion: Manage tasks, update status, and run Git hooks from terminal  │   │
-│   └────────────────────────────────────────────────────────────────────────────────┘   │
-│                                                                                        │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph Canvas["🌌 1. SPATIAL WORKSPACE CANVAS (60 FPS D3 Polar Force Engine)"]
+        direction LR
+        Backlog["Backlog Ring (Outer — 480px)"] --> UpNext["Up Next Ring (Middle — 320px)"]
+        UpNext --> Focus["Focus Ring (Active WIP — 160px)"]
+        Focus -->|"Task Accretion ('C')"| Core["🎯 CORE ANCHOR (Milestone)"]
+        Core -->|"100% Cycle"| Rings["🪐 Concentric Iteration Rings & 4 Completion Styles"]
+        Focus -.->|"Dependencies & Sub-steps"| Subsystems["🔴 Blocker Wells, Bezier Cords & Subtask Moons"]
+    end
+
+    subgraph Runtime["⚡ 2. DUAL RUNTIME ENVIRONMENTS"]
+        direction LR
+        Tauri["🖥️ Desktop App (Tauri v2 Native Binary ~15 MB)"]
+        Standalone["🌐 Standalone Web (Single-File 2.2 MB apogee.html)"]
+    end
+
+    subgraph Storage["💾 3. THREE-TIER LOCAL-FIRST STORAGE"]
+        direction LR
+        Tier1["Tier 1: localStorage (<50ms Instant Resume)"] --> Tier2["Tier 2: IndexedDB (ApogeeDB Multi-Workspace Store)"]
+        Tier2 --> Tier3["Tier 3: Native Disk (.apogee Canonical JSON Files)"]
+    end
+
+    subgraph Collab["🤝 4. TEAM COLLABORATION & DEVELOPER TOOLING"]
+        direction LR
+        Canon["Canonical JSON (1-Line Git Diffs)"] --> AST["3-Way AST Merge (Base ⟷ Ours ⟷ Theirs)"]
+        AST --> GitSync["GitHub Team Sync & Terminal CLI (apogee)"]
+    end
+
+    Canvas --> Runtime
+    Runtime --> Storage
+    Storage --> Collab
+
+    classDef coreNode fill:#0B192C,stroke:#00E5FF,stroke-width:2px,color:#E2E8F0;
+    classDef ringNode fill:#111827,stroke:#8B5CF6,stroke-width:1.5px,color:#E2E8F0;
+    classDef storageNode fill:#06281E,stroke:#10B981,stroke-width:1.5px,color:#E2E8F0;
+    classDef collabNode fill:#271705,stroke:#F59E0B,stroke-width:1.5px,color:#E2E8F0;
+
+    class Core,Rings,Tauri,Standalone coreNode;
+    class Backlog,UpNext,Focus,Subsystems ringNode;
+    class Tier1,Tier2,Tier3 storageNode;
+    class Canon,AST,GitSync collabNode;
 ```
 
 ### 🎯 Cores, Orbiters & Subtask Moons
 
-```text
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                   PROJECT HIERARCHY                                    │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                        │
-│   CORE (MILESTONE / INITIATIVE)                                                        │
-│   Central anchor representing the overarching goal, project epic, or deliverable.      │
-│   Displays dynamic mass, iteration ring badges, and real-time completion gauge.        │
-│   │                                                                                    │
-│   ├── ORBITERS (TASKS)                                                                 │
-│   │   Actionable tasks arranged in three distance-based priority rings:                │
-│   │   • Focus (Inner Ring — 160px)    : Active in-progress work (strict WIP space)     │
-│   │   • Up Next (Middle Ring — 320px) : Staged items ready to execute next             │
-│   │   • Backlog (Outer Ring — 480px)  : Prospective ideas, backlog, and future scope   │
-│   │   │                                                                                │
-│   │   └── SUBTASK MOONS (MICRO-CHECKLISTS)                                             │
-│   │       Granular sub-steps and verification items that orbit directly around tasks.  │
-│   │       Toggle subtasks directly from the canvas with a single click.                │
-│                                                                                        │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    Core["🎯 CORE (Milestone Anchor — 360° Gauge & Sprint Rings)"]
+
+    Core --> Focus["🟢 Focus Ring (160px — Active WIP)"]
+    Core --> UpNext["🔵 Up Next Ring (320px — Staged Work)"]
+    Core --> Backlog["🟣 Backlog Ring (480px — Future Scope)"]
+    Core -.-> Horizon["❄️ Event Horizon (535px — Stale 30+ Days)"]
+
+    Focus --> MoonsA["🌙 Subtask Moons (Orbiting Micro-Checklists)"]
+    UpNext --> MoonsB["🌙 Subtask Moons (Single-Click Canvas Toggle)"]
+
+    classDef coreStyle fill:#0B192C,stroke:#00E5FF,stroke-width:2.5px,color:#FFFFFF;
+    classDef focusStyle fill:#06281E,stroke:#10B981,stroke-width:2px,color:#E2E8F0;
+    classDef nextStyle fill:#0F172A,stroke:#38BDF8,stroke-width:1.5px,color:#E2E8F0;
+    classDef backlogStyle fill:#1E1B4B,stroke:#A855F7,stroke-width:1.5px,color:#E2E8F0;
+    classDef horizonStyle fill:#1F2937,stroke:#64748B,stroke-width:1.5px,stroke-dasharray: 4 4,color:#94A3B8;
+    classDef moonStyle fill:#111827,stroke:#F59E0B,stroke-width:1.5px,color:#FDE68A;
+
+    class Core coreStyle;
+    class Focus focusStyle;
+    class UpNext nextStyle;
+    class Backlog backlogStyle;
+    class Horizon horizonStyle;
+    class MoonsA,MoonsB moonStyle;
 ```
+
+| Celestial Entity | Geometric Radius | Visual Representation | Primary Role in Workspace |
+| :--- | :--- | :--- | :--- |
+| **🎯 Core (Milestone)** | Center (`0px`) | Glowing central body with 360° circumference gauge & iteration rings | Anchors an overarching epic, deliverable, or initiative |
+| **🟢 Focus Ring** | `160px` (Inner) | High-contrast inner track with tight circumference | Enforces natural WIP limits for active, in-progress execution |
+| **🔵 Up Next Ring** | `320px` (Middle) | Balanced middle orbital track | Holds staged, unblocked tasks ready to pull into Focus |
+| **🟣 Backlog Ring** | `480px` (Outer) | Wide outer orbital perimeter | Stores future ideas, low-priority items, and upcoming scope |
+| **❄️ Event Horizon** | `535px` (Perimeter) | Dashed outer boundary (`30+ days` inactive) | Identifies cooling backlog items for re-warming or Vault archival |
+| **🌙 Subtask Moons** | `26px` around Task | Satellite nodes revolving around parent Orbiter | Granular verification steps toggled with a single canvas click |
 
 * **Cores**: High-level initiatives and milestones that serve as gravitational centers. A Core’s visual mass, boundary glow, and concentric iteration rings reflect overall progress and urgency.
 * **Orbiters**: Discrete tasks revolving around their parent Core. Status is communicated through crisp colorways: Active (Cyan), Staged (Violet), Completed (Emerald), Blocked (Red), and On Hold (Amber).
@@ -146,30 +153,19 @@ Apogee combines a 60 FPS 2D polar force simulation with a deterministic three-ti
 
 When tasks are completed, they do not sit around cluttering your workspace. Instead, Apogee absorbs completed tasks directly into the center of their parent Core:
 
-```text
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ TASK ACCRETION WORKFLOW                                                                │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                        │
-│   [ Active Orbiter ]                                                                   │
-│   ┌───────────────────────┐                                                            │
-│   │ Mark Complete ('C')   │                                                            │
-│   └──────────┬────────────┘                                                            │
-│              │                                                                         │
-│              ▼                                                                         │
-│   [ Inward Spiral Animation ]                                                          │
-│   ┌───────────────────────┐                                                            │
-│   │ Task smoothly glides  │ ──▶ Clears visual clutter from active orbit lanes          │
-│   │ into center of Core   │                                                            │
-│   └──────────┬────────────┘                                                            │
-│              │                                                                         │
-│              ▼                                                                         │
-│   [ Core Mass Absorption ]                                                             │
-│   ┌───────────────────────┐                                                            │
-│   │ Core Mass Increases   │ ──▶ Circumference progress gauge advances toward 100%      │
-│   └───────────────────────┘                                                            │
-│                                                                                        │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    Orbiter["🔵 Active Orbiter (In Focus / Up Next / Backlog)"] -->|"Press 'C' / Radial HUD / CLI"| Spiral["🌀 Inward Logarithmic Spiral (Clears Active Orbit Lane)"]
+    Spiral -->|"Absorbed into Center"| Mass["🎯 Core Mass Absorption (+360° Progress Gauge)"]
+    Mass -.->|"Reversible: Eject / Reopen"| Orbiter
+
+    classDef activeNode fill:#0F172A,stroke:#38BDF8,stroke-width:2px,color:#E2E8F0;
+    classDef spiralNode fill:#1E1B4B,stroke:#A855F7,stroke-width:2px,color:#E2E8F0;
+    classDef coreMassNode fill:#06281E,stroke:#10B981,stroke-width:2.5px,color:#FFFFFF;
+
+    class Orbiter activeNode;
+    class Spiral spiralNode;
+    class Mass coreMassNode;
 ```
 
 * **Smooth Inward Absorption**: Marking a task complete (via keyboard shortcut `C`, the 6-Way Radial HUD, the batch dock, the inspector, or the CLI) triggers an inward logarithmic spiral into the Core.
@@ -181,45 +177,36 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 ### 🪐 3.2 Concentric Iteration Rings & 4 Visual Completion Styles
 > *Sprint cycles tracked as permanent milestone rings, rewarded with selectable completion visuals.*
 
-```text
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ CONCENTRIC ITERATION RINGS (SPRINT TRACKING)                                           │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                        │
-│         ┌────────────────────────────────────────────────────────────┐                 │
-│         │  ITERATION 2 (Active Cycle)                                │                 │
-│         │  ┌──────────────────────────────────────────────────────┐  │                 │
-│         │  │  ITERATION 1 (Sealed Milestone — Emerald Glow)       │  │                 │
-│         │  │  ┌────────────────────────────────────────────────┐  │  │                 │
-│         │  │  │  CORE ANCHOR (Milestone)                       │  │  │                 │
-│         │  │  │  • Center: Progress % & Iteration Count        │  │  │                 │
-│         │  │  └────────────────────────────────────────────────┘  │  │                 │
-│         │  └──────────────────────────────────────────────────────┘  │                 │
-│         └────────────────────────────────────────────────────────────┘                 │
-│                                                                                        │
-│   Cycle Completion: All tasks absorbed ──▶ Ring seals & empty orbit guides collapse    │
-│   Cycle Iteration : Adding new work    ──▶ Core reopens and generates Ring N+1         │
-│                                                                                        │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph CoreSystem["🪐 CONCENTRIC ITERATION RING LIFECYCLE"]
+        direction LR
+        Cycle1["🎯 Iteration 1 (Active Sprint Orbiters)"] -->|"100% Tasks Absorbed"| Sealed1["🟢 Ring 1 Seals (Emerald Glow & Orbit Guides Collapse)"]
+        Sealed1 -->|"Celebrates Delivery"| FX["✨ Triggers 1 of 4 Visual Completion Styles"]
+        Sealed1 -->|"Add New Scope / Tasks"| Cycle2["🪐 Iteration N+1 Spawns (New Concentric Outer Ring)"]
+    end
+
+    classDef sprintActive fill:#0B192C,stroke:#00E5FF,stroke-width:2px,color:#E2E8F0;
+    classDef sprintSealed fill:#06281E,stroke:#10B981,stroke-width:2px,color:#E2E8F0;
+    classDef sprintFX fill:#271705,stroke:#F59E0B,stroke-width:2px,color:#FDE68A;
+    classDef sprintNext fill:#1E1B4B,stroke:#A855F7,stroke-width:2px,color:#E2E8F0;
+
+    class Cycle1 sprintActive;
+    class Sealed1 sprintSealed;
+    class FX sprintFX;
+    class Cycle2 sprintNext;
 ```
 
 * **Visual History of Work**: Each completed sprint cycle forms a permanent concentric ring hugging the perimeter of the Core. Adding new work to a completed Core automatically advances to iteration $N+1$.
 * **Dynamic Orbit Ring Collapse**: When a Core reaches 100% completion, its empty priority orbit guide lines smoothly collapse and fade out so completed initiatives float cleanly without vacant lines.
 * **Four Selectable Completion Styles**: When an iteration hits 100%, celebrate delivery with one of four real-time visual styles configurable in Workspace Settings:
 
-```text
-┌──────────────────────────────────┬──────────────────────────────────┐
-│ 1. SOLAR PROMINENCE (`solar`)    │ 2. SUPERNOVA PULSAR (`pulsar`)   │
-│ • Pulsating dynamic corona halo  │ • Sweeping dual light beams      │
-│ • Rotating flare rays            │ • Radiant focal beacon           │
-│ • Magnetic loop prominences      │ • Energetic particle pulses      │
-├──────────────────────────────────┼──────────────────────────────────┤
-│ 3. DYSON SWARM (`dyson`)         │ 4. STELLAR HYBRID (`hybrid`)     │
-│ • High-tech containment lattice  │ • Grand unified visual spectacle │
-│ • Counter-rotating rings         │ • Combines Living Corona halo,   │
-│ • Orbiting energy collectors     │   Pulsar beams, and Dyson swarm  │
-└──────────────────────────────────┴──────────────────────────────────┘
-```
+| Completion Style | Config ID | Primary Visual Layers | Particle & Physics Signature |
+| :--- | :--- | :--- | :--- |
+| **☀️ 1. Solar Prominence** | `solar` | Pulsating dynamic corona halo & magnetic loop arcs | Rotating solar flare rays & warm stellar prominences |
+| **💫 2. Supernova Pulsar** | `pulsar` | Sweeping dual light beams & radiant focal beacon | High-energy opposing lighthouse beams & outward pulse rings |
+| **🛰️ 3. Dyson Swarm** | `dyson` | High-tech geometric containment lattice | Counter-rotating orbital rings & orbiting energy collectors |
+| **🌌 4. Stellar Hybrid** | `hybrid` | Grand unified multi-layer celebration spectacle | Combines Living Corona halo, Pulsar beams & Dyson lattice |
 
 <div align="center">
   <img src="docs/assets/demo-accretion.gif" alt="Task Accretion Spiral & 4 Milestone Completion Visual Styles" width="92%" />
@@ -232,31 +219,37 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 ### 🔴 3.3 Blocker Wells, Dependency Cords & Multi-Core Tethering
 > *Immediate visual feedback for mission-critical bottlenecks and cross-team dependencies.*
 
-```text
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│ DEPENDENCY VISUALIZATION & BLOCKER DETECTION                                           │
-├────────────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                        │
-│   [ Upstream Task ]                                                                    │
-│          │                                                                             │
-│          ├───────────────────────────────┐                                             │
-│          ▼                               ▼                                             │
-│   [ Dependent Task A ]           [ Dependent Task B ]                                  │
-│          │                               │                                             │
-│          └───────────────┬───────────────┘                                             │
-│                          ▼                                                             │
-│             CRITICAL PATH BLOCKER WELL                                                 │
-│             • Visual highlight with elevated collision radius                          │
-│             • Connective bezier cords illustrate dependency flow                       │
-│             • One-click Quick Resolve sends unblock ping to downstream tasks           │
-│                                                                                        │
-└────────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph Bottleneck["🔴 CRITICAL PATH BLOCKER DETECTION"]
+        Blocker["🚨 Upstream Blocker Task (Inside Crimson Blocker Well)"]
+        Blocker -->|"Bezier Tension Cord"| DepA["🔒 Dependent Task A (Blocked Downstream)"]
+        Blocker -->|"Bezier Tension Cord"| DepB["🔒 Dependent Task B (Blocked Downstream)"]
+    end
+
+    subgraph Resolution["⚡ ONE-CLICK QUICK RESOLVE"]
+        Blocker -->|"Click ⚡ Quick Resolve"| Pulse["🟢 Gravity Well Dissolves & Fires Green Unblock Pulse"]
+        Pulse --> ReadyA["✅ Task A Unblocked (Ready in Focus / Up Next)"]
+        Pulse --> ReadyB["✅ Task B Unblocked (Ready in Focus / Up Next)"]
+    end
+
+    classDef blockerStyle fill:#3B0712,stroke:#F43F5E,stroke-width:2.5px,color:#FFE4E6;
+    classDef lockedStyle fill:#1F2937,stroke:#EF4444,stroke-width:1.5px,stroke-dasharray: 4 4,color:#FCA5A5;
+    classDef pulseStyle fill:#06281E,stroke:#10B981,stroke-width:2.5px,color:#A7F3D0;
+    classDef readyStyle fill:#0B192C,stroke:#00E5FF,stroke-width:2px,color:#E2E8F0;
+
+    class Blocker blockerStyle;
+    class DepA,DepB lockedStyle;
+    class Pulse pulseStyle;
+    class ReadyA,ReadyB readyStyle;
 ```
 
-* **Dependency Cords**: Dynamic bezier tension lines link dependent tasks to illustrate prerequisite execution order.
-* **Blocker Wells**: Tasks that block downstream work render inside localized gravitational depressions with an elevated collision radius and crimson warning aura, making bottlenecks impossible to overlook.
-* **⚡ One-Click Quick Resolve & Unblock Pings**: Resolving a blocker dissolves the well and fires a radiant green energy pulse along dependency cords to automatically unblock downstream tasks.
-* **Multi-Core Gravitational Tethering**: Cross-cutting tasks can belong to multiple Cores simultaneously, hovering in the gravitational equilibrium zone between parent initiatives tethered by dual harmonic lines.
+| Dependency Mechanism | Visual Indicator on Canvas | Interactive Behavior |
+| :--- | :--- | :--- |
+| **🔗 Dependency Cords** | Dynamic curved bezier tension lines | Connects prerequisite tasks to downstream dependents |
+| **🕳️ Blocker Wells** | Crimson gravitational depression & expanded collision aura | Physically pushes nearby nodes away so bottlenecks stand out |
+| **⚡ Quick Resolve & Unblock Ping** | Radiant emerald pulse traveling along dependency cords | Dissolves the blocker well and automatically unblocks downstream work |
+| **⚖️ Multi-Core Tethering** | Dual harmonic tension lines between parent Cores | Suspends cross-team tasks at the gravitational equilibrium midpoint |
 
 ---
 
@@ -272,18 +265,27 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 ### ⚡ 3.5 Dual-View Engine: Spatial Canvas ⟷ High-Density List View
 > *Spatial visualization for strategic planning; high-density spreadsheet speed for sprint audits.*
 
-```text
-┌───────────────────────────┐                       ┌───────────────────────────┐
-│      SPATIAL CANVAS       │ ◀─── Key: 'L' ────▶   │      FLAT LIST VIEW       │
-│ Interactive 2D workspace  │                       │ Structured tabular grid   │
-│ with natural priority     │                       │ with sorting, filters,    │
-│ rings and dynamic zoom    │                       │ and high-density details  │
-└───────────────────────────┘                       └───────────────────────────┘
+```mermaid
+flowchart LR
+    Canvas["🌌 2D SPATIAL CANVAS (Priority Rings, Blocker Wells & Subtask Moons)"] <-->|"Press 'L' (Instant 0ms Toggle)"| List["📋 FLAT LIST VIEW (Sortable Tabular Grid, Multi-Filters & Sprint Audit)"]
+    Canvas <--> State["💾 Shared Live Workspace State (Active & Completed Cores Synchronized)"]
+    List <--> State
+
+    classDef canvasNode fill:#0B192C,stroke:#00E5FF,stroke-width:2px,color:#E2E8F0;
+    classDef listNode fill:#1E1B4B,stroke:#A855F7,stroke-width:2px,color:#E2E8F0;
+    classDef stateNode fill:#06281E,stroke:#10B981,stroke-width:2px,color:#E2E8F0;
+
+    class Canvas canvasNode;
+    class List listNode;
+    class State stateNode;
 ```
 
-* Press **`L`** at any moment to toggle instantaneously between the 2D Spatial Canvas and the structured **Flat List View**.
-* Retains both active and **Completed** Core milestones (and their associated tasks) so teams can audit delivered work alongside in-flight tasks, filtering out only archived records.
-* Sort and filter by Type, Title, Category, Status, Priority Ring, Fibonacci Story Points (OEI), and Due Date, with real-time bidirectional synchronization.
+| Capability | 🌌 2D Spatial Canvas | 📋 High-Density Flat List View (`L`) |
+| :--- | :--- | :--- |
+| **Primary Use Case** | Strategic roadmapping, priority balancing & blocker triage | Rapid tabular sorting, multi-column filtering & sprint audits |
+| **Completed Core Visibility** | Displays sealed concentric rings & 100% completion celebration | Retains both **Active** and **Completed** Cores (excludes only Archived) |
+| **Sorting & Filtering** | Ring isolation (`Shift + 1/2/3`), blocker isolation (`Shift + B`), solo focus | Sort/filter by Type, Title, Category, Status, Ring, Story Points (OEI) & Due Date |
+| **Resource Efficiency** | 60 FPS polar physics (auto-sleeps when backgrounded) | Zero-CPU static DOM table (pauses canvas `requestAnimationFrame` loop) |
 
 ---
 
@@ -327,19 +329,14 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 ### 📐 3.8 Blueprints, Effort Estimation (OEI) & Telemetry Analytics
 > *Standardized project templates, multi-factor Fibonacci sizing, and scientific flow metrics.*
 
-```text
-┌────────────────────────────────────────────────────────┐
-│            ORBIT EFFICIENCY INDEX (OEI)                │
-├──────────────────────────┬─────────────────────────────┤
-│ PARAMETER                │ HEURISTIC SCALE             │
-├──────────────────────────┼─────────────────────────────┤
-│ ⏱️  Execution Time       │ < 2h (1)  │ 1-2d (3) │ >1w (5)│
-│ 🧩  Complexity           │ Low (1)   │ Med (2)  │ High(3)│
-│ 👥  Coordination         │ Solo (1)  │ Team (2) │ Ext (3)│
-├──────────────────────────┴─────────────────────────────┤
-│ RESULT: Fibonacci Story Points (1, 2, 3, 5, 8, 13, 21) │
-└────────────────────────────────────────────────────────┘
-```
+#### Orbit Efficiency Index (OEI) — Multi-Factor Fibonacci Sizing
+
+| OEI Factor | Low Weight | Medium Weight | High Weight | Canvas Impact |
+| :--- | :---: | :---: | :---: | :--- |
+| **⏱️ Execution Time** | `< 2 Hours` (`1`) | `1–2 Days` (`3`) | `> 1 Week` (`5`) | Contributes to composite effort score |
+| **🧩 Technical Complexity** | `Low / Routine` (`1`) | `Moderate` (`2`) | `High / Novel` (`3`) | Weights architectural & debugging risk |
+| **👥 Coordination Overhead** | `Solo Execution` (`1`) | `Intra-Team` (`2`) | `Cross-Team / Ext` (`3`) | Captures communication & review friction |
+| **🎯 Resulting Story Points** | **`1, 2, 3` pts** | **`5, 8` pts** | **`13, 21` pts** | **Scales physical Orbiter radius & Sprint Burnup** |
 
 * **Blueprints & Task Templates**: Spin up pre-engineered task templates (*Bug Report, Feature Spike, Research Spike, Operational Task* with pre-populated Markdown sections and default subtask moons) or save entire multi-core workspace structures as reusable blueprints.
 * **Orbit Efficiency Index (OEI)**: Standardizes Fibonacci story points (`1` to `21`) across Execution Time, Technical Complexity, and Coordination Overhead—proportionally scaling the physical radius of task nodes on the canvas.
@@ -351,24 +348,13 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 ### 🎨 3.9 17 Sensory-Conscious Themes & Live Theme Studio
 > *Crafted for diverse visual environments, neurodivergent focus, and colorblind accessibility.*
 
-```text
-┌────────────────────────────────────────────────────────────────────────┐
-│                       17 BUILT-IN THEME PALETTES                       │
-├────────────────────────┬───────────────────────┬───────────────────────┤
-│ MODERN DARK PALETTES   │ SENSORY & FOCUS       │ COLORBLIND VALIDATED  │
-├────────────────────────┼───────────────────────┼───────────────────────┤
-│ • Default (Deep Space) │ • Sensory Calm        │ • Deuteranopia Safe   │
-│ • Ristretto            │   (Low-Stimulation)   │ • Protanopia Safe     │
-│ • Catppuccin Mocha     │ • High-Contrast Focus │ • Tritanopia Safe     │
-│ • Nord Arctic          │   (ADHD Optimized)    │                       │
-│ • Everforest           │ • Monochrome          │ PLUS:                 │
-│ • Gruvbox Dark         │   Minimalist          │ • Live Theme Studio   │
-│ • Rosé Pine            │                       │   (Custom RGB/HEX     │
-│ • Tokyo Night          │                       │   editor & desktop    │
-│ • Amberbyte CRT        │                       │   theme importer)     │
-│ • Hackerman Matrix     │                       │                       │
-└────────────────────────┴───────────────────────┴───────────────────────┘
-```
+| Theme Category | Built-In Palettes | Visual Signature & Accessibility Goal |
+| :--- | :--- | :--- |
+| **🌌 Modern Dark Palettes** | `Default (Deep Space)` · `Ristretto` · `Catppuccin Mocha` · `Nord Arctic` · `Everforest` · `Gruvbox Dark` · `Rosé Pine` · `Tokyo Night` | Balanced contrast, rich semantic ring colors, and ergonomic night-coding palettes |
+| **🖥️ Retro & Terminal** | `Amberbyte CRT` · `Hackerman Matrix` | Warm phosphor amber & high-contrast terminal green aesthetics |
+| **🧠 Sensory & Neurodivergent Focus** | `Sensory Calm (Low-Stimulation)` · `High-Contrast Focus (ADHD Optimized)` · `Monochrome Minimalist` | Eliminates visual noise or maximizes focal ring boundaries for deep cognitive flow |
+| **👁️ Colorblind Validated** | `Deuteranopia Safe` · `Protanopia Safe` · `Tritanopia Safe` | Scientifically tuned luminance & hue separation across all task states |
+| **🎛️ Live Theme Studio** | **Custom RGB/HEX Editor & Desktop Theme Importer** | Craft custom palettes with live preview or import desktop system themes (`Omarchy`) |
 
 <div align="center">
   <img src="docs/assets/demo-palette-themes.gif" alt="Universal Command Palette (Ctrl+K) & 17 Sensory-Conscious Themes Showcase" width="92%" />
@@ -381,11 +367,24 @@ When tasks are completed, they do not sit around cluttering your workspace. Inst
 ### 🔄 3.10 Three-Tier Local-First Storage & Git 3-Way AST Merge
 > *Complete data ownership with deterministic Git serialization for zero-cost team collaboration.*
 
-```text
-Local Canvas ──▶ Canonical JSON Engine ──▶ Clean 1-Line Diffs ──▶ Git Remote / GitHub
-     ▲                                                                  │
-     │                      3-Way AST Merge Engine                      │
-     └───────────────── (Base ⟷ Ours ⟷ Theirs Merge) ◀──────────────────┘
+```mermaid
+flowchart LR
+    Canvas["🌌 Local Workspace Canvas"] --> Tier1["⚡ Tier 1: localStorage (<50ms Instant Cache)"]
+    Tier1 --> Tier2["🗄️ Tier 2: IndexedDB (ApogeeDB Snapshots)"]
+    Tier2 --> Tier3["📄 Tier 3: Native .apogee File (Canonical Sorted JSON)"]
+    Tier3 -->|"Clean 1-Line Diffs"| Git["🐙 Git Remote / GitHub Repo"]
+    Git -->|"Fetch Remote State"| Merge["🔀 3-Way AST Merge Engine (Base ⟷ Ours ⟷ Theirs)"]
+    Merge -->|"Zero-Conflict Sync"| Canvas
+
+    classDef localNode fill:#0B192C,stroke:#00E5FF,stroke-width:2px,color:#E2E8F0;
+    classDef tierNode fill:#0F172A,stroke:#38BDF8,stroke-width:1.5px,color:#E2E8F0;
+    classDef gitNode fill:#1E1B4B,stroke:#A855F7,stroke-width:2px,color:#E2E8F0;
+    classDef mergeNode fill:#06281E,stroke:#10B981,stroke-width:2px,color:#E2E8F0;
+
+    class Canvas localNode;
+    class Tier1,Tier2,Tier3 tierNode;
+    class Git gitNode;
+    class Merge mergeNode;
 ```
 
 1. **Tier 1 — Synchronous Cache (`localStorage`)**: Instant `<50ms` application startup and viewport state recovery.
@@ -516,35 +515,46 @@ Apogee features a keyboard-first navigation engine that is active across the wor
 
 ### Repository Layout
 
-```text
-Apogee/
-├── index.html             # Application entrypoint and workspace interface
-├── apogee.html            # Standalone 2.2 MB single-file distribution bundle
-├── manifest.json          # Progressive Web App (PWA) manifest
-├── vite.config.js         # Build pipeline & single-file inlining configuration
-├── package.json           # Dependencies, build scripts, and test runner
-│
-├── src/                   # Modular ES Modules
-│   ├── ai/                # AI Copilot (subtask decomposition, OEI estimation, summaries)
-│   ├── bridge/            # Tauri v2 desktop runtime interop & frameless window controls
-│   ├── celestial/         # D3 polar force simulation, canvas loop, blocker wells, decay
-│   ├── cli/               # Node developer CLI companion (`apogee-cli.cjs`) & Git hooks
-│   ├── core/              # State management, 3-tier storage, utilities, native file I/O
-│   ├── styles/            # Core stylesheet tokens and layout rules
-│   ├── sync/              # Git 3-way AST merge engine, GitHub REST client, canonical JSON
-│   ├── telemetry/         # Telemetry hub, burndown charts, sprint manager, daily briefing
-│   ├── themes/            # 17 handcrafted palettes, theme engine, live Theme Studio
-│   └── ui/                # Radial HUD, quick add, list view, inspector, spec canvas, minimap
-│
-├── src-tauri/             # Rust native desktop backend & OS window configuration
-├── public/                # Vendored offline dependencies (Tailwind, D3, Chart.js, JSZip)
-├── docs/                  # Authoritative documentation suite & visual demo assets
-│   ├── assets/            # High-res hero screenshot & animated feature walkthrough GIFs
-│   ├── USER_GUIDE.md      # End-user guide and spatial workflow tutorials
-│   ├── USER_MANUAL.md     # Technical & architectural reference manual
-│   └── KEYBINDINGS.md     # Complete keyboard navigation reference
-└── test/                  # 9 automated test suites (accretion, isolation, CLI, sync, bug-fixes)
+```mermaid
+flowchart TD
+    Root["📦 Apogee/ (Repository Root)"]
+
+    Root --> Entry["🌐 Entry & Bundles (index.html, apogee.html, vite.config.js)"]
+    Root --> Src["🧩 src/ (Modular ES Modules)"]
+    Root --> Tauri["🦀 src-tauri/ (Rust Native Desktop Backend)"]
+    Root --> Docs["📚 docs/ (Manuals, Guides & Visual Assets)"]
+    Root --> Tests["🧪 test/ (9 Automated Verification Suites)"]
+
+    Src --> Celestial["🌌 celestial/ (D3 Polar Force & Canvas)"]
+    Src --> CoreMod["💾 core/ (State, 3-Tier Storage & I/O)"]
+    Src --> UIMod["🎛️ ui/ (Radial HUD, List View, Spec Studio)"]
+    Src --> SyncMod["🔀 sync/ (3-Way AST Merge & GitHub)"]
+    Src --> TelemMod["📊 telemetry/ (Sprint & Flow Analytics)"]
+    Src --> ThemeMod["🎨 themes/ (17 Palettes & Theme Studio)"]
+    Src --> CLIMod["💻 cli/ (apogee-cli.cjs & Git Hooks)"]
+
+    classDef rootStyle fill:#0B192C,stroke:#00E5FF,stroke-width:2.5px,color:#FFFFFF;
+    classDef dirStyle fill:#1E1B4B,stroke:#A855F7,stroke-width:2px,color:#E2E8F0;
+    classDef modStyle fill:#06281E,stroke:#10B981,stroke-width:1.5px,color:#E2E8F0;
+
+    class Root rootStyle;
+    class Entry,Src,Tauri,Docs,Tests dirStyle;
+    class Celestial,CoreMod,UIMod,SyncMod,TelemMod,ThemeMod,CLIMod modStyle;
 ```
+
+| Path / Module | Layer | Responsibility |
+| :--- | :--- | :--- |
+| [`index.html`](index.html) / [`apogee.html`](apogee.html) | **Entry & Bundle** | Application workspace interface & standalone `2.2 MB` offline single-file distribution |
+| [`src/celestial/`](src/celestial/) | **Physics & Render** | 60 FPS D3 polar force simulation, canvas rendering loop, blocker wells, accretion & decay |
+| [`src/core/`](src/core/) | **State & Storage** | Reactive workspace state, 3-tier persistence (`localStorage`, `IndexedDB`, `.apogee` disk I/O) |
+| [`src/ui/`](src/ui/) | **Interface & HUD** | 6-Way Radial HUD, Quick Add, Flat List View, Inspector, Wide Spec Studio & Radar Minimap |
+| [`src/sync/`](src/sync/) | **Collaboration** | Deterministic canonical JSON serializer, 3-way AST merge engine & GitHub REST synchronization |
+| [`src/telemetry/`](src/telemetry/) | **Analytics** | Telemetry Hub, Cumulative Flow Diagrams, sprint velocity/burndown charts & Daily Briefing |
+| [`src/themes/`](src/themes/) | **Theming** | 17 sensory-conscious and colorblind-safe palettes plus the live RGB/HEX Theme Studio |
+| [`src/cli/`](src/cli/) | **Developer CLI** | Terminal companion (`apogee-cli.cjs`) and automated Git `commit-msg` hook integration |
+| [`src/ai/`](src/ai/) | **AI Copilot** | Optional LLM integration for subtask moon decomposition, OEI sizing & executive summaries |
+| [`src/bridge/`](src/bridge/) & [`src-tauri/`](src-tauri/) | **Native Desktop** | Tauri v2 Rust backend, native OS file dialogs, and frameless window controls |
+| [`docs/`](docs/) & [`test/`](test/) | **Docs & QA** | User Guide, Technical Manual, Keybindings reference, and 9 automated verification suites |
 
 ### 📚 Documentation Suite
 
