@@ -557,7 +557,7 @@ export function openGitConflictModal(conflicts) {
                 <span class="text-xs font-bold text-white flex items-center gap-1.5">
                     <i class="fa-solid fa-satellite text-sky-400"></i> ${escapeHtml(c.taskTitle || c.taskId)}
                 </span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/50 font-mono">
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-500/50 font-medium">
                     Conflicting ${escapeHtml(c.field)}
                 </span>
             </div>

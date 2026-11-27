@@ -204,12 +204,12 @@ async function run() {
         await evalScript(`
             window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
         `);
-        const shortcutsOpen = await evalScript(`!document.getElementById('shortcuts-modal').classList.contains('hidden')`);
-        testResults.push({ name: `Hotkey: '?' opens Shortcuts modal`, pass: shortcutsOpen });
+        const shortcutsOpen = await evalScript(`!document.getElementById('command-palette-modal').classList.contains('hidden')`);
+        testResults.push({ name: `Hotkey: '?' opens unified Command & Shortcuts Hub`, pass: shortcutsOpen });
         await evalScript(`
             window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         `);
-        const shortcutsClosed = await evalScript(`document.getElementById('shortcuts-modal').classList.contains('hidden')`);
+        const shortcutsClosed = await evalScript(`document.getElementById('command-palette-modal').classList.contains('hidden')`);
         testResults.push({ name: `Hotkey: 'Escape' closes modal`, pass: shortcutsClosed });
     } catch (e) {
         testResults.push({ name: `Hotkeys`, pass: false, error: e.message });

@@ -38,8 +38,8 @@ import { escapeHtml, showToast } from "../core/utils.js";
                         <td class="py-2.5 px-3 font-semibold text-white">${escapeHtml(c.title)}</td>
                         <td class="py-2.5 px-3 text-xs text-sky-300">${escapeHtml(c.category || 'General')}</td>
                         <td class="py-2.5 px-3 text-xs">${escapeHtml(c.owner || 'Unassigned')}</td>
-                        <td class="py-2.5 px-3 text-xs font-mono">${escapeHtml(c.endDate || 'No deadline')}</td>
-                        <td class="py-2.5 px-3 text-xs font-mono">${cDone}/${cTasks.length} tasks</td>
+                        <td class="py-2.5 px-3 text-xs tabular-nums">${escapeHtml(c.endDate || 'No deadline')}</td>
+                        <td class="py-2.5 px-3 text-xs tabular-nums">${cDone}/${cTasks.length} tasks</td>
                         <td class="py-2.5 px-3 text-xs">${healthBadge}</td>
                     </tr>
                 `;
@@ -64,12 +64,12 @@ import { escapeHtml, showToast } from "../core/utils.js";
                 <div class="border-b border-slate-700 pb-4 flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <div class="text-xs font-bold uppercase tracking-wider text-sky-400">Executive Mission Briefing</div>
-                        <h1 class="text-2xl font-bold font-display text-white mt-0.5">${escapeHtml(wsName)}</h1>
+                        <h1 class="text-2xl font-bold text-white mt-0.5">${escapeHtml(wsName)}</h1>
                         <p class="text-xs text-slate-400 mt-1"><i class="fa-regular fa-calendar mr-1"></i> Generated on ${todayStr}</p>
                     </div>
                     <div class="bg-slate-800/90 border border-slate-700 p-3.5 rounded-xl text-right">
                         <div class="text-[10px] uppercase font-bold text-slate-400">Delivery Confidence</div>
-                        <div class="text-2xl font-bold font-display ${confColor}">${confPct}%</div>
+                        <div class="text-2xl font-bold tabular-nums ${confColor}">${confPct}%</div>
                         <div class="text-[10px] font-bold ${confColor}">${confStatus}</div>
                     </div>
                 </div>
@@ -77,19 +77,19 @@ import { escapeHtml, showToast } from "../core/utils.js";
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div class="bg-slate-800/80 border border-slate-700 p-3 rounded-xl text-center">
                         <div class="text-[10px] uppercase font-bold text-slate-400">Cores</div>
-                        <div class="text-xl font-bold font-display text-white mt-1">${cores.length}</div>
+                        <div class="text-xl font-bold tabular-nums text-white mt-1">${cores.length}</div>
                     </div>
                     <div class="bg-slate-800/80 border border-slate-700 p-3 rounded-xl text-center">
                         <div class="text-[10px] uppercase font-bold text-slate-400">Total Orbiters</div>
-                        <div class="text-xl font-bold font-display text-sky-300 mt-1">${tasks.length}</div>
+                        <div class="text-xl font-bold tabular-nums text-sky-300 mt-1">${tasks.length}</div>
                     </div>
                     <div class="bg-slate-800/80 border border-slate-700 p-3 rounded-xl text-center">
                         <div class="text-[10px] uppercase font-bold text-slate-400">OEi Points Delivered</div>
-                        <div class="text-xl font-bold font-display text-emerald-400 mt-1">${donePoints} / ${totalPoints}</div>
+                        <div class="text-xl font-bold tabular-nums text-emerald-400 mt-1">${donePoints} / ${totalPoints}</div>
                     </div>
                     <div class="bg-slate-800/80 border border-slate-700 p-3 rounded-xl text-center">
                         <div class="text-[10px] uppercase font-bold text-slate-400">Active Friction</div>
-                        <div class="text-xl font-bold font-display ${blockedTasks.length > 0 ? 'text-rose-400' : 'text-slate-400'} mt-1">${blockedTasks.length} Blocked</div>
+                        <div class="text-xl font-bold tabular-nums ${blockedTasks.length > 0 ? 'text-rose-400' : 'text-slate-400'} mt-1">${blockedTasks.length} Blocked</div>
                     </div>
                 </div>
 

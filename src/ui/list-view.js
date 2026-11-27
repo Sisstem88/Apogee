@@ -25,10 +25,16 @@ export function toggleListView(showList = null) {
         toggle.checked = target;
     }
 
+    const orbitBtn = document.getElementById('radar-view-orbit-btn');
+    const listBtn = document.getElementById('radar-view-list-btn');
+    if (orbitBtn) orbitBtn.classList.toggle('is-active', !target);
+    if (listBtn) listBtn.classList.toggle('is-active', target);
+
     if (canvasDisplayTimeout) clearTimeout(canvasDisplayTimeout);
     if (listViewDisplayTimeout) clearTimeout(listViewDisplayTimeout);
 
     const hud = document.getElementById('canvas-hud');
+    const minimapHud = document.getElementById('minimap-hud');
     const canvasContainer = document.getElementById('canvas-container');
     const listViewContainer = document.getElementById('list-view-container');
 
@@ -50,6 +56,7 @@ export function toggleListView(showList = null) {
             }, 10);
         }
         if (hud) hud.style.display = 'none';
+        if (minimapHud) minimapHud.style.display = 'none';
         if (typeof window.updateCanvasEmptyState === 'function') window.updateCanvasEmptyState();
         renderListView();
     } else {
@@ -70,6 +77,7 @@ export function toggleListView(showList = null) {
             }, 10);
         }
         if (hud) hud.style.display = 'flex';
+        if (minimapHud) minimapHud.style.display = 'flex';
         if (typeof window.updateCanvasEmptyState === 'function') window.updateCanvasEmptyState();
         if (typeof window.restartSimulation === 'function') window.restartSimulation();
         if (typeof window.wakeRenderLoop === 'function') window.wakeRenderLoop();

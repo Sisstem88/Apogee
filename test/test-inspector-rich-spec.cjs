@@ -47,7 +47,7 @@ Here is some **bold** and *italic* text with \`inline code\`.
 `;
 
     const html = renderMarkdownToHtml(mdInput);
-    assert(html.includes('<h1 class="text-base font-bold font-display text-white'), 'H1 header rendered');
+    assert(html.includes('<h1 class="text-base font-bold text-white'), 'H1 header rendered');
     assert(html.includes('<strong class="font-bold text-white">bold</strong>'), 'Bold text rendered');
     assert(html.includes('<em class="italic text-slate-300">italic</em>'), 'Italic text rendered');
     assert(html.includes('<code class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 font-mono text-[11px] border border-slate-700/70">inline code</code>'), 'Inline code rendered');

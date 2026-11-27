@@ -34,16 +34,15 @@ function getActiveClusters() {
         }
 
         function focusAddCore() {
-            if (isSidebarCollapsed) {
-                toggleSidebar(false);
+            if (typeof window.switchLaunchSubtab === 'function') {
+                window.switchLaunchSubtab('core');
             }
-            const body = document.getElementById('section-body-core');
-            if (body && body.classList.contains('hidden')) {
-                toggleSidebarSection('core', true);
+            if (typeof window.openTopbarPopover === 'function') {
+                window.openTopbarPopover('launch');
             }
             const input = document.getElementById('core-title');
             if (input) {
-                setTimeout(() => input.focus(), 100);
+                setTimeout(() => input.focus(), 60);
             }
         }
 
@@ -51,19 +50,25 @@ function getActiveClusters() {
         let currentLoD = 'normal'; // 'low' | 'normal' | 'high'
         let lodFrameCounter = 0;
 
+        function getTaskLabelDy(d) {
+            return (d.moons && d.moons.length > 0)
+                ? Math.round(28 + Math.min(d.moons.length * 1.5, 7) + 16)
+                : 34;
+        }
+
         function renderTaskTelemetryCardHtml(d) {
             const urgency = getUrgencyClass(d);
             let urgencyHtml = '';
             if (d.status === 'Completed') {
-                urgencyHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-emerald-900/70 text-emerald-300 border border-emerald-600/50 uppercase tracking-wider">Done</span>`;
+                urgencyHtml = `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-bold leading-none bg-emerald-900/70 text-emerald-300 border border-emerald-600/50 uppercase tracking-wider shrink-0 whitespace-nowrap">Done</span>`;
             } else if (urgency === 'urgency-overdue') {
-                urgencyHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-rose-900/70 text-rose-300 border border-rose-600/50 uppercase tracking-wider"><i class="fa-solid fa-circle-exclamation mr-0.5"></i>Overdue</span>`;
+                urgencyHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] font-bold leading-none bg-rose-900/70 text-rose-300 border border-rose-600/50 uppercase tracking-wider shrink-0 whitespace-nowrap"><i class="fa-solid fa-circle-exclamation"></i>Overdue</span>`;
             } else if (urgency === 'urgency-due-soon') {
-                urgencyHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-900/70 text-amber-300 border border-amber-600/50 uppercase tracking-wider"><i class="fa-solid fa-clock mr-0.5"></i>Due Soon</span>`;
+                urgencyHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] font-bold leading-none bg-amber-900/70 text-amber-300 border border-amber-600/50 uppercase tracking-wider shrink-0 whitespace-nowrap"><i class="fa-solid fa-clock"></i>Due Soon</span>`;
             } else if (d.status === 'Blocked' || (isTaskBlocked(d) && d.status !== 'Cancelled' && d.status !== 'On Hold')) {
-                urgencyHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-rose-950/80 text-rose-400 border border-rose-700/60 uppercase tracking-wider"><i class="fa-solid fa-lock mr-0.5"></i>Blocked</span>`;
+                urgencyHtml = `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] font-bold leading-none bg-rose-950/80 text-rose-400 border border-rose-700/60 uppercase tracking-wider shrink-0 whitespace-nowrap"><i class="fa-solid fa-lock"></i>Blocked</span>`;
             } else {
-                urgencyHtml = `<span class="px-1.5 py-0.5 rounded text-[8px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(d.status || 'Active')}</span>`;
+                urgencyHtml = `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-semibold leading-none bg-slate-800 text-slate-300 border border-slate-700 shrink-0 whitespace-nowrap">${escapeHtml(d.status || 'Active')}</span>`;
             }
 
             const oeiPoints = d.oeiFib || 1;
@@ -73,20 +78,20 @@ function getActiveClusters() {
 
             const totalMoons = d.moons ? d.moons.length : 0;
             const doneMoons = d.moons ? d.moons.filter(m => m.completed).length : 0;
-            const moonText = totalMoons > 0 ? `<div class="flex items-center gap-1 text-[8px] ${doneMoons === totalMoons ? 'text-emerald-300' : 'text-indigo-300'} font-semibold"><i class="fa-solid fa-moon text-[7px]"></i> ${doneMoons}/${totalMoons} Moons</div>` : '';
+            const moonText = totalMoons > 0 ? `<div class="inline-flex items-center gap-1 text-[8px] shrink-0 whitespace-nowrap ${doneMoons === totalMoons ? 'text-emerald-300' : 'text-indigo-300'} font-semibold"><i class="fa-solid fa-moon text-[7px]"></i>${doneMoons}/${totalMoons} Moons</div>` : '';
 
-            const ownerText = d.owner ? `<div class="text-[8px] text-slate-400 truncate max-w-[85px]"><i class="fa-solid fa-user-astronaut text-[7.5px] text-slate-500 mr-1"></i>${escapeHtml(d.owner)}</div>` : '';
+            const ownerText = d.owner ? `<div class="text-[8px] text-slate-400 truncate max-w-[125px]"><i class="fa-solid fa-user-astronaut text-[7.5px] text-slate-500 mr-1"></i>${escapeHtml(d.owner)}</div>` : '';
 
             return `
-                <div class="telemetry-card-content flex flex-col gap-1 w-full pointer-events-none">
-                    <div class="flex items-center justify-between gap-1.5">
-                        <span class="text-[9px] font-bold font-mono text-sky-300 flex items-center gap-1">
+                <div class="telemetry-card-content flex flex-col gap-1 pointer-events-none">
+                    <div class="flex items-center justify-between gap-2.5">
+                        <span class="text-[9px] font-bold tabular-nums text-sky-300 inline-flex items-center gap-1 whitespace-nowrap">
                             <i class="fa-solid fa-bolt text-[8px] text-sky-400"></i>${oeiPoints} pts
                             <span class="text-[7.5px] text-slate-400 font-normal">(${tVal}T·${cVal}C·${xVal}X)</span>
                         </span>
                         ${urgencyHtml}
                     </div>
-                    <div class="flex items-center justify-between gap-2 border-t border-slate-700/50 pt-1">
+                    <div class="flex items-center justify-between gap-3 border-t border-slate-700/50 pt-1">
                         ${ownerText || '<span class="text-[8px] text-slate-500 italic">Unassigned</span>'}
                         ${moonText}
                     </div>
@@ -96,7 +101,7 @@ function getActiveClusters() {
 
         function updateLoD(scale) {
             const k = (typeof scale === 'number') ? scale : (svg && d3.zoomTransform ? d3.zoomTransform(svg.node()).k : 1);
-            const newLoD = k < 0.5 ? 'low' : (k > 1.2 ? 'high' : 'normal');
+            const newLoD = k < 0.32 ? 'low' : (k > 1.2 ? 'high' : 'normal');
             
             if (newLoD !== currentLoD) {
                 currentLoD = newLoD;
@@ -582,7 +587,7 @@ function getActiveClusters() {
                         <div class="flex flex-col min-w-0 flex-1">
                             <span class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(t.title || 'Untitled')}</span>
                             <div class="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
-                                <span class="font-mono text-sky-400">${pts} pts</span>
+                                <span class="tabular-nums font-medium text-sky-400">${pts} pts</span>
                                 <span>•</span>
                                 <span>${escapeHtml(t.type || 'Task')}</span>
                             </div>
@@ -624,15 +629,17 @@ function getActiveClusters() {
             let targetCores = state.cores.filter(c => c.status !== 'Archived');
             if (targetCores.length === 0) targetCores = state.cores;
 
-            const sidebarOffset = isSidebarCollapsed ? 0 : 320;
-            const availWidth = Math.max(400, width - sidebarOffset);
-            const centerX = sidebarOffset + availWidth / 2;
+            const topOffset = 52;
+            const availWidth = Math.max(400, width);
+            const availHeight = Math.max(300, height - topOffset);
+            const centerX = availWidth / 2;
+            const centerY = topOffset + availHeight / 2;
             const animDuration = typeof duration === 'number' ? duration : 750;
 
             if (targetCores.length === 0) {
                 svg.transition().duration(animDuration).call(
-                    d3Zoom.transform, 
-                    d3.zoomIdentity.translate(centerX - (width / 2), 0).scale(1)
+                    d3Zoom.transform,
+                    d3.zoomIdentity.translate(centerX - (width / 2), centerY - (height / 2)).scale(1)
                 );
                 return;
             }
@@ -658,8 +665,8 @@ function getActiveClusters() {
             const effDx = dx || 800;
             const effDy = dy || 800;
 
-            const scale = Math.max(0.15, Math.min(1.15, 0.85 / Math.max(effDx / availWidth, effDy / height)));
-            const translate = [centerX - scale * midX, height / 2 - scale * midY];
+            const scale = Math.max(0.15, Math.min(1.15, 0.85 / Math.max(effDx / availWidth, effDy / availHeight)));
+            const translate = [centerX - scale * midX, centerY - scale * midY];
 
             svg.transition().duration(animDuration).call(
                 d3Zoom.transform, 
@@ -1117,13 +1124,16 @@ function getActiveClusters() {
         }
 
         function handleTaskNodeClick(e, d) {
+            if (e && e.stopPropagation) e.stopPropagation();
+            if (document.activeElement && document.activeElement.tagName === 'BUTTON' && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
             const now = Date.now();
             if (lastNodeClickId === d.id && (now - lastNodeClickTime) < 150) return;
             lastNodeClickTime = now;
             lastNodeClickId = d.id;
 
             if (e && e.shiftKey) {
-                if (e.stopPropagation) e.stopPropagation();
                 if (selectedTaskIds.has(d.id)) {
                     selectedTaskIds.delete(d.id);
                 } else {
@@ -1132,6 +1142,13 @@ function getActiveClusters() {
                 updateSelectionUI();
                 return;
             }
+            selectedTaskIds.clear();
+            selectedTaskIds.add(d.id);
+            updateSelectionUI();
+        }
+
+        function handleTaskNodeDblClick(e, d) {
+            if (e && e.stopPropagation) e.stopPropagation();
             selectedTaskIds.clear();
             selectedTaskIds.add(d.id);
             updateSelectionUI();
@@ -1453,6 +1470,7 @@ function getActiveClusters() {
                 .attr("transform", d => `translate(${d.x || width/2},${d.y || height/2})`)
                 .call(d3.drag().clickDistance(16).on("start", dragstarted).on("drag", dragged).on("end", dragended))
                 .on("click", (e, d) => handleTaskNodeClick(e, d))
+                .on("dblclick", (e, d) => handleTaskNodeDblClick(e, d))
                 .on("contextmenu", (e, d) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -1549,7 +1567,7 @@ function getActiveClusters() {
             // Full Telemetry Card foreignObject (for LoD >120%)
             taskEnter.append("foreignObject")
                 .attr("class", "task-telemetry-card")
-                .attr("x", -75).attr("y", 28).attr("width", 150).attr("height", 65)
+                .attr("x", -130).attr("y", 43).attr("width", 260).attr("height", 76)
                 .style("display", "none")
                 .style("pointer-events", "none")
                 .append("xhtml:div").attr("class", "telemetry-card-content-wrapper");
@@ -1608,7 +1626,7 @@ function getActiveClusters() {
                 .text(d => d.title)
                 .attr("fill", d => d.status === 'Cancelled' ? '#94a3b8' : '#f8fafc')
                 .style("text-decoration", d => d.status === 'Cancelled' ? 'line-through' : 'none')
-                .attr("dy", d => (d.moons && d.moons.length > 0) ? `${Math.round(28 + Math.min(d.moons.length * 1.5, 7) + 16)}px` : "34px");
+                .attr("dy", d => `${getTaskLabelDy(d)}px`);
                 
             taskUpdate.select(".task-icon-container")
                 .html(d => {
@@ -1663,6 +1681,10 @@ function getActiveClusters() {
 
             // Update Full Telemetry Card (LoD >120%)
             taskUpdate.select(".task-telemetry-card")
+                .attr("x", -130)
+                .attr("width", 260)
+                .attr("height", 76)
+                .attr("y", d => getTaskLabelDy(d) + 9)
                 .style("display", currentLoD === 'high' ? "block" : "none")
                 .select(".telemetry-card-content-wrapper")
                 .html(d => currentLoD === 'high' ? renderTaskTelemetryCardHtml(d) : '');
@@ -1764,7 +1786,7 @@ function getActiveClusters() {
 
                 clusterEnter.append("foreignObject").attr("class", "cluster-badge")
                     .attr("x", -20).attr("y", -28).attr("width", 40).attr("height", 16)
-                    .append("xhtml:div").attr("class", "cluster-badge-text text-[9px] font-mono font-bold text-sky-200 bg-sky-950/90 border border-sky-500/60 rounded-full px-1 py-0.5 text-center shadow-lg pointer-events-none");
+                    .append("xhtml:div").attr("class", "cluster-badge-text text-[9px] tabular-nums font-bold text-sky-200 bg-sky-950/90 border border-sky-500/60 rounded-full px-1 py-0.5 text-center shadow-lg pointer-events-none");
 
                 clusterEnter.append("text").attr("class", "node-label font-display")
                     .attr("dy", "32px")
@@ -1855,7 +1877,7 @@ function getActiveClusters() {
                 'inspector-panel', 'dashboard-modal', 'vault-modal',
                 'workflow-settings-modal', 'workspace-manager-modal',
                 'backup-modal', 'ai-settings-modal', 'command-palette-modal',
-                'shortcuts-modal', 'sprint-modal', 'theme-studio-modal',
+                'sprint-modal', 'theme-studio-modal',
                 'briefing-modal', 'delete-confirm-modal', 'celestial-prompt-modal',
                 'github-settings-modal'
             ];
@@ -2331,6 +2353,8 @@ function getActiveClusters() {
             document.getElementById('add-core-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const title = document.getElementById('core-title').value.trim();
+                const descEl = document.getElementById('core-desc');
+                const desc = (descEl?.value || '').trim();
                 const category = document.getElementById('core-category').value;
                 if (!title) return;
                 
@@ -2357,8 +2381,9 @@ function getActiveClusters() {
                     newAngle = bestAngle % (2 * Math.PI);
                 }
 
-                state.cores.push({ id: newCoreId, title, category, desc: '', status: 'Not Started', createdAt: new Date().toISOString(), updates: [], linkedCores: [], anchorAngle: newAngle });
+                state.cores.push({ id: newCoreId, title, category, desc, status: 'Not Started', createdAt: new Date().toISOString(), updates: [], linkedCores: [], anchorAngle: newAngle });
                 document.getElementById('core-title').value = '';
+                if (descEl) descEl.value = '';
                 
                 const useAI = document.getElementById('core-ai-gen').checked;
                 
@@ -2366,13 +2391,13 @@ function getActiveClusters() {
                     document.getElementById('core-ai-gen').checked = false; 
                     const apiKey = getGeminiApiKey();
                     if (isAppOffline() || !apiKey) {
-                        const localTasks = generateKickoffTasksLocally(title, category);
+                        const localTasks = generateKickoffTasksLocally(title, category, desc);
                         localTasks.forEach((t, i) => {
                             state.tasks.push({
                                 id: 'task-' + Date.now() + '-' + i,
                                 title: t.title,
                                 category: category,
-                                desc: '',
+                                desc: t.desc || '',
                                 phase: t.phase,
                                 type: t.type,
                                 coreIds: [newCoreId],
@@ -2404,6 +2429,7 @@ function getActiveClusters() {
 
                         const doZoom = typeof zoomToFit === 'function' ? zoomToFit : (typeof window !== 'undefined' ? window.zoomToFit : null);
                         if (typeof doZoom === 'function') setTimeout(doZoom, 100);
+                        if (typeof window.closeTopbarPopover === 'function') window.closeTopbarPopover();
                         showToast(isAppOffline() ? "✨ Satellites created via Local Heuristics (Offline Mode)" : "✨ Satellites created via Local Heuristics", "fa-satellite-dish", "text-amber-300");
                         return;
                     }
@@ -2416,7 +2442,8 @@ function getActiveClusters() {
                     showToast("✨ AI is generating starting tasks...", "fa-wand-magic-sparkles", "text-sky-400");
                     
                     try {
-                        const prompt = `Create a new epic core/project. Title: "${title}". Category: "${category}". Generate 3 to 5 realistic starting tasks to kick off this project. Return ONLY a valid JSON array of objects matching this exact schema: [ { "title": "string", "type": "string (Must be Task, Bug, Feature, or Story)", "phase": "string (Must be inner, middle, or outer)" } ]. Do not include markdown formatting.`;
+                        const descSection = desc ? ` Description / Brief: "${desc}".` : '';
+                        const prompt = `Create a new epic core/project. Title: "${title}". Category: "${category}".${descSection} Generate 3 to 7 realistic, specific starting tasks to kick off this project based on the title and description. Return ONLY a valid JSON array of objects matching this exact schema: [ { "title": "string", "desc": "string (concise 1-sentence actionable detail)", "type": "string (Must be Task, Bug, Feature, or Story)", "phase": "string (Must be inner, middle, or outer)" } ]. Do not include markdown formatting.`;
                         
                         const schema = {
                             type: "ARRAY",
@@ -2424,6 +2451,7 @@ function getActiveClusters() {
                                 type: "OBJECT",
                                 properties: {
                                     "title": { "type": "STRING" },
+                                    "desc": { "type": "STRING", "description": "Concise actionable detail for this task" },
                                     "type": { "type": "STRING", "description": "Must be 'Task', 'Bug', 'Feature', or 'Story'" },
                                     "phase": { "type": "STRING", "description": "Must be 'inner', 'middle', or 'outer'" }
                                 }
@@ -2468,7 +2496,7 @@ function getActiveClusters() {
                                     id: 'task-' + Date.now() + i, 
                                     title: t.title || 'Auto-generated Task', 
                                     category: category, 
-                                    desc: 'Task auto-generated by Apogee AI.', 
+                                    desc: (t.desc && t.desc.trim()) ? t.desc.trim() : 'Task auto-generated by Apogee AI.', 
                                     phase: safePhase, 
                                     type: safeType, 
                                     coreIds: [newCoreId],
@@ -2509,6 +2537,7 @@ function getActiveClusters() {
 
                 const doZoom = typeof zoomToFit === 'function' ? zoomToFit : (typeof window !== 'undefined' ? window.zoomToFit : null);
                 if (typeof doZoom === 'function') setTimeout(doZoom, 100);
+                if (typeof window.closeTopbarPopover === 'function') window.closeTopbarPopover();
             });
 
             document.getElementById('add-task-form').addEventListener('submit', (e) => {
@@ -2597,6 +2626,7 @@ function getActiveClusters() {
 
                 if (window.isListView && typeof window.renderListView === 'function') window.renderListView(); 
                 else if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') renderListView();
+                if (typeof window.closeTopbarPopover === 'function') window.closeTopbarPopover();
                 showToast(`Task launched into ${phase} orbit.`, "fa-rocket", "text-sky-400");
             });
 
@@ -2789,6 +2819,10 @@ function getActiveClusters() {
                     closeQuickAdd();
                     closeInspector();
 
+                    if (typeof window.isTopbarPopoverOpen === 'function' && window.isTopbarPopoverOpen() && typeof window.closeTopbarPopover === 'function') {
+                        window.closeTopbarPopover();
+                    }
+
                     if (typeof closeClusterPopover === 'function') {
                         closeClusterPopover();
                     }
@@ -2883,13 +2917,40 @@ function getActiveClusters() {
 
                 // Space: Open Quick Radial HUD on selected satellite
                 if (e.key === ' ' || e.code === 'Space') {
-                    const activeTargets = (typeof window.getActiveTargetTaskIds === 'function') ? window.getActiveTargetTaskIds() : (typeof getActiveTargetTaskIds === 'function' ? getActiveTargetTaskIds() : []);
-                    if (activeTargets.length > 0) {
+                    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
                         e.preventDefault();
                         if (typeof window.openSelectedTaskQuickHUD === 'function') window.openSelectedTaskQuickHUD();
                         else if (typeof openSelectedTaskQuickHUD === 'function') openSelectedTaskQuickHUD();
+                        return;
                     }
-                    return;
+                }
+
+                // N: Open Launch popover to Add Orbiter
+                if (e.key === 'n' || e.key === 'N') {
+                    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+                        e.preventDefault();
+                        if (typeof window.switchLaunchSubtab === 'function') window.switchLaunchSubtab('task');
+                        if (typeof window.openTopbarPopover === 'function') window.openTopbarPopover('launch');
+                        const titleEl = document.getElementById('task-title');
+                        if (titleEl) setTimeout(() => titleEl.focus(), 50);
+                        return;
+                    }
+                }
+
+                // + / = and -: Zoom In / Zoom Out
+                if (e.key === '+' || e.key === '=') {
+                    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+                        e.preventDefault();
+                        canvasZoomIn();
+                        return;
+                    }
+                }
+                if (e.key === '-' || e.key === '_') {
+                    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+                        e.preventDefault();
+                        canvasZoomOut();
+                        return;
+                    }
                 }
 
                 // Alt+C: Toggle Orbital Clustering (Phase 1)

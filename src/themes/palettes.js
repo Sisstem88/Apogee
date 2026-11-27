@@ -1,5 +1,5 @@
 /**
- * Built-in Celestial & Omarchy Color Palettes for Apogee.
+ * Built-in Celestial & Signature Colour Palettes for Apogee.
  */
 
 export const palettes = {
@@ -26,8 +26,8 @@ export const palettes = {
             },
             ristretto: {
                 id: 'ristretto',
-                name: 'Ristretto (Omarchy)',
-                category: 'Omarchy System',
+                name: 'Espresso Nebula',
+                category: 'Cosmic Studio',
                 inner: '#f38d70',
                 middle: '#f9cc6c',
                 outer: '#72696a',
@@ -47,8 +47,8 @@ export const palettes = {
             },
             catppuccin: {
                 id: 'catppuccin',
-                name: 'Catppuccin Mocha (Omarchy)',
-                category: 'Omarchy System',
+                name: 'Velvet Twilight',
+                category: 'Cosmic Studio',
                 inner: '#89b4fa',
                 middle: '#f9e2af',
                 outer: '#6c7086',
@@ -68,8 +68,8 @@ export const palettes = {
             },
             nord: {
                 id: 'nord',
-                name: 'Nord Arctic (Omarchy)',
-                category: 'Omarchy System',
+                name: 'Polar Icefield',
+                category: 'Cosmic Studio',
                 inner: '#88c0d0',
                 middle: '#ebcb8b',
                 outer: '#4c566a',
@@ -89,8 +89,8 @@ export const palettes = {
             },
             everforest: {
                 id: 'everforest',
-                name: 'Everforest (Omarchy)',
-                category: 'Omarchy System',
+                name: 'Pine Canopy',
+                category: 'Cosmic Studio',
                 inner: '#a7c080',
                 middle: '#dbbc7f',
                 outer: '#7a8478',
@@ -110,8 +110,8 @@ export const palettes = {
             },
             gruvbox: {
                 id: 'gruvbox',
-                name: 'Gruvbox Dark (Omarchy)',
-                category: 'Omarchy System',
+                name: 'Rust & Amber',
+                category: 'Cosmic Studio',
                 inner: '#83a598',
                 middle: '#fabd2f',
                 outer: '#928374',
@@ -127,12 +127,12 @@ export const palettes = {
                 borderHover: 'rgba(214, 93, 14, 0.7)',
                 accent: '#fe8019',
                 taskStroke: '#83a598',
-                desc: 'Retro earthy dark palette with aqua, retro gold, and warm amber-orange'
+                desc: 'Retro earthy dark palette with aqua, warm gold, and amber-orange'
             },
             rosepine: {
                 id: 'rosepine',
-                name: 'Rose Pine (Omarchy)',
-                category: 'Omarchy System',
+                name: 'Dusty Comet',
+                category: 'Cosmic Studio',
                 inner: '#ebbcba',
                 middle: '#f6c177',
                 outer: '#6e6a86',
@@ -152,8 +152,8 @@ export const palettes = {
             },
             tokyonight: {
                 id: 'tokyonight',
-                name: 'Tokyo Night (Omarchy)',
-                category: 'Omarchy System',
+                name: 'Neon Horizon',
+                category: 'Cosmic Studio',
                 inner: '#7aa2f7',
                 middle: '#e0af68',
                 outer: '#565f89',
@@ -173,8 +173,8 @@ export const palettes = {
             },
             amberbyte: {
                 id: 'amberbyte',
-                name: 'Amberbyte CRT (Omarchy)',
-                category: 'Omarchy System',
+                name: 'Phosphor Amber',
+                category: 'Cosmic Studio',
                 inner: '#ffb000',
                 middle: '#f59e0b',
                 outer: '#78350f',
@@ -194,8 +194,8 @@ export const palettes = {
             },
             hackerman: {
                 id: 'hackerman',
-                name: 'Hackerman Matrix (Omarchy)',
-                category: 'Omarchy System',
+                name: 'Terminal Verdant',
+                category: 'Cosmic Studio',
                 inner: '#22c55e',
                 middle: '#84cc16',
                 outer: '#3f6212',

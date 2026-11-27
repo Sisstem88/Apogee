@@ -115,7 +115,7 @@ import { orbitRadii } from "../core/constants.js";
                         <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${confBadge}">${confStatus}</span>
                     </div>
                     <div class="my-2">
-                        <div class="text-3xl font-bold font-display ${confColor}">${confidenceScore}%</div>
+                        <div class="text-3xl font-bold tabular-nums ${confColor}">${confidenceScore}%</div>
                         <div class="text-[11px] text-slate-400 mt-1">${onTrack} On Track • ${atRisk} At Risk • ${critical} Overdue</div>
                     </div>
                     <div class="w-full bg-slate-700/80 rounded-full h-1.5 overflow-hidden">
@@ -129,7 +129,7 @@ import { orbitRadii } from "../core/constants.js";
                         <i class="fa-solid fa-coins text-xs ${netCurr >= 0 ? 'text-emerald-400' : 'text-rose-400'}"></i>
                     </div>
                     <div class="my-2">
-                        <div class="text-3xl font-bold font-display ${netCurr >= 0 ? 'text-emerald-300' : 'text-rose-400'}">${netCurr >= 0 ? '+' : ''}${primarySymbol}${netCurr.toLocaleString()}</div>
+                        <div class="text-3xl font-bold tabular-nums ${netCurr >= 0 ? 'text-emerald-300' : 'text-rose-400'}">${netCurr >= 0 ? '+' : ''}${primarySymbol}${netCurr.toLocaleString()}</div>
                         <div class="text-[11px] text-slate-400 mt-1">${primarySymbol}${currSaved.toLocaleString()} Saved • ${primarySymbol}${currSpent.toLocaleString()} Spent</div>
                     </div>
                     <div class="text-[10px] text-slate-500">Yield tracked across active & completed tasks</div>
@@ -141,7 +141,7 @@ import { orbitRadii } from "../core/constants.js";
                         <i class="fa-solid fa-hourglass-half text-xs text-sky-400"></i>
                     </div>
                     <div class="my-2">
-                        <div class="text-3xl font-bold font-display ${netHours >= 0 ? 'text-sky-300' : 'text-slate-300'}">${netHours >= 0 ? '+' : ''}${netHours} hrs</div>
+                        <div class="text-3xl font-bold tabular-nums ${netHours >= 0 ? 'text-sky-300' : 'text-slate-300'}">${netHours >= 0 ? '+' : ''}${netHours} hrs</div>
                         <div class="text-[11px] text-slate-400 mt-1">${hoursSaved}h Automated/Saved • ${hoursSpent}h Debt</div>
                     </div>
                     <div class="text-[10px] text-slate-500">Net operational hours returned to team</div>
@@ -150,10 +150,10 @@ import { orbitRadii } from "../core/constants.js";
                 <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-xl shadow flex flex-col justify-between">
                     <div class="flex items-center justify-between">
                         <span class="text-slate-400 text-xs uppercase font-bold tracking-wider">Mission Velocity</span>
-                        <span class="text-[10px] font-mono text-sky-400 font-bold">${pointsCompletionRate}% Pts Burned</span>
+                        <span class="text-[10px] tabular-nums text-sky-400 font-bold">${pointsCompletionRate}% Pts Burned</span>
                     </div>
                     <div class="my-2">
-                        <div class="text-3xl font-bold font-display text-white">${completedPoints} <span class="text-sm font-normal text-slate-400">/ ${totalPoints} pts</span></div>
+                        <div class="text-3xl font-bold tabular-nums text-white">${completedPoints} <span class="text-sm font-normal text-slate-400">/ ${totalPoints} pts</span></div>
                         <div class="text-[11px] text-slate-400 mt-1">${completedTasks} of ${tasks.length} tasks completed${totalMoons > 0 ? ` • ${completedMoons}/${totalMoons} moons (${Math.round(completedMoons/totalMoons*100)}%)` : ''}</div>
                     </div>
                     <div class="w-full bg-slate-700/80 rounded-full h-1.5 overflow-hidden">
@@ -223,14 +223,14 @@ import { orbitRadii } from "../core/constants.js";
                 if (total > 0) {
                     coreTasks.forEach(item => {
                         let statusColor = item.status === 'Completed' ? 'text-emerald-400' : (item.status === 'Blocked' ? 'text-rose-400' : (item.status === 'In Progress' ? 'text-sky-400' : 'text-slate-300'));
-                        let valueStr = item.valAmount ? `<span class="font-mono">${item.valAmount} ${item.valUnit}</span> <span class="text-[10px] ${item.valType === 'Saved' ? 'text-emerald-400' : 'text-rose-400'} uppercase ml-1">(${item.valType})</span>` : '--';
+                        let valueStr = item.valAmount ? `<span class="tabular-nums">${item.valAmount} ${item.valUnit}</span> <span class="text-[10px] ${item.valType === 'Saved' ? 'text-emerald-400' : 'text-rose-400'} uppercase ml-1">(${item.valType})</span>` : '--';
                         let oeiStr = item.oeiFib ? `<span class="font-bold text-sky-300">${item.oeiFib} pts</span> <span class="text-[10px] text-slate-500">(T:${item.oeiTime||1} C:${item.oeiComp||1} X:${item.oeiCoord||1})</span>` : '--';
                         let phaseBadge = item.phase === 'inner' ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-sky-950 text-sky-400 border border-sky-800">Inner</span>` : (item.phase === 'middle' ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-950 text-amber-400 border border-amber-800">Middle</span>` : `<span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 border border-slate-700">Outer</span>`);
 
                         let moonCell = '';
                         if (item.moons && item.moons.length > 0) {
                             const done = item.moons.filter(m => m.completed).length;
-                            moonCell = `<span class="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-800/60 font-mono"><i class="fa-solid fa-moon text-[7px] mr-1"></i>${done}/${item.moons.length}</span>`;
+                            moonCell = `<span class="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-800/60 tabular-nums"><i class="fa-solid fa-moon text-[7px] mr-1"></i>${done}/${item.moons.length}</span>`;
                         }
 
                         taskTableRows += `<tr class="hover:bg-slate-800/50 transition-colors border-t border-slate-700/50">
@@ -252,7 +252,7 @@ import { orbitRadii } from "../core/constants.js";
                     <div class="bg-slate-800/80 border border-slate-700 border-l-4 ${ragBorder} rounded-xl shadow overflow-hidden transition-all">
                         <div class="p-4 flex flex-wrap items-center justify-between gap-4 cursor-pointer hover:bg-slate-700/30 transition-colors" onclick="toggleCoreTasks('${core.id}', this)">
                             <div class="w-72">
-                                <h4 class="text-white font-bold font-display text-sm truncate">${core.title}</h4>
+                                <h4 class="text-white font-bold text-sm truncate">${core.title}</h4>
                                 <div class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2">
                                     <span class="text-sky-300 font-semibold">${core.category || 'General'}</span>
                                     <span>•</span>
@@ -264,7 +264,7 @@ import { orbitRadii } from "../core/constants.js";
                                 <div class="w-full">
                                     <div class="flex justify-between text-[11px] text-slate-300 font-semibold mb-1">
                                         <span>${completed}/${total} Tasks (${progressPct}%)</span>
-                                        <span class="text-sky-400 font-mono">${completedCorePts}/${corePoints} pts</span>
+                                        <span class="text-sky-400 tabular-nums">${completedCorePts}/${corePoints} pts</span>
                                     </div>
                                     <div class="w-full bg-slate-700/80 rounded-full h-2 overflow-hidden">
                                         <div class="bg-sky-500 h-full rounded-full transition-all duration-500" style="width: ${progressPct}%"></div>
@@ -273,7 +273,7 @@ import { orbitRadii } from "../core/constants.js";
                             </div>
 
                             <div class="flex items-center gap-3 shrink-0">
-                                <div class="flex items-center gap-1 text-[10px] font-mono font-semibold text-slate-300">
+                                <div class="flex items-center gap-1 text-[10px] tabular-nums font-semibold text-slate-300">
                                     <span class="px-1.5 py-0.5 rounded bg-sky-950/80 text-sky-400 border border-sky-800/80" title="Inner (Active Sprint)">I:${innerCount}</span>
                                     <span class="px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-400 border border-amber-800/80" title="Middle (Up Next)">M:${middleCount}</span>
                                     <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700" title="Outer (Backlog)">O:${outerCount}</span>
@@ -328,8 +328,8 @@ import { orbitRadii } from "../core/constants.js";
                         <span>1. Outer Orbit (Backlog)</span>
                         <i class="fa-solid fa-satellite text-slate-500"></i>
                     </div>
-                    <div class="text-2xl font-bold font-display text-slate-200">${outerTasks.length} <span class="text-xs font-normal text-slate-400">tasks</span></div>
-                    <div class="text-xs font-mono text-slate-400 mt-1">${outerPts} OEi points</div>
+                    <div class="text-2xl font-bold tabular-nums text-slate-200">${outerTasks.length} <span class="text-xs font-normal text-slate-400">tasks</span></div>
+                    <div class="text-xs tabular-nums text-slate-400 mt-1">${outerPts} OEi points</div>
                 </div>
 
                 <div class="bg-slate-800/80 border border-amber-700/50 p-4 rounded-xl shadow relative overflow-hidden">
@@ -337,8 +337,8 @@ import { orbitRadii } from "../core/constants.js";
                         <span>2. Middle Orbit (Up Next)</span>
                         <i class="fa-solid fa-clock text-amber-400"></i>
                     </div>
-                    <div class="text-2xl font-bold font-display text-amber-300">${middleTasks.length} <span class="text-xs font-normal text-slate-400">tasks</span></div>
-                    <div class="text-xs font-mono text-slate-400 mt-1">${middlePts} OEi points</div>
+                    <div class="text-2xl font-bold tabular-nums text-amber-300">${middleTasks.length} <span class="text-xs font-normal text-slate-400">tasks</span></div>
+                    <div class="text-xs tabular-nums text-slate-400 mt-1">${middlePts} OEi points</div>
                 </div>
 
                 <div class="bg-slate-800/80 border border-sky-700/50 p-4 rounded-xl shadow relative overflow-hidden">
@@ -346,8 +346,8 @@ import { orbitRadii } from "../core/constants.js";
                         <span>3. Inner Orbit (Active)</span>
                         <i class="fa-solid fa-fire text-sky-400"></i>
                     </div>
-                    <div class="text-2xl font-bold font-display text-sky-300">${innerTasks.length} <span class="text-xs font-normal text-slate-400">tasks</span></div>
-                    <div class="text-xs font-mono text-slate-400 mt-1">${innerPts} OEi points in flight</div>
+                    <div class="text-2xl font-bold tabular-nums text-sky-300">${innerTasks.length} <span class="text-xs font-normal text-slate-400">tasks</span></div>
+                    <div class="text-xs tabular-nums text-slate-400 mt-1">${innerPts} OEi points in flight</div>
                 </div>
 
                 <div class="bg-slate-800/80 border border-emerald-700/50 p-4 rounded-xl shadow relative overflow-hidden">
@@ -355,8 +355,8 @@ import { orbitRadii } from "../core/constants.js";
                         <span>4. Core (Completed)</span>
                         <i class="fa-solid fa-circle-check text-emerald-400"></i>
                     </div>
-                    <div class="text-2xl font-bold font-display text-emerald-300">${completedTasks.length} <span class="text-xs font-normal text-slate-400">tasks</span></div>
-                    <div class="text-xs font-mono text-emerald-400 mt-1">${completedPts} OEi points delivered</div>
+                    <div class="text-2xl font-bold tabular-nums text-emerald-300">${completedTasks.length} <span class="text-xs font-normal text-slate-400">tasks</span></div>
+                    <div class="text-xs tabular-nums text-emerald-400 mt-1">${completedPts} OEi points delivered</div>
                 </div>
             `;
 
@@ -376,7 +376,7 @@ import { orbitRadii } from "../core/constants.js";
                                 stroke-linecap="round" class="transition-all duration-700"/>
                     </svg>
                     <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                        <span class="text-2xl font-bold font-display text-white font-mono">${innerPts}</span>
+                        <span class="text-2xl font-bold text-white tabular-nums">${innerPts}</span>
                         <span class="text-[10px] text-slate-400">/ ${targetCapacity} pts</span>
                     </div>
                 </div>
@@ -421,7 +421,7 @@ import { orbitRadii } from "../core/constants.js";
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
-                            legend: { labels: { color: '#cbd5e1', font: { family: 'ui-sans-serif, system-ui' } } }
+                            legend: { labels: { color: '#cbd5e1', font: { family: "'Inter', ui-sans-serif, system-ui, sans-serif" } } }
                         },
                         scales: {
                             x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(51, 65, 85, 0.2)' } },
@@ -454,7 +454,7 @@ import { orbitRadii } from "../core/constants.js";
             const xPct = sumTCX > 0 ? Math.round((totalX / sumTCX) * 100) : 34;
 
             document.getElementById('radar-cdi-meter').innerHTML = `
-                <div class="flex justify-between items-center text-xs font-mono font-bold mb-1.5">
+                <div class="flex justify-between items-center text-xs tabular-nums font-bold mb-1.5">
                     <span class="text-sky-300">Time: ${tPct}%</span>
                     <span class="text-emerald-300">Complexity: ${cPct}%</span>
                     <span class="${cdiPct > 35 ? 'text-rose-400' : 'text-amber-300'}">Coordination (Drag): ${xPct}%</span>
@@ -521,12 +521,12 @@ import { orbitRadii } from "../core/constants.js";
                                 <span class="font-bold text-white text-xs truncate">${escapeHtml(b.task.title)}</span>
                             </div>
                             <div class="text-[11px] text-slate-400 mt-1">
-                                Assigned to: <span class="text-slate-200">${escapeHtml(b.task.owner || 'Unassigned')}</span> • Orbit: <span class="text-sky-300 font-mono text-[10px] uppercase">${b.task.phase || 'inner'}</span>
+                                Assigned to: <span class="text-slate-200">${escapeHtml(b.task.owner || 'Unassigned')}</span> • Orbit: <span class="text-sky-300 font-semibold text-[10px] uppercase">${b.task.phase || 'inner'}</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                             <div class="text-right mr-1">
-                                <span class="text-sm font-bold font-mono text-rose-400">${b.blockedPts} pts</span>
+                                <span class="text-sm font-bold tabular-nums text-rose-400">${b.blockedPts} pts</span>
                                 <div class="text-[10px] text-slate-500">Gravitational Drag</div>
                             </div>
                             <button onclick="focusNodeOnCanvas('${b.task.id}')" title="Fly camera to Gravitational Well" class="text-xs bg-rose-950/70 hover:bg-rose-900 border border-rose-700/60 text-rose-300 hover:text-white px-2 py-1 rounded shadow transition-all flex items-center gap-1">
@@ -624,7 +624,7 @@ import { orbitRadii } from "../core/constants.js";
                                     <span class="font-bold text-white">${w.owner}</span>
                                     ${isOverburdened ? `<span class="bg-rose-950/80 text-rose-300 border border-rose-700/70 text-[10px] font-bold px-1.5 py-0.2 rounded-full"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Overburden (${w.innerPts} Inner pts)</span>` : ''}
                                 </div>
-                                <span class="font-mono text-slate-400 font-semibold">${w.totalPts} pts • ${w.taskCount} tasks</span>
+                                <span class="tabular-nums text-slate-400 font-semibold">${w.totalPts} pts • ${w.taskCount} tasks</span>
                             </div>
                             <div class="w-full bg-slate-800 rounded-full h-2.5 flex overflow-hidden">
                                 <div class="bg-sky-400 h-full" style="width: ${innerWidth}%" title="Inner (Sprint): ${w.innerPts} pts"></div>
@@ -768,7 +768,7 @@ import { orbitRadii } from "../core/constants.js";
                 return `
                     <button type="button" onclick="const it = state.tasks.find(x => x.id === '${t.id}'); if(it) openVaultInspector(it, 'task');" class="w-full text-left p-3 hover:bg-slate-700/50 rounded transition-colors border border-transparent hover:border-slate-600 group">
                         <div class="flex items-center justify-between gap-1">
-                            <div class="font-bold text-slate-200 group-hover:text-white text-sm truncate font-display">${escapeHtml(t.title)}</div>
+                            <div class="font-bold text-slate-200 group-hover:text-white text-sm truncate">${escapeHtml(t.title)}</div>
                             <span class="text-[9px] px-1.5 py-0.2 rounded bg-purple-950 text-purple-300 border border-purple-700/50 shrink-0 uppercase font-semibold">Archived</span>
                         </div>
                         <div class="text-xs text-slate-400 truncate mt-1 flex items-center gap-1.5">
@@ -797,7 +797,7 @@ import { orbitRadii } from "../core/constants.js";
             } else {
                 listEl.innerHTML = vaultCores.map(c => `
                     <button onclick="renderVaultCanvas('${c.id}')" class="w-full text-left p-3 hover:bg-slate-700/50 rounded transition-colors border border-transparent hover:border-slate-600 group">
-                        <div class="font-bold text-slate-200 group-hover:text-white text-sm truncate font-display">${escapeHtml(c.title)}</div>
+                        <div class="font-bold text-slate-200 group-hover:text-white text-sm truncate">${escapeHtml(c.title)}</div>
                         <div class="text-xs text-slate-500 truncate mt-1">${escapeHtml(c.desc || 'No description provided')}</div>
                     </button>
                 `).join("");

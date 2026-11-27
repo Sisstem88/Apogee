@@ -112,7 +112,7 @@ export function renderMarkdownToHtml(markdownText) {
             let tableHtml = '<div class="overflow-x-auto my-3 rounded-lg border border-slate-700/70 shadow-sm"><table class="w-full text-xs text-left border-collapse">';
             tableRows.forEach((row, rIdx) => {
                 if (rIdx === 0) {
-                    tableHtml += '<thead class="bg-slate-900/90 text-slate-300 border-b border-slate-700 font-semibold font-display"><tr>';
+                    tableHtml += '<thead class="bg-slate-900/90 text-slate-300 border-b border-slate-700 font-semibold"><tr>';
                     row.forEach(cell => {
                         tableHtml += `<th class="px-3 py-2 border-r border-slate-800 last:border-r-0">${cell}</th>`;
                     });
@@ -122,7 +122,7 @@ export function renderMarkdownToHtml(markdownText) {
                 } else {
                     tableHtml += `<tr class="border-b border-slate-800/80 hover:bg-slate-800/40 transition-colors">`;
                     row.forEach(cell => {
-                        tableHtml += `<td class="px-3 py-2 border-r border-slate-800/60 last:border-r-0 text-slate-300 font-mono text-[11px]">${cell}</td>`;
+                        tableHtml += `<td class="px-3 py-2 border-r border-slate-800/60 last:border-r-0 text-slate-300 text-[11px]">${cell}</td>`;
                     });
                     tableHtml += '</tr>';
                 }
@@ -239,19 +239,19 @@ export function renderMarkdownToHtml(markdownText) {
         const h1 = line.match(/^#\s+(.*)$/);
         if (h1) {
             closeList();
-            htmlParts.push(`<h1 class="text-base font-bold font-display text-white mt-4 mb-2 pb-1 border-b border-slate-700/80 flex items-center gap-2"><span class="text-sky-400">#</span> ${parseInlineMarkdown(h1[1])}</h1>`);
+            htmlParts.push(`<h1 class="text-base font-bold text-white mt-4 mb-2 pb-1 border-b border-slate-700/80 flex items-center gap-2"><span class="text-sky-400">#</span> ${parseInlineMarkdown(h1[1])}</h1>`);
             continue;
         }
         const h2 = line.match(/^##\s+(.*)$/);
         if (h2) {
             closeList();
-            htmlParts.push(`<h2 class="text-sm font-bold font-display text-sky-200 mt-3.5 mb-1.5 flex items-center gap-2"><span class="text-sky-500">##</span> ${parseInlineMarkdown(h2[1])}</h2>`);
+            htmlParts.push(`<h2 class="text-sm font-bold text-sky-200 mt-3.5 mb-1.5 flex items-center gap-2"><span class="text-sky-500">##</span> ${parseInlineMarkdown(h2[1])}</h2>`);
             continue;
         }
         const h3 = line.match(/^###\s+(.*)$/);
         if (h3) {
             closeList();
-            htmlParts.push(`<h3 class="text-xs font-bold font-display uppercase tracking-wider text-slate-300 mt-3 mb-1 flex items-center gap-1.5"><span class="text-slate-500">###</span> ${parseInlineMarkdown(h3[1])}</h3>`);
+            htmlParts.push(`<h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mt-3 mb-1 flex items-center gap-1.5"><span class="text-slate-500">###</span> ${parseInlineMarkdown(h3[1])}</h3>`);
             continue;
         }
 
@@ -300,7 +300,7 @@ export function renderMarkdownToHtml(markdownText) {
                 closeList();
                 inList = true;
                 listType = 'ol';
-                htmlParts.push('<ol class="list-decimal list-inside space-y-1 my-2 text-xs text-slate-300 font-mono">');
+                htmlParts.push('<ol class="list-decimal list-inside space-y-1 my-2 text-xs text-slate-300">');
             }
             htmlParts.push(`<li class="leading-relaxed font-sans">${parseInlineMarkdown(olMatch[1])}</li>`);
             continue;

@@ -51,15 +51,17 @@ import { escapeHtml, showToast } from "../core/utils.js";
             const targetX = (core.fx !== undefined && core.fx !== null && !isNaN(core.fx)) ? core.fx : (core.x || width / 2);
             const targetY = (core.fy !== undefined && core.fy !== null && !isNaN(core.fy)) ? core.fy : (core.y || height / 2);
 
-            const sidebarOffset = isSidebarCollapsed ? 0 : 320;
-            const availWidth = Math.max(400, width - sidebarOffset);
-            const centerX = sidebarOffset + availWidth / 2;
-            const targetScale = Math.min(1.0, Math.max(0.65, Math.min(availWidth, height) / 820));
+            const topOffset = 52;
+            const availWidth = Math.max(400, width);
+            const availHeight = Math.max(300, height - topOffset);
+            const centerX = availWidth / 2;
+            const centerY = topOffset + availHeight / 2;
+            const targetScale = Math.min(1.0, Math.max(0.65, Math.min(availWidth, availHeight) / 820));
 
             if (svg && d3Zoom) {
                 svg.transition().duration(650).ease(d3.easeCubicOut).call(
                     d3Zoom.transform,
-                    d3.zoomIdentity.translate(centerX - targetScale * targetX, height / 2 - targetScale * targetY).scale(targetScale)
+                    d3.zoomIdentity.translate(centerX - targetScale * targetX, centerY - targetScale * targetY).scale(targetScale)
                 );
                 wakeRenderLoop();
             }

@@ -17,6 +17,20 @@
     <link rel="stylesheet" href="./vendor/fontawesome/css/all.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css';">
     <script src="./vendor/tailwindcss.js"></script>
     <script>window.tailwind || document.write('<script src="https://cdn.tailwindcss.com"><\/script>')</script>
+    <script>
+        if (window.tailwind) {
+            window.tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+                            display: ['"Space Grotesk"', 'Inter', 'ui-sans-serif', 'sans-serif']
+                        }
+                    }
+                }
+            };
+        }
+    </script>
     <script src="./vendor/d3.min.js"></script>
     <script>window.d3 || document.write('<script src="https://d3js.org/d3.v7.min.js"><\/script>')</script>
     <script src="./vendor/chart.umd.js"></script>
@@ -49,172 +63,315 @@
         <button onclick="document.getElementById('cdn-warning-banner').remove()" class="text-rose-200 hover:text-white underline text-xs">Dismiss</button>
     </div>
 
-    <!-- TAURI FRAMELESS DRAG STRIP (TOP OF WINDOW) -->
-    <div id="tauri-top-drag-strip" data-tauri-drag-region class="fixed top-0 left-0 right-0 h-3 z-20 pointer-events-auto select-none hidden" title="Apogee (Drag to move)"></div>
+    <!-- PARALLAX-STYLE FULL-WIDTH TOP NAVIGATION BAR -->
+    <header id="apogee-topbar" data-tauri-drag-region class="fixed top-0 left-0 right-0 h-[52px] z-40 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] gap-2 md:gap-3 px-3.5 border-b select-none transition-colors">
+        <!-- LEFT ZONE: BRAND + WORKSPACE PILLS -->
+        <div class="flex items-center gap-2.5 min-w-0 shrink-0 md:justify-self-start" data-tauri-drag-region>
+            <div data-tauri-drag-region class="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-slate-800/40 transition-colors cursor-move" title="Apogee (Drag to move window)">
+                <div class="w-7 h-7 rounded-lg bg-slate-800/80 border border-slate-700/80 flex items-center justify-center shadow-inner shrink-0 pointer-events-none">
+                    <svg class="w-5 h-5" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="40" stroke="var(--orbit-inner, #38bdf8)" stroke-width="8"/>
+                        <circle cx="50" cy="50" r="28" stroke="var(--orbit-middle, #fbbf24)" stroke-width="6"/>
+                        <circle cx="50" cy="50" r="18" stroke="var(--orbit-outer, #64748b)" stroke-width="5"/>
+                        <circle cx="50" cy="50" r="9" fill="var(--core-stroke, #38bdf8)"/>
+                    </svg>
+                </div>
+                <span class="text-xs font-bold tracking-[0.22em] text-white font-display pointer-events-none hidden sm:inline">APOGEE</span>
+            </div>
 
-    <!-- OMARCHY-STYLE WORKSPACE BAR (TOP RIGHT) -->
-    <div id="omarchy-workspaces-bar" data-tauri-drag-region class="fixed top-4 right-36 z-30 flex items-center gap-1.5 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-full px-2.5 py-1 shadow-2xl select-none transition-all">
-        <div id="workspace-pills-container" class="flex items-center gap-1"></div>
-        <div class="w-px h-3.5 bg-slate-700/80 mx-0.5"></div>
-        <button onclick="createNewWorkspacePrompt()" class="w-6 h-6 rounded-full text-slate-400 hover:text-sky-300 hover:bg-slate-800 text-xs flex items-center justify-center transition-all" title="Create New Workspace">
-            <i class="fa-solid fa-plus text-[10px]"></i>
-        </button>
-        <button onclick="openWorkspaceModal()" class="w-6 h-6 rounded-full text-slate-400 hover:text-slate-200 hover:bg-slate-800 text-xs flex items-center justify-center transition-all" title="Workspace Settings">
-            <i class="fa-solid fa-gear text-[11px]"></i>
-        </button>
-        <div class="w-px h-3.5 bg-slate-700/80 mx-0.5"></div>
-        <button type="button" onclick="openSprintModal()" id="sprint-pill-btn" class="px-2 py-0.5 rounded-full bg-indigo-950/70 border border-indigo-500/40 text-indigo-300 hover:text-white hover:bg-indigo-900 text-[10px] font-bold flex items-center gap-1 transition-all" title="Sprint Cycle & Ceremony">
-            <i class="fa-solid fa-flag-checkered text-[9px] text-indigo-400"></i>
-            <span id="sprint-pill-label">Orbit 1</span>
-        </button>
-        <!-- GITHUB TEAM SYNC HUB -->
-        <button type="button" onclick="handleTeamSyncButtonClick()" id="github-sync-badge" class="px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-700 text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm" title="GitHub Team Database: Click to Sync or Connect">
-            <i class="fa-brands fa-github text-slate-300 text-[11px]"></i>
-            <span id="github-sync-label" class="font-mono text-[9px] max-w-[110px] truncate">Connect Team</span>
-            <span id="github-sync-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-        </button>
-        <button type="button" onclick="toggleActivityFeedDrawer()" id="btn-activity-feed" class="w-6 h-6 rounded-full text-slate-400 hover:text-sky-300 hover:bg-slate-800 text-[10px] flex items-center justify-center transition-all cursor-pointer" title="Team Activity Feed">
-            <i class="fa-solid fa-bolt"></i>
-        </button>
-        <button type="button" onclick="quickGitSyncAction()" id="git-status-badge" class="hidden px-2 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-700 text-[10px] font-bold items-center gap-1.5 transition-all cursor-pointer" title="Git Branch & Status (Click to check/sync with disk)">
-            <i class="fa-solid fa-code-branch text-emerald-400 text-[9px]"></i>
-            <span id="git-branch-name" class="font-mono text-[9px] max-w-[80px] truncate">main</span>
-            <span id="git-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-        </button>
-    </div>
+            <div class="w-px h-4 bg-slate-700/70 shrink-0"></div>
 
-    <!-- DESKTOP WINDOW CONTROLS (Floating Top-Right Frameless Controls, Hidden until Hovered) -->
-    <div id="desktop-window-controls-zone" class="window-controls-trigger select-none">
-        <div id="desktop-window-controls" class="hidden window-controls-pill items-center gap-1.5 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-full px-2 py-1 shadow-2xl transition-all duration-200">
-            <button type="button" onclick="desktopMinimizeWindow()" class="w-6 h-6 rounded-full hover:bg-slate-700/80 text-slate-400 hover:text-slate-100 flex items-center justify-center text-xs transition-colors cursor-pointer" title="Minimize Window">
-                <i class="fa-solid fa-minus text-[9px]"></i>
-            </button>
-            <button type="button" onclick="desktopMaximizeWindow()" class="w-6 h-6 rounded-full hover:bg-slate-700/80 text-slate-400 hover:text-slate-100 flex items-center justify-center text-xs transition-colors cursor-pointer" title="Maximize / Fullscreen">
-                <i class="fa-regular fa-square text-[9px]"></i>
-            </button>
-            <button type="button" onclick="desktopCloseWindow()" class="w-6 h-6 rounded-full hover:bg-rose-600 text-slate-400 hover:text-white flex items-center justify-center text-xs transition-colors cursor-pointer" title="Close Window">
-                <i class="fa-solid fa-xmark text-[11px]"></i>
-            </button>
+            <div class="flex items-center gap-1 shrink-0">
+                <div id="workspace-pills-container" class="flex items-center gap-1"></div>
+                <button type="button" onclick="createNewWorkspacePrompt()" class="w-6 h-6 rounded-full text-slate-400 hover:text-sky-300 hover:bg-slate-800 text-xs flex items-center justify-center transition-all cursor-pointer" title="Create New Workspace">
+                    <i class="fa-solid fa-plus text-[10px]"></i>
+                </button>
+                <button type="button" onclick="openWorkspaceModal()" class="w-6 h-6 rounded-full text-slate-400 hover:text-slate-200 hover:bg-slate-800 text-xs flex items-center justify-center transition-all cursor-pointer" title="Manage Workspaces">
+                    <i class="fa-solid fa-gear text-[11px]"></i>
+                </button>
+            </div>
         </div>
-    </div>
+
+        <!-- CENTRE ZONE: SEGMENTED NAVIGATION PILL -->
+        <div class="flex items-center justify-center min-w-0 md:justify-self-center" data-tauri-drag-region>
+            <nav aria-label="Primary Workspace Navigation" class="topbar-segmented-pill">
+                <button type="button" onclick="toggleTopbarPopover('launch')" id="topbar-tab-launch" class="topbar-nav-btn" aria-expanded="false" aria-controls="popover-launch" title="Launch Cores &amp; Orbiters (N)">
+                    <i class="fa-solid fa-rocket text-[11px]"></i>
+                    <span>Launch</span>
+                </button>
+                <button type="button" onclick="toggleTopbarPopover('radar')" id="topbar-tab-radar" class="topbar-nav-btn relative" aria-expanded="false" aria-controls="popover-radar" title="Search, Filter &amp; Switch View (/)">
+                    <i class="fa-solid fa-magnifying-glass text-[11px]"></i>
+                    <span>Radar</span>
+                    <span id="radar-active-dot" class="hidden w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                </button>
+                <button type="button" onclick="toggleTopbarPopover('telemetry')" id="topbar-tab-telemetry" class="topbar-nav-btn" aria-expanded="false" aria-controls="popover-telemetry" title="Telemetry, Daily Briefing &amp; Archive Vault (M)">
+                    <i class="fa-solid fa-chart-pie text-[11px]"></i>
+                    <span>Telemetry</span>
+                </button>
+                <button type="button" onclick="toggleTopbarPopover('control')" id="topbar-tab-control" class="topbar-nav-btn relative" aria-expanded="false" aria-controls="popover-control" title="Display, Files &amp; Backups, AI &amp; Workflow">
+                    <i class="fa-solid fa-sliders text-[11px]"></i>
+                    <span>Control</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- RIGHT ZONE: SPRINT, SYNC, STATUS & WINDOW CONTROLS -->
+        <div class="flex items-center gap-2 min-w-0 shrink-0 md:justify-self-end">
+            <div id="omarchy-workspaces-bar" class="flex items-center gap-1.5">
+                <button type="button" onclick="openSprintModal()" id="sprint-pill-btn" class="px-2.5 py-1 rounded-full bg-indigo-950/70 border border-indigo-500/40 text-indigo-300 hover:text-white hover:bg-indigo-900 text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer" title="Sprint Cycle &amp; Ceremony (S)">
+                    <i class="fa-solid fa-flag-checkered text-[9px] text-indigo-400"></i>
+                    <span id="sprint-pill-label">Orbit 1</span>
+                </button>
+                <!-- GITHUB TEAM SYNC HUB (ICON-ONLY WITH PERIMETER GLOW) -->
+                <button type="button" onclick="handleTeamSyncButtonClick()" id="github-sync-badge" class="w-7 h-7 rounded-full bg-slate-800/80 border border-slate-700 text-slate-400 hover:text-sky-300 hover:bg-slate-700/80 flex items-center justify-center transition-all cursor-pointer shadow-sm shrink-0" title="No GitHub repository linked to this workspace. Click to connect your team repository." aria-label="GitHub Team Sync">
+                    <i class="fa-brands fa-github text-xs"></i>
+                </button>
+                <button type="button" onclick="toggleActivityFeedDrawer()" id="btn-activity-feed" class="w-7 h-7 rounded-full text-slate-400 hover:text-sky-300 hover:bg-slate-800 text-[10px] flex items-center justify-center transition-all cursor-pointer" title="Team Activity Feed">
+                    <i class="fa-solid fa-bolt"></i>
+                </button>
+                <button type="button" onclick="quickGitSyncAction()" id="git-status-badge" class="hidden px-2 py-1 rounded-full bg-slate-800/90 border border-slate-700/80 text-slate-300 hover:text-white hover:bg-slate-700 text-[10px] font-bold items-center gap-1.5 transition-all cursor-pointer" title="Git Branch &amp; Status (Click to check/sync with disk)">
+                    <i class="fa-solid fa-code-branch text-emerald-400 text-[9px]"></i>
+                    <span id="git-branch-name" class="font-mono text-[9px] max-w-[80px] truncate">main</span>
+                    <span id="git-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                </button>
+                <button id="btn-offline-mode" onclick="toggleOfflineMode()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-800/80 text-emerald-400 border border-emerald-500/40 hover:bg-slate-700 shadow-sm transition-all cursor-pointer" title="Connected (Click to toggle Offline Mode)">
+                    <i class="fa-solid fa-wifi text-[9px] text-emerald-400"></i>
+                    <span class="hidden lg:inline">Online</span>
+                </button>
+            </div>
+
+            <!-- DOCKED DESKTOP WINDOW CONTROLS (Visible in Tauri mode) -->
+            <div id="desktop-window-controls" class="hidden items-center gap-1 pl-2 ml-0.5 border-l border-slate-700/70">
+                <button type="button" onclick="desktopMinimizeWindow()" class="w-6 h-6 rounded-full text-slate-400 hover:text-slate-100 hover:bg-slate-700/80 flex items-center justify-center text-xs transition-colors cursor-pointer opacity-75 hover:opacity-100" title="Minimise Window">
+                    <i class="fa-solid fa-minus text-[9px]"></i>
+                </button>
+                <button type="button" onclick="desktopMaximizeWindow()" class="w-6 h-6 rounded-full text-slate-400 hover:text-slate-100 hover:bg-slate-700/80 flex items-center justify-center text-xs transition-colors cursor-pointer opacity-75 hover:opacity-100" title="Maximise / Fullscreen">
+                    <i class="fa-regular fa-square text-[9px]"></i>
+                </button>
+                <button type="button" onclick="desktopCloseWindow()" class="w-6 h-6 rounded-full text-slate-400 hover:text-white hover:bg-rose-600 flex items-center justify-center text-xs transition-colors cursor-pointer opacity-75 hover:opacity-100" title="Close Window">
+                    <i class="fa-solid fa-xmark text-[11px]"></i>
+                </button>
+            </div>
+        </div>
+    </header>
 
     <div id="toast-container" class="fixed top-16 right-6 z-[200] flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- SIDEBAR TOGGLE BUTTON -->
-    <button id="sidebar-toggle-btn" onclick="toggleSidebar()" class="fixed left-80 top-5 -translate-x-1/2 z-50 w-7 h-7 rounded-full bg-slate-800 border border-slate-600 text-slate-400 hover:text-white flex items-center justify-center shadow-lg transition-all duration-300 hover:bg-slate-700 hover:scale-110 focus:outline-none" title="Toggle Sidebar">
-        <i id="sidebar-toggle-icon" class="fa-solid fa-chevron-left text-[11px] transition-transform duration-300"></i>
-    </button>
+    <!-- ANCHORED TOP-BAR POPOVERS -->
+    <div id="topbar-popovers-layer">
+        <!-- 1. LAUNCH POPOVER (ADD ORBITER / ADD CORE) -->
+        <div id="popover-launch" class="topbar-popover hidden fixed top-[58px] z-50 w-[348px] max-w-[94vw] rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-2 border-b border-slate-700/60 bg-slate-900/50 flex items-center gap-1.5">
+                <button type="button" onclick="switchLaunchSubtab('task')" id="launch-subtab-task" class="topbar-subtab-btn is-active flex-1 py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-circle-plus text-[11px]"></i>
+                    <span>Add Orbiter</span>
+                </button>
+                <button type="button" onclick="switchLaunchSubtab('core')" id="launch-subtab-core" class="topbar-subtab-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-bullseye text-[11px]"></i>
+                    <span>Add Core</span>
+                </button>
+            </div>
 
-    <!-- MAIN SIDEBAR -->
-    <aside id="main-sidebar" class="fixed left-0 top-0 bottom-0 w-80 glass-panel z-40 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out">
-        <div data-tauri-drag-region class="p-5 border-b border-slate-700/70 shrink-0 flex flex-col items-center relative">
-            <div data-tauri-drag-region class="w-44 mb-2 bg-slate-800/40 rounded-xl p-2.5 shadow-inner border border-slate-700/60 flex flex-col items-center backdrop-blur-sm transition-all hover:bg-slate-700/30 hover:border-slate-600/70 cursor-move" title="Apogee (Drag to move window)">
-                <svg class="w-20 h-20 mb-1" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="50" cy="50" r="40" stroke="var(--orbit-inner, #38bdf8)" stroke-width="8" class="transition-all duration-500"/>
-                    <circle cx="50" cy="50" r="28" stroke="var(--orbit-middle, #fbbf24)" stroke-width="6" class="transition-all duration-500"/>
-                    <circle cx="50" cy="50" r="18" stroke="var(--orbit-outer, #64748b)" stroke-width="4" class="transition-all duration-500"/>
-                    <circle cx="50" cy="50" r="8" fill="var(--core-stroke, #38bdf8)" class="transition-all duration-500"/>
-                </svg>
-                <span class="text-xl font-bold tracking-[0.25em] text-white font-display">APOGEE</span>
-            </div>
-            
-            <div class="mt-1 flex items-center justify-center gap-2 flex-wrap w-full">
-                <div id="sync-status" class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                    <i class="fa-solid fa-server"></i> Checking Storage...
-                </div>
-                <button id="btn-offline-mode" onclick="toggleOfflineMode()" class="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800/80 text-emerald-400 border border-emerald-500/40 hover:bg-slate-700 shadow transition-all cursor-pointer" title="Connected (Click to toggle Offline Mode)">
-                    <i class="fa-solid fa-wifi text-[9px] text-emerald-400"></i>
-                    <span>Online</span>
-                </button>
-            </div>
-            
-            <div class="mt-3.5 grid grid-cols-5 gap-1.5 w-full">
-                <button type="button" onclick="openDashboard()" id="nav-analytics-btn" class="bg-slate-800/80 hover:bg-slate-700 active:scale-95 border border-slate-700 hover:border-slate-600 text-white text-xs font-bold py-2 rounded-lg transition-all shadow-sm flex items-center justify-center cursor-pointer" title="Telemetry">
-                    <i class="fa-solid fa-chart-pie text-slate-400 pointer-events-none"></i>
-                </button>
-                <button type="button" onclick="openWorkflowSettings()" id="nav-workflow-btn" class="bg-slate-800/80 hover:bg-slate-700 active:scale-95 border border-slate-700 hover:border-slate-600 text-white text-xs font-bold py-2 rounded-lg transition-all shadow-sm flex items-center justify-center cursor-pointer" title="Workflow Settings">
-                    <i class="fa-solid fa-sliders text-slate-400 pointer-events-none"></i>
-                </button>
-                <button type="button" onclick="openVault()" id="nav-vault-btn" class="bg-slate-800/80 hover:bg-slate-700 active:scale-95 border border-slate-700 hover:border-slate-600 text-white text-xs font-bold py-2 rounded-lg transition-all shadow-sm flex items-center justify-center cursor-pointer" title="Archive Vault">
-                    <i class="fa-solid fa-vault text-slate-400 pointer-events-none"></i>
-                </button>
-                <button type="button" onclick="openBackup()" id="nav-backup-btn" class="bg-slate-800/80 hover:bg-slate-700 active:scale-95 border border-slate-700 hover:border-slate-600 text-white text-xs font-bold py-2 rounded-lg transition-all shadow-sm flex items-center justify-center cursor-pointer" title="Backup & Restore">
-                    <i class="fa-solid fa-database text-slate-400 pointer-events-none"></i>
-                </button>
-                <button type="button" onclick="openAiSettings()" id="nav-ai-btn" class="bg-slate-800/80 hover:bg-slate-700 active:scale-95 border border-slate-700 hover:border-slate-600 text-white text-xs font-bold py-2 rounded-lg transition-all shadow-sm relative flex items-center justify-center cursor-pointer" title="Gemini AI Settings">
-                    <i class="fa-solid fa-wand-magic-sparkles text-sky-400 pointer-events-none"></i>
-                    <span id="ai-key-badge" class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-slate-500 ring-2 ring-slate-900 transition-colors pointer-events-none"></span>
-                </button>
+            <div class="max-h-[75vh] overflow-y-auto">
+                <!-- ADD ORBITER FORM -->
+                <form id="add-task-form" class="p-4 space-y-3">
+                    <div class="flex justify-between items-center pb-2 border-b border-slate-700/50">
+                        <label class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group text-slate-400 text-[10px]"></i> Blueprint
+                        </label>
+                        <select id="task-template-select" class="bg-slate-800 border border-slate-600 rounded text-xs text-slate-300 focus:border-sky-500 focus:outline-none px-2 py-1 max-w-[160px] truncate shadow-sm">
+                            <option value="">No Blueprint</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Orbiter Title</label>
+                        <input type="text" id="task-title" placeholder="E.g., Design API Schema" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2 text-sm text-white focus:border-sky-500 focus:outline-none" required>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Type</label>
+                            <select id="task-create-type" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2 text-xs text-white focus:border-sky-500 focus:outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Category</label>
+                            <select id="task-category" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2 text-xs text-white focus:border-sky-500 focus:outline-none"></select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Initial Orbit</label>
+                        <select id="task-phase" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2 text-xs text-white focus:border-sky-500 focus:outline-none">
+                            <option value="inner">Inner (Active/Sprint)</option>
+                            <option value="middle">Middle (Up Next)</option>
+                            <option value="outer">Outer (Backlog)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1.5">Assign to Active Cores</label>
+                        <div id="core-selection-list" class="flex flex-wrap gap-2"></div>
+                    </div>
+                    <button type="submit" class="w-full mt-1 bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-4 rounded-lg transition-colors text-xs shadow-md cursor-pointer flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rocket text-[11px]"></i> Launch Orbiter
+                    </button>
+                    <p class="text-[10px] text-slate-500 text-center leading-snug pt-0.5">Tip: Double-click canvas to quick-add • Drag rings to reprioritise</p>
+                </form>
+
+                <!-- ADD CORE FORM -->
+                <form id="add-core-form" class="p-4 space-y-3 hidden">
+                    <div>
+                        <label for="core-title" class="block text-xs font-semibold text-slate-400 mb-1">Core Name</label>
+                        <input type="text" id="core-title" placeholder="Core Name (e.g. Phase 2)" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2 text-sm text-white focus:border-sky-500 focus:outline-none" required>
+                    </div>
+                    <div>
+                        <label for="core-desc" class="block text-xs font-semibold text-slate-400 mb-1">Description <span class="text-slate-500 font-normal">(Optional • feeds AI task gen)</span></label>
+                        <textarea id="core-desc" rows="3" placeholder="Outline goals, deliverables, or bullet points..." class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2 text-xs text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none resize-y"></textarea>
+                    </div>
+                    <div>
+                        <label for="core-category" class="block text-xs font-semibold text-slate-400 mb-1">Category</label>
+                        <select id="core-category" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2 text-xs text-white focus:border-sky-500 focus:outline-none"></select>
+                    </div>
+                    <div class="bg-slate-800/50 border border-slate-700 p-2.5 rounded-lg">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="core-ai-gen" class="form-checkbox bg-slate-900 border-slate-600 rounded text-sky-500 focus:ring-sky-500 w-4 h-4 cursor-pointer">
+                            <span class="text-xs text-slate-300 font-semibold"><i class="fa-solid fa-wand-magic-sparkles text-slate-400 mr-1"></i> Auto-generate starting tasks with AI</span>
+                        </label>
+                    </div>
+                    <button type="submit" id="btn-submit-core" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-4 rounded-lg transition-colors text-xs shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-plus"></i> Create Core
+                    </button>
+                </form>
             </div>
         </div>
 
-        <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-3.5">
+        <!-- 2. RADAR POPOVER (SEARCH, FILTERS & VIEW SWITCH) -->
+        <div id="popover-radar" class="topbar-popover hidden fixed top-[58px] z-50 w-[340px] max-w-[94vw] rounded-2xl shadow-2xl p-4 space-y-3">
             <div class="space-y-2">
                 <div class="relative">
-                    <input type="text" id="workspace-search" placeholder="Search tasks, cores, owners..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg py-2.5 pl-9 pr-8 text-sm text-white focus:border-sky-500 focus:outline-none transition-colors shadow-inner">
-                    <i class="fa-solid fa-search absolute left-3 top-3 text-slate-500 text-sm"></i>
-                    <button id="clear-search-btn" class="absolute right-3 top-2.5 text-slate-500 hover:text-white hidden"><i class="fa-solid fa-xmark text-lg"></i></button>
+                    <input type="text" id="workspace-search" placeholder="Search tasks, cores, owners..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg py-2 pl-9 pr-8 text-sm text-white focus:border-sky-500 focus:outline-none transition-colors shadow-inner">
+                    <i class="fa-solid fa-search absolute left-3 top-2.5 text-slate-500 text-sm"></i>
+                    <button type="button" id="clear-search-btn" class="absolute right-2.5 top-2 text-slate-500 hover:text-white hidden"><i class="fa-solid fa-xmark text-base"></i></button>
                     <div id="search-no-matches" class="text-[10px] text-slate-400 mt-1 ml-1 hidden">No matches found.</div>
                 </div>
 
                 <!-- QUICK FACET FILTERS -->
-                <div class="flex items-center gap-1.5 flex-wrap" id="search-filter-pills">
-                    <button type="button" onclick="setFilterFacet('all')" id="facet-btn-all" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-400 border border-sky-500/40 hover:bg-sky-500/30 transition-colors">All</button>
-                    <button type="button" onclick="setFilterFacet('inner')" id="facet-btn-inner" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-sky-300 hover:bg-slate-700 transition-colors"><i class="fa-solid fa-circle-dot text-[9px] mr-1 text-sky-400"></i>Active</button>
-                    <button type="button" onclick="setFilterFacet('blocked')" id="facet-btn-blocked" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-rose-300 hover:bg-slate-700 transition-colors"><i class="fa-solid fa-lock text-[9px] mr-1 text-rose-400"></i>Blocked</button>
-                    <button type="button" onclick="setFilterFacet('urgent')" id="facet-btn-urgent" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-amber-300 hover:bg-slate-700 transition-colors"><i class="fa-solid fa-fire text-[9px] mr-1 text-amber-400"></i>Urgent</button>
+                <div id="search-filter-pills">
+                    <button type="button" onclick="setFilterFacet('all')" id="facet-btn-all" class="filter-facet-pill bg-sky-500/20 text-sky-300 border border-sky-500/50 shadow-sm">All</button>
+                    <button type="button" onclick="setFilterFacet('inner')" id="facet-btn-inner" class="filter-facet-pill bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-sky-300 hover:bg-slate-700"><i class="fa-solid fa-circle-dot text-[9px] text-sky-400"></i><span>Active</span></button>
+                    <button type="button" onclick="setFilterFacet('blocked')" id="facet-btn-blocked" class="filter-facet-pill bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-rose-300 hover:bg-slate-700"><i class="fa-solid fa-lock text-[9px] text-rose-400"></i><span>Blocked</span></button>
+                    <button type="button" onclick="setFilterFacet('urgent')" id="facet-btn-urgent" class="filter-facet-pill bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-amber-300 hover:bg-slate-700"><i class="fa-solid fa-fire text-[9px] text-amber-400"></i><span>Urgent</span></button>
                 </div>
             </div>
 
-            <!-- PANELS CONTROL HEADER -->
-            <div class="flex items-center justify-between px-1 pt-1 text-slate-400 select-none">
-                <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 font-display">Workspace Panels</span>
-                <button type="button" id="toggle-all-sections-btn" onclick="toggleAllSidebarSections()" class="text-[10px] font-medium text-slate-400 hover:text-sky-300 transition-colors flex items-center gap-1 group cursor-pointer" title="Expand all sections">
-                    <i id="toggle-all-sections-icon" class="fa-solid fa-angles-down text-[9px]"></i>
-                    <span id="toggle-all-sections-label">Expand All</span>
+            <div class="pt-2.5 border-t border-slate-700/60 space-y-2">
+                <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <span>Active View</span>
+                    <span class="text-slate-500 font-semibold">Shortcut: L</span>
+                </div>
+                <input type="checkbox" id="view-mode-toggle" class="hidden" aria-hidden="true"/>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" id="radar-view-orbit-btn" onclick="toggleListView(false)" class="topbar-subtab-btn is-active py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-circle-nodes text-[11px] shrink-0"></i>
+                        <span>Orbit Canvas</span>
+                    </button>
+                    <button type="button" id="radar-view-list-btn" onclick="toggleListView(true)" class="topbar-subtab-btn py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <i class="fa-solid fa-table-list text-[11px] shrink-0"></i>
+                        <span>List View</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. TELEMETRY POPOVER (ANALYTICS, BRIEFING, VAULT & BACKUPS) -->
+        <div id="popover-telemetry" class="topbar-popover hidden fixed top-[58px] z-50 w-[320px] max-w-[94vw] rounded-2xl shadow-2xl p-3.5 space-y-2.5">
+            <div class="grid grid-cols-3 gap-1.5 p-2 rounded-xl bg-slate-900/70 border border-slate-700/60 text-center">
+                <div>
+                    <div id="telemetry-pulse-cores" class="text-sm font-bold tabular-nums text-white">0</div>
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400">Cores</div>
+                </div>
+                <div class="border-x border-slate-700/60">
+                    <div id="telemetry-pulse-tasks" class="text-sm font-bold tabular-nums text-sky-400">0</div>
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400">Active</div>
+                </div>
+                <div>
+                    <div id="telemetry-pulse-blocked" class="text-sm font-bold tabular-nums text-rose-400">0</div>
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400">Blocked</div>
+                </div>
+            </div>
+
+            <div class="space-y-1.5">
+                <button type="button" onclick="closeTopbarPopover(); openDashboard();" class="w-full p-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center gap-3 text-left transition-colors cursor-pointer group">
+                    <span class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center text-sm shrink-0">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-white group-hover:text-sky-300 transition-colors">Telemetry Dashboard</div>
+                        <div class="text-[10px] text-slate-400 truncate">Velocity runways, CFD &amp; health radar</div>
+                    </div>
+                    <kbd class="text-[9px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 font-mono whitespace-nowrap shrink-0">M</kbd>
+                </button>
+
+                <button type="button" onclick="closeTopbarPopover(); openExecutiveBriefing();" class="w-full p-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center gap-3 text-left transition-colors cursor-pointer group">
+                    <span class="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center text-sm shrink-0">
+                        <i class="fa-solid fa-newspaper"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-white group-hover:text-indigo-300 transition-colors">Daily Briefing</div>
+                        <div class="text-[10px] text-slate-400 truncate">Standup digest &amp; priority summary</div>
+                    </div>
+                    <kbd class="text-[9px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 font-mono whitespace-nowrap shrink-0">B</kbd>
+                </button>
+
+                <button type="button" onclick="closeTopbarPopover(); openVault();" class="w-full p-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center gap-3 text-left transition-colors cursor-pointer group">
+                    <span class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center text-sm shrink-0">
+                        <i class="fa-solid fa-vault"></i>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-white group-hover:text-amber-300 transition-colors">Archive Vault</div>
+                        <div class="text-[10px] text-slate-400 truncate">Completed milestones &amp; decayed tasks</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. CONTROL POPOVER (DISPLAY, WORKSPACE, AI & WORKFLOW) -->
+        <div id="popover-control" class="topbar-popover hidden fixed top-[58px] z-50 w-[356px] max-w-[94vw] rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-2 border-b border-slate-700/60 bg-slate-900/50 grid grid-cols-3 gap-1">
+                <button type="button" onclick="switchControlSubtab('display')" id="control-subtab-display" class="topbar-subtab-btn is-active py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-palette text-[10px]"></i>
+                    <span>Display</span>
+                </button>
+                <button type="button" onclick="switchControlSubtab('workspace')" id="control-subtab-workspace" class="topbar-subtab-btn py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-folder-open text-[10px]"></i>
+                    <span>System</span>
+                </button>
+                <button type="button" onclick="switchControlSubtab('ai')" id="control-subtab-ai" class="topbar-subtab-btn py-1.5 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+                    <span>AI &amp; Flow</span>
                 </button>
             </div>
 
-            <!-- 1. WORKSPACE SETTINGS (COLLAPSIBLE) -->
-            <div id="sidebar-section-workspace" class="sidebar-section-card shadow-sm">
-                <button type="button" onclick="toggleSidebarSection('workspace')" class="sidebar-section-header group" aria-expanded="false" aria-controls="section-body-workspace">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-6 h-6 rounded-md bg-sky-950/70 border border-sky-500/40 text-sky-400 flex items-center justify-center text-xs shadow-inner">
-                            <i class="fa-solid fa-sliders"></i>
-                        </span>
-                        <span class="text-xs font-bold font-display uppercase tracking-wider text-slate-300 group-hover:text-white transition-colors">Workspace Settings</span>
-                    </div>
-                    <i id="section-icon-workspace" class="fa-solid fa-chevron-down text-slate-400 text-xs sidebar-section-icon collapsed group-hover:text-slate-200"></i>
-                </button>
-                <div id="section-body-workspace" class="sidebar-section-body p-4 border-t border-slate-700/60 space-y-4 hidden">
-                    <div class="flex items-center justify-between pb-2 border-b border-slate-700">
-                        <label class="text-sm font-semibold text-white cursor-pointer" for="view-mode-toggle"><i class="fa-solid fa-table-list mr-2 text-slate-400"></i> Flat List View</label>
-                        <div class="relative inline-block w-10 mr-2 align-middle select-none">
-                            <input type="checkbox" id="view-mode-toggle" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
-                            <label for="view-mode-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-600 cursor-pointer"></label>
-                        </div>
-                    </div>
-
+            <div class="max-h-[75vh] overflow-y-auto">
+                <!-- CONTROL TAB 1: DISPLAY & PHYSICS -->
+                <div id="control-panel-display" class="p-4 space-y-3.5">
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
                             <label class="block text-xs font-semibold text-slate-300 flex items-center gap-1.5">
                                 <i class="fa-solid fa-palette text-pink-400 text-xs"></i> Colour Theme
                             </label>
-                            <button type="button" onclick="openThemeStudioModal()" class="text-[11px] font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 transition-colors group cursor-pointer" title="Open Theme Studio & Customizer">
+                            <button type="button" onclick="closeTopbarPopover(); openThemeStudioModal();" class="text-[11px] font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 transition-colors group cursor-pointer" title="Open Theme Studio &amp; Customiser">
                                 <span>Theme Studio</span>
                                 <i class="fa-solid fa-arrow-up-right-from-square text-[9px] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
                             </button>
                         </div>
                         <div class="relative">
-                            <select id="theme-select" class="w-full bg-slate-900/90 border border-slate-600 rounded-lg p-2 text-sm text-white focus:border-sky-500 focus:outline-none cursor-pointer transition-colors shadow-inner">
+                            <select id="theme-select" class="w-full bg-slate-900/90 border border-slate-600 rounded-lg p-2 text-xs text-white focus:border-sky-500 focus:outline-none cursor-pointer transition-colors shadow-inner">
                                 <option value="default">Standard Cosmic</option>
                             </select>
                         </div>
                         <!-- Active Theme Live Swatches -->
                         <div id="theme-active-preview" class="mt-2 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900/60 border border-slate-700/60 text-[11px]">
-                            <span class="text-slate-300 flex items-center gap-1.5 font-medium truncate max-w-[155px]">
+                            <span class="text-slate-300 flex items-center gap-1.5 font-medium truncate max-w-[175px]">
                                 <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/20" id="theme-preview-dot-bg"></span>
-                                <span id="theme-active-name" class="font-mono text-[10px] truncate">Standard Cosmic</span>
+                                <span id="theme-active-name" class="text-[11px] font-medium truncate">Standard Cosmic</span>
                             </span>
                             <div class="flex items-center gap-1 shrink-0" title="Core Glow, Inner Orbit, Middle Orbit, Outer Orbit">
                                 <span id="theme-dot-core" class="w-2.5 h-2.5 rounded-full border border-black/40 shadow-sm" title="Core Glow"></span>
@@ -224,46 +381,50 @@
                             </div>
                         </div>
                     </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-700">
-                        <label class="text-sm font-semibold text-slate-300 cursor-pointer" for="animation-toggle">Orbital Animations</label>
-                        <div class="relative inline-block w-10 mr-2 align-middle select-none">
+
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-700/70">
+                        <label class="text-xs font-semibold text-slate-300 cursor-pointer" for="animation-toggle">Orbital Animations</label>
+                        <div class="relative inline-block w-10 mr-1 align-middle select-none">
                             <input type="checkbox" id="animation-toggle" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
                             <label for="animation-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-300 cursor-pointer"></label>
                         </div>
                     </div>
-                    <div class="pt-2 border-t border-slate-700">
+
+                    <div class="pt-2 border-t border-slate-700/70">
                         <div class="flex justify-between items-center mb-1">
                             <label class="text-xs font-semibold text-slate-400">Orbit Speed</label>
-                            <span id="speed-readout" class="text-[10px] text-slate-500 font-mono">1.0x</span>
+                            <span id="speed-readout" class="text-[10px] text-slate-500 tabular-nums font-medium">1.0x</span>
                         </div>
-                        <input type="range" id="animation-speed" min="0.1" max="1" step="0.1" value="1" class="w-full accent-sky-500 bg-slate-900 rounded-lg appearance-none h-1.5 cursor-pointer">
+                        <input type="range" id="animation-speed" min="0.1" max="1" step="0.1" value="1" class="w-full accent-sky-500 bg-slate-700/80 rounded-lg appearance-none h-1.5 cursor-pointer">
                     </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-700">
+
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-700/70">
                         <label class="text-xs font-semibold text-slate-300 cursor-pointer flex items-center gap-1.5" for="blocker-wells-toggle" title="Render spacetime curvature distortion wells around bottleneck tasks that block 2+ satellites">
                             <i class="fa-solid fa-atom text-rose-400 text-xs"></i> Spacetime Blocker Wells
                         </label>
-                        <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                        <div class="relative inline-block w-10 mr-1 align-middle select-none">
                             <input type="checkbox" id="blocker-wells-toggle" checked class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
                             <label for="blocker-wells-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-300 cursor-pointer"></label>
                         </div>
                     </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-700">
+
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-700/70">
                         <label class="text-xs font-semibold text-slate-300 cursor-pointer flex items-center gap-1.5" for="event-horizon-toggle" title="Auto-prune dormant backlog tasks into the twilight Event Horizon ring">
                             <i class="fa-solid fa-meteor text-purple-400 text-xs"></i> Event Horizon (Backlog)
                         </label>
-                        <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                        <div class="relative inline-block w-10 mr-1 align-middle select-none">
                             <input type="checkbox" id="event-horizon-toggle" checked class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
                             <label for="event-horizon-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-300 cursor-pointer"></label>
                         </div>
                     </div>
 
                     <!-- CORE COMPLETION VISUAL STYLE SELECTOR -->
-                    <div class="pt-2 border-t border-slate-700">
+                    <div class="pt-2 border-t border-slate-700/70">
                         <div class="flex items-center justify-between mb-2">
                             <label class="block text-xs font-semibold text-slate-300 flex items-center gap-1.5" title="Visual spectacle rendered when a core reaches 100% mass completion">
                                 <i class="fa-solid fa-sun text-amber-400 text-xs"></i> Core Completion Style
                             </label>
-                            <span class="current-completion-style-badge text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/40 text-sky-400 font-semibold uppercase">Hybrid</span>
+                            <span class="current-completion-style-badge text-[10px] tracking-wider px-1.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/40 text-sky-400 font-semibold uppercase">Hybrid</span>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5" id="core-completion-style-picker">
                             <button type="button" onclick="setCoreCompletionStyle('hybrid')" data-style="hybrid" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer is-active" title="Stellar Hybrid: Corona halo + Dyson lattice + Pulsar beacon beams">
@@ -305,98 +466,87 @@
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- 2. ADD CORE (COLLAPSIBLE) -->
-            <form id="add-core-form" class="sidebar-section-card shadow-sm relative overflow-hidden">
-                <button type="button" onclick="toggleSidebarSection('core')" class="sidebar-section-header group" aria-expanded="false" aria-controls="section-body-core">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-6 h-6 rounded-md bg-sky-950/70 border border-sky-500/40 text-sky-400 flex items-center justify-center text-xs shadow-inner">
-                            <i class="fa-solid fa-bullseye"></i>
+                <!-- CONTROL TAB 2: FILE & SYSTEM -->
+                <div id="control-panel-workspace" class="p-4 space-y-2.5 hidden">
+                    <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-700/60 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-slate-400">Storage</span>
+                        <div id="sync-status" class="text-xs font-semibold text-slate-400 flex items-center gap-1.5 truncate max-w-[200px]">
+                            <i class="fa-solid fa-server"></i> Checking Storage...
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" onclick="closeTopbarPopover(); quickSaveApogee();" title="Save Workspace to .apogee File (Ctrl+S)" class="p-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center justify-center gap-1.5 text-xs font-bold text-white hover:text-emerald-300 transition-colors cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-floppy-disk text-emerald-400 shrink-0"></i>
+                            <span>Save .apogee</span>
+                        </button>
+                        <button type="button" onclick="closeTopbarPopover(); openApogeeFileAction();" title="Open .apogee Project File (Ctrl+O)" class="p-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center justify-center gap-1.5 text-xs font-bold text-white hover:text-sky-300 transition-colors cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-folder-open text-sky-400 shrink-0"></i>
+                            <span>Open .apogee</span>
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="closeTopbarPopover(); openBackup();" class="w-full p-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center gap-3 text-left transition-colors cursor-pointer group">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-sm shrink-0">
+                            <i class="fa-solid fa-database"></i>
                         </span>
-                        <span class="text-xs font-bold font-display uppercase tracking-wider text-slate-300 group-hover:text-white transition-colors">Add Core</span>
-                    </div>
-                    <i id="section-icon-core" class="fa-solid fa-chevron-down text-slate-400 text-xs sidebar-section-icon collapsed group-hover:text-slate-200"></i>
-                </button>
-                <div id="section-body-core" class="sidebar-section-body p-4 border-t border-slate-700/60 space-y-3 hidden">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Core Name</label>
-                        <input type="text" id="core-title" placeholder="Core Name (e.g. Phase 2)" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-sm text-white focus:border-sky-500 focus:outline-none" required>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Category</label>
-                        <select id="core-category" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-sm text-white focus:border-sky-500 focus:outline-none mb-1"></select>
-                    </div>
-                    
-                    <div class="bg-slate-800/50 border border-slate-700 p-2.5 rounded-lg">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" id="core-ai-gen" class="form-checkbox bg-slate-900 border-slate-600 rounded text-sky-500 focus:ring-sky-500 w-4 h-4 cursor-pointer">
-                            <span class="text-xs text-slate-300 font-semibold"><i class="fa-solid fa-wand-magic-sparkles text-slate-400 mr-1"></i> Auto-generate starting tasks with AI</span>
-                        </label>
-                    </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">Backup, Import &amp; Export</div>
+                            <div class="text-[10px] text-slate-400 truncate">.apogee files, CSV &amp; Obsidian export</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-500 text-xs shrink-0"></i>
+                    </button>
 
-                    <button type="submit" id="btn-submit-core" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-4 rounded transition-colors text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-plus"></i> Create Core
+                    <button type="button" onclick="closeTopbarPopover(); openCommandPalette();" title="Open Command &amp; Shortcuts Hub (Ctrl+K or ?)" class="w-full p-2.5 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center gap-3 text-left transition-colors cursor-pointer group">
+                        <span class="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center text-sm shrink-0">
+                            <i class="fa-solid fa-terminal"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-bold text-white group-hover:text-sky-300 transition-colors">Command &amp; Shortcuts Hub</div>
+                            <div class="text-[10px] text-slate-400 truncate">Actions, orbiters, keybindings &amp; gestures</div>
+                        </div>
+                        <kbd class="text-[9px] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400 font-mono whitespace-nowrap shrink-0">?</kbd>
                     </button>
                 </div>
-            </form>
 
-            <!-- 3. ADD ORBITER (COLLAPSIBLE) -->
-            <form id="add-task-form" class="sidebar-section-card shadow-sm">
-                <button type="button" onclick="toggleSidebarSection('task')" class="sidebar-section-header group" aria-expanded="false" aria-controls="section-body-task">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-6 h-6 rounded-md bg-sky-950/70 border border-sky-500/40 text-sky-400 flex items-center justify-center text-xs shadow-inner">
-                            <i class="fa-solid fa-circle-plus"></i>
+                <!-- CONTROL TAB 3: AI & WORKFLOW -->
+                <div id="control-panel-ai" class="p-4 space-y-2.5 hidden">
+                    <button type="button" onclick="closeTopbarPopover(); openAiSettings();" class="w-full p-3 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center gap-3 text-left transition-colors cursor-pointer group">
+                        <span class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center text-base shrink-0">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
                         </span>
-                        <span class="text-xs font-bold font-display uppercase tracking-wider text-slate-300 group-hover:text-white transition-colors">Add Orbiter</span>
-                    </div>
-                    <i id="section-icon-task" class="fa-solid fa-chevron-down text-slate-400 text-xs sidebar-section-icon collapsed group-hover:text-slate-200"></i>
-                </button>
-                <div id="section-body-task" class="sidebar-section-body p-4 border-t border-slate-700/60 space-y-3 hidden">
-                    <div class="flex justify-between items-center pb-2 border-b border-slate-700/50">
-                        <label class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
-                            <i class="fa-solid fa-layer-group text-slate-400 text-[10px]"></i> Blueprint
-                        </label>
-                        <select id="task-template-select" class="bg-slate-800 border border-slate-600 rounded text-xs text-slate-300 focus:border-sky-500 focus:outline-none px-2 py-1 max-w-[130px] truncate shadow-sm">
-                            <option value="">No Blueprint</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Orbiter Title</label>
-                        <input type="text" id="task-title" placeholder="E.g., Design API Schema" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-sm text-white focus:border-sky-500 focus:outline-none" required>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Type</label>
-                        <select id="task-create-type" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-sm text-white focus:border-sky-500 focus:outline-none"></select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Category</label>
-                        <select id="task-category" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-sm text-white focus:border-sky-500 focus:outline-none"></select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Initial Orbit</label>
-                        <select id="task-phase" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-sm text-white focus:border-sky-500 focus:outline-none">
-                            <option value="inner">Inner (Active/Sprint)</option>
-                            <option value="middle">Middle (Up Next)</option>
-                            <option value="outer">Outer (Backlog)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-2">Assign to Active Cores</label>
-                        <div id="core-selection-list" class="flex flex-wrap gap-2"></div>
-                    </div>
-                    <button type="submit" class="w-full mt-2 bg-sky-600 hover:bg-sky-500 text-white font-bold py-2 px-4 rounded transition-colors text-sm shadow-md cursor-pointer">Launch Orbiter</button>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-white group-hover:text-sky-300 transition-colors">Gemini AI Copilot</span>
+                                <span id="ai-key-badge" class="w-2 h-2 rounded-full bg-slate-500 transition-colors shrink-0" title="Gemini AI Status"></span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 truncate">API key, model &amp; offline heuristics</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-500 text-xs"></i>
+                    </button>
+
+                    <button type="button" onclick="closeTopbarPopover(); openWorkflowSettings();" class="w-full p-3 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center gap-3 text-left transition-colors cursor-pointer group">
+                        <span class="w-9 h-9 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center text-base shrink-0">
+                            <i class="fa-solid fa-diagram-project"></i>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">Workflow &amp; Taxonomy</div>
+                            <div class="text-[10px] text-slate-400 truncate">Customise statuses, types &amp; categories</div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-500 text-xs"></i>
+                    </button>
                 </div>
-            </form>
+            </div>
         </div>
-    </aside>
+    </div>
 
     <!-- INSPECTOR MODAL -->
     <div id="inspector-panel" class="fixed inset-0 z-[100] hidden flex justify-center items-center">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeInspector()"></div>
         <div id="inspect-modal-card" class="relative w-11/12 max-w-lg glass-modal border border-slate-600 rounded-xl shadow-2xl flex flex-col max-h-[85vh] transition-all duration-300">
             <div class="p-5 border-b border-slate-600 flex justify-between items-center shrink-0 bg-slate-800/80 rounded-t-xl">
-                <h2 class="text-lg font-bold font-display text-slate-300 flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-slate-400"></i> Inspector</h2>
+                <h2 class="text-lg font-bold text-slate-300 flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-slate-400"></i> Inspector</h2>
                 <div class="flex items-center gap-2">
                     <button type="button" id="btn-toggle-spec-wide" onclick="toggleSpecWideMode()" class="text-slate-400 hover:text-sky-400 p-1.5 rounded hover:bg-slate-700/50 transition-colors text-xs flex items-center gap-1" title="Toggle Wide Spec Canvas (Alt+Enter)">
                         <i class="fa-solid fa-up-right-and-down-left-from-center text-xs"></i>
@@ -415,7 +565,7 @@
                         <i class="fa-solid fa-user-astronaut text-sky-400"></i>
                         <span id="inspect-author-label">Author: Team Member</span>
                     </div>
-                    <span id="inspect-modified-time" class="text-[10px] text-slate-500 font-mono"></span>
+                    <span id="inspect-modified-time" class="text-[10px] text-slate-500 tabular-nums"></span>
                 </div>
 
                 <div>
@@ -567,7 +717,7 @@
                 </div>
 
                 <div class="space-y-4 border-t border-slate-700 pt-5" id="inspect-val-section">
-                    <h3 class="text-sm font-bold font-display text-slate-300 uppercase tracking-wider flex justify-between items-center">
+                    <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider flex justify-between items-center">
                         <span class="flex items-center gap-2">
                             Value Tracking
                             <button type="button" onclick="openValueHelp()" class="text-slate-400 hover:text-white transition-colors" title="How to use Value Tracking"><i class="fa-solid fa-circle-question text-slate-400"></i></button>
@@ -642,7 +792,7 @@
                     <!-- ORBITAL MOONS (SUBTASKS) -->
                     <div class="space-y-3 border-t border-slate-700 pt-5">
                         <div class="flex justify-between items-center">
-                            <h3 class="text-sm font-bold font-display text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                            <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
                                 <i class="fa-solid fa-moon text-indigo-400"></i> Orbital Moons
                                 <span id="inspect-moons-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">0/0 (0%)</span>
                             </h3>
@@ -669,13 +819,13 @@
                     </div>
                     
                     <div class="space-y-2 border-t border-slate-700 pt-5">
-                        <label class="block text-sm font-bold font-display text-slate-300 uppercase tracking-wider mb-2">Depends On (Prerequisites)</label>
+                        <label class="block text-sm font-bold text-slate-300 uppercase tracking-wider mb-2">Depends On (Prerequisites)</label>
                         <input type="text" id="inspect-depends-search" placeholder="Search tasks..." class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-xs text-white mb-2 focus:border-sky-500 focus:outline-none">
                         <div id="inspect-task-depends-list" class="flex flex-col gap-1 max-h-40 overflow-y-auto pr-1"></div>
                     </div>
 
                     <div class="space-y-4 border-t border-slate-700 pt-5 relative">
-                        <h3 class="text-sm font-bold font-display text-slate-300 uppercase tracking-wider flex justify-between items-center">
+                        <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider flex justify-between items-center">
                             <span class="flex items-center gap-2">
                                 Orbital Effort Index
                                 <button type="button" onclick="openOeiHelp()" class="text-slate-400 hover:text-white transition-colors" title="How to use OEi"><i class="fa-solid fa-circle-question text-slate-400"></i></button>
@@ -734,7 +884,7 @@
                 </div>
 
                 <div class="border-t border-slate-700 pt-5">
-                    <label class="block text-sm font-bold font-display text-slate-300 uppercase tracking-wider mb-3">Updates & Comments</label>
+                    <label class="block text-sm font-bold text-slate-300 uppercase tracking-wider mb-3">Updates & Comments</label>
                     <div id="inspect-updates-list" class="space-y-3 mb-4 max-h-48 overflow-y-auto pr-1 text-xs text-slate-300"></div>
                     <div class="flex gap-2">
                         <input type="text" id="inspect-new-update" placeholder="Log a new update..." class="flex-1 bg-slate-900 border border-slate-600 rounded p-2.5 text-sm text-white focus:border-sky-500 focus:outline-none" onkeypress="if(event.key === 'Enter') addUpdateLog()">
@@ -757,7 +907,7 @@
             <button type="button" id="cdp-prev-month" class="w-6 h-6 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs transition-colors" title="Previous Month">
                 <i class="fa-solid fa-chevron-left"></i>
             </button>
-            <div id="cdp-month-year-label" class="text-xs font-bold text-sky-300 font-display tracking-wide"></div>
+            <div id="cdp-month-year-label" class="text-xs font-bold text-sky-300 tracking-wide"></div>
             <button type="button" id="cdp-next-month" class="w-6 h-6 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-xs transition-colors" title="Next Month">
                 <i class="fa-solid fa-chevron-right"></i>
             </button>
@@ -790,16 +940,17 @@
             <div class="w-16 h-16 rounded-full border border-sky-500/30 bg-sky-950/40 flex items-center justify-center text-sky-400 mb-4 shadow-[0_0_20px_rgba(56,189,248,0.15)]">
                 <i class="fa-solid fa-bullseye text-2xl"></i>
             </div>
-            <h3 class="text-base font-bold font-display tracking-wider uppercase text-white mb-1.5">No Active Cores</h3>
+            <h3 class="text-base font-bold tracking-wider uppercase text-white mb-1.5">No Active Cores</h3>
             <p class="text-xs text-slate-400 mb-5 leading-relaxed">Establish your first Core to anchor orbital tasks in this workspace.</p>
             <button type="button" onclick="focusAddCore()" class="pointer-events-auto px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition-all shadow-lg hover:shadow-sky-500/25 flex items-center gap-2 cursor-pointer">
                 <i class="fa-solid fa-plus text-xs"></i> Establish First Core
             </button>
+            <p class="mt-4 text-[10px] text-slate-500 leading-relaxed">Double-click canvas to quick-add • Drag between rings to reprioritise • Right-click for actions</p>
         </div>
     </div>
 
     <!-- CANVAS SOLO MODE HUD BANNER -->
-    <div id="canvas-solo-hud" class="fixed top-6 left-1/2 -translate-x-1/2 z-30 hidden flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-md border border-sky-500/60 shadow-2xl text-xs text-slate-200 select-none">
+    <div id="canvas-solo-hud" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 hidden flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-md border border-sky-500/60 shadow-2xl text-xs text-slate-200 select-none">
         <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
         <span class="flex items-center gap-1.5"><i class="fa-solid fa-crosshairs text-sky-400"></i> Solo Focus: <strong id="solo-core-title" class="text-white font-bold">--</strong></span>
         <span class="text-slate-600">|</span>
@@ -809,7 +960,7 @@
     </div>
 
     <!-- CANVAS LOCKED HUD BANNER -->
-    <div id="canvas-lock-hud" class="fixed top-6 left-1/2 -translate-x-1/2 z-30 hidden flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-md border border-amber-500/60 shadow-2xl text-xs text-slate-200 select-none">
+    <div id="canvas-lock-hud" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 hidden flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-md border border-amber-500/60 shadow-2xl text-xs text-slate-200 select-none">
         <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
         <span class="flex items-center gap-1.5"><i class="fa-solid fa-lock text-amber-400"></i> Canvas Locked (Presentation Mode)</span>
         <span class="text-slate-600">|</span>
@@ -819,7 +970,7 @@
     </div>
 
     <!-- CANVAS FOCUS FILTER HUD BANNER -->
-    <div id="canvas-filter-hud" class="fixed top-6 left-1/2 -translate-x-1/2 z-30 hidden flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-md border border-sky-500/60 shadow-2xl text-xs text-slate-200 select-none">
+    <div id="canvas-filter-hud" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 hidden flex items-center gap-3 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-md border border-sky-500/60 shadow-2xl text-xs text-slate-200 select-none">
         <span id="canvas-filter-ping" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
         <span id="canvas-filter-label" class="flex items-center gap-1.5 text-white font-semibold">
             <i class="fa-solid fa-bullseye text-emerald-400"></i> Focus: Active Ring
@@ -835,7 +986,7 @@
         <button onclick="canvasZoomIn()" title="Zoom In (+)" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none">
             <i class="fa-solid fa-plus text-xs"></i>
         </button>
-        <button onclick="canvasZoomReset()" title="Reset Zoom to 100%" class="w-9 h-6 flex items-center justify-center text-[10px] font-mono font-semibold text-slate-400 hover:text-sky-400 hover:bg-slate-800 rounded transition-colors focus:outline-none" id="hud-zoom-btn">
+        <button onclick="canvasZoomReset()" title="Reset Zoom to 100%" class="w-9 h-6 flex items-center justify-center text-[10px] tabular-nums font-semibold text-slate-400 hover:text-sky-400 hover:bg-slate-800 rounded transition-colors focus:outline-none" id="hud-zoom-btn">
             <span id="hud-zoom-level">100%</span>
         </button>
         <button onclick="canvasZoomOut()" title="Zoom Out (-)" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none">
@@ -854,6 +1005,10 @@
         </button>
         <button onclick="toggleCanvasLock()" title="Lock Canvas (Alt+L)" id="canvas-lock-btn" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-800 transition-colors focus:outline-none">
             <i class="fa-solid fa-lock-open text-xs" id="canvas-lock-icon"></i>
+        </button>
+        <div class="w-6 h-px bg-slate-700/70 my-0.5"></div>
+        <button type="button" onclick="openShortcutsModal()" title="Shortcuts &amp; Canvas Gestures (?)" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-sky-300 hover:bg-slate-800 transition-colors focus:outline-none cursor-pointer">
+            <i class="fa-regular fa-circle-question text-xs"></i>
         </button>
     </div>
 
@@ -884,7 +1039,7 @@
                 <span id="quick-add-target-info" class="flex items-center gap-1.5 text-sky-300">
                     <i class="fa-solid fa-satellite"></i> Launch Orbiter
                 </span>
-                <span class="text-[10px] text-slate-500 font-mono">Esc to cancel</span>
+                <span class="text-[10px] text-slate-500">Esc to cancel</span>
             </div>
             <input type="text" id="quick-add-title" placeholder="Orbiter title..." class="bg-slate-950 border border-slate-600 rounded px-2.5 py-1.5 text-xs text-white focus:border-sky-500 focus:outline-none shadow-inner" onkeydown="handleQuickAddKeyDown(event)">
             <div class="flex items-center justify-between gap-2 text-[10px] text-slate-400">
@@ -917,11 +1072,11 @@
         </div>
     </div>
 
-    <!-- MINIMAP RADAR HUD -->
+    <!-- MINIMAP HUD -->
     <div id="minimap-hud" class="fixed bottom-6 right-20 z-30 flex flex-col items-start bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-2 shadow-2xl select-none transition-all">
         <div class="flex items-center justify-between w-full pb-1 border-b border-slate-800 text-[10px] font-bold text-slate-400 px-0.5">
-            <span class="flex items-center gap-1.5"><i class="fa-solid fa-radar text-sky-400 animate-pulse"></i> Radar</span>
-            <button type="button" onclick="toggleMinimap()" class="text-slate-500 hover:text-white transition-colors" title="Toggle Radar"><i id="minimap-toggle-icon" class="fa-solid fa-chevron-down text-[9px]"></i></button>
+            <span class="flex items-center gap-1.5"><i class="fa-solid fa-compass text-sky-400"></i> Minimap</span>
+            <button type="button" onclick="toggleMinimap()" class="text-slate-500 hover:text-white transition-colors" title="Toggle Minimap"><i id="minimap-toggle-icon" class="fa-solid fa-chevron-down text-[9px]"></i></button>
         </div>
         <div id="minimap-body" class="relative mt-1 cursor-crosshair overflow-hidden rounded-lg bg-slate-950/95 border border-slate-800 shadow-inner" style="width: 140px; height: 100px;" onclick="handleMinimapClick(event)">
             <svg id="minimap-svg" class="w-full h-full"></svg>
@@ -945,10 +1100,17 @@
 
     <div id="list-view-container" class="bg-slate-900/95 backdrop-blur">
         <div class="max-w-7xl mx-auto space-y-8">
-            <h2 class="text-2xl font-bold font-display text-white border-b border-slate-700 pb-2"><i class="fa-solid fa-table-list mr-2 text-slate-400"></i> Workspace List View</h2>
+            <div class="flex items-center justify-between gap-4 border-b border-slate-700 pb-3">
+                <h2 class="text-2xl font-bold text-white"><i class="fa-solid fa-table-list mr-2 text-slate-400"></i> Workspace List View</h2>
+                <button type="button" onclick="toggleListView(false)" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 hover:text-white text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-circle-nodes text-xs"></i>
+                    <span>Back to Orbit</span>
+                    <kbd class="px-1 py-0.5 text-[9px] bg-slate-900/90 border border-slate-700 rounded text-slate-400 font-mono">L</kbd>
+                </button>
+            </div>
             
             <div class="space-y-4">
-                <h3 class="text-lg font-bold font-display text-slate-200">Cores</h3>
+                <h3 class="text-lg font-bold text-slate-200">Cores</h3>
                 <div class="bg-slate-800 border border-slate-700 rounded-lg overflow-x-auto shadow-lg">
                     <table class="w-full min-w-[650px] text-left text-sm text-slate-300">
                         <thead class="bg-slate-900 text-slate-400 text-xs uppercase font-semibold">
@@ -960,7 +1122,7 @@
             </div>
 
             <div class="space-y-4">
-                <h3 class="text-lg font-bold font-display text-slate-200">Orbiters</h3>
+                <h3 class="text-lg font-bold text-slate-200">Orbiters</h3>
                 <div class="bg-slate-800 border border-slate-700 rounded-lg overflow-x-auto shadow-lg">
                     <table class="w-full min-w-[650px] text-left text-sm text-slate-300">
                         <thead class="bg-slate-900 text-slate-400 text-xs uppercase font-semibold">
@@ -983,7 +1145,7 @@
                         <i id="celestial-prompt-icon" class="fa-solid fa-folder-plus"></i>
                     </div>
                     <div>
-                        <h3 id="celestial-prompt-title" class="text-sm font-bold font-display text-white">Create New Workspace</h3>
+                        <h3 id="celestial-prompt-title" class="text-sm font-bold text-white">Create New Workspace</h3>
                         <p id="celestial-prompt-subtitle" class="text-[11px] text-slate-400 hidden"></p>
                     </div>
                 </div>
@@ -1017,7 +1179,7 @@
                         <i class="fa-solid fa-layer-group"></i>
                     </div>
                     <div>
-                        <h2 class="text-base font-bold font-display text-white">Workspaces</h2>
+                        <h2 class="text-base font-bold text-white">Workspaces</h2>
                         <p class="text-xs text-slate-400">Manage and switch between project boards</p>
                     </div>
                 </div>
@@ -1040,148 +1202,28 @@
                     <div id="workspaces-manage-list" class="space-y-2"></div>
                 </div>
 
-                <!-- COMMAND PALETTE & RAPID KEYBOARD SHORTCUTS -->
-                <div class="border-t border-slate-700/80 pt-3.5 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <label class="block text-xs font-semibold text-white">Command Palette</label>
-                            <p class="text-[11px] text-slate-400">Search tasks, trigger ceremonies, switch orbits</p>
-                        </div>
-                        <button type="button" onclick="closeWorkspaceModal(); openCommandPalette();" class="bg-indigo-600/80 hover:bg-indigo-500 border border-indigo-500/50 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shadow-sm cursor-pointer">
-                            <i class="fa-solid fa-terminal text-[11px]"></i>
-                            <span>Open</span>
-                            <kbd class="ml-1 px-1.5 py-0.5 text-[9px] font-mono bg-indigo-950/80 border border-indigo-400/40 rounded text-indigo-200">Ctrl+K</kbd>
-                        </button>
+                <!-- KEYBOARD SHORTCUTS SETTING -->
+                <div class="border-t border-slate-700/80 pt-3.5 flex items-center justify-between">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-200 cursor-pointer" for="keyboard-shortcuts-toggle">Keyboard Shortcuts</label>
+                        <p class="text-[11px] text-slate-400">Canvas &amp; modal hotkeys (1-3 orbit snap, Space HUD, ? Hub)</p>
                     </div>
-
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-800">
-                        <div>
-                            <label class="text-xs font-semibold text-slate-200 cursor-pointer" for="keyboard-shortcuts-toggle">Keyboard Shortcuts</label>
-                            <p class="text-[11px] text-slate-400">Vim-style canvas keys (1-3 orbit snap, Space HUD)</p>
-                        </div>
-                        <div class="relative inline-block w-10 align-middle select-none">
-                            <input type="checkbox" id="keyboard-shortcuts-toggle" checked onchange="toggleKeyboardShortcutsSetting(this.checked)" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
-                            <label for="keyboard-shortcuts-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-600 cursor-pointer"></label>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-800">
-                        <div>
-                            <label class="text-xs font-semibold text-slate-200 cursor-pointer" for="offline-mode-toggle">Air-Gapped / Offline Mode</label>
-                            <p class="text-[11px] text-slate-400">Zero network requests. Keeps 100% of telemetry local.</p>
-                        </div>
-                        <div class="relative inline-block w-10 align-middle select-none">
-                            <input type="checkbox" id="offline-mode-toggle" onchange="setOfflineMode(this.checked)" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
-                            <label for="offline-mode-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-600 cursor-pointer"></label>
-                        </div>
-                    </div>
-
-                    <!-- CORE COMPLETION STYLE SETTING -->
-                    <div class="pt-2 border-t border-slate-800">
-                        <div class="flex items-center justify-between mb-2">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-200">Core Completion Style</label>
-                                <p class="text-[11px] text-slate-400">Visual style rendered when a core reaches 100% completion</p>
-                            </div>
-                            <span class="current-completion-style-badge text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-950/80 border border-sky-500/40 text-sky-400 font-semibold uppercase">Hybrid</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-1.5">
-                            <button type="button" onclick="setCoreCompletionStyle('hybrid')" data-style="hybrid" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer is-active" title="Stellar Hybrid: Corona halo + Dyson lattice + Pulsar beacon beams">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
-                                        <i class="fa-solid fa-atom text-sky-400 text-[11px]"></i> Hybrid
-                                    </span>
-                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
-                                </div>
-                                <span class="text-[10px] text-slate-400 leading-tight">Corona + Dyson + Pulsar</span>
-                            </button>
-                            <button type="button" onclick="setCoreCompletionStyle('solar')" data-style="solar" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer" title="Solar Prominence: Coronal magnetic loops and shimmering radiant flares">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
-                                        <i class="fa-solid fa-sun text-amber-400 text-[11px]"></i> Solar
-                                    </span>
-                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
-                                </div>
-                                <span class="text-[10px] text-slate-400 leading-tight">Living Sun Prominence</span>
-                            </button>
-                            <button type="button" onclick="setCoreCompletionStyle('pulsar')" data-style="pulsar" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer" title="Supernova Pulsar: Sweeping relativistic lighthouse beacon cones">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
-                                        <i class="fa-solid fa-bolt text-indigo-400 text-[11px]"></i> Pulsar
-                                    </span>
-                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
-                                </div>
-                                <span class="text-[10px] text-slate-400 leading-tight">Sweeping Light Beams</span>
-                            </button>
-                            <button type="button" onclick="setCoreCompletionStyle('dyson')" data-style="dyson" class="comp-style-btn p-2 rounded-lg border text-left flex flex-col gap-0.5 transition-all cursor-pointer" title="Dyson Swarm: Counter-rotating geometric shield lattice and collectors">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold flex items-center gap-1.5 text-slate-200">
-                                        <i class="fa-solid fa-shield-halved text-emerald-400 text-[11px]"></i> Dyson
-                                    </span>
-                                    <span class="comp-check text-[10px] text-sky-400 hidden"><i class="fa-solid fa-check"></i></span>
-                                </div>
-                                <span class="text-[10px] text-slate-400 leading-tight">Engineering Lattice</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-                        <button type="button" onclick="closeWorkspaceModal(); quickSaveApogee();" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
-                            <i class="fa-solid fa-floppy-disk text-emerald-400"></i> Save .apogee
-                        </button>
-                        <button type="button" onclick="closeWorkspaceModal(); openApogeeFileAction();" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg py-2 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer">
-                            <i class="fa-solid fa-folder-open text-sky-400"></i> Open .apogee
-                        </button>
-                    </div>
-
-                    <div id="workspace-shortcuts-guide" class="bg-slate-900/70 border border-slate-800 rounded-lg p-2.5 space-y-1.5 text-[11px]">
-                        <div class="flex items-center justify-between text-slate-300">
-                            <span>Command Palette</span>
-                            <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-sky-400">Ctrl + K</kbd>
-                        </div>
-                        <div class="flex items-center justify-between text-slate-300">
-                            <span>Cycle Workspaces (Wraps)</span>
-                            <span class="space-x-1">
-                                <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-sky-300">Tab</kbd>
-                                <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-400">Shift+Tab</kbd>
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between text-slate-300">
-                            <span>Dismiss / Deselect</span>
-                            <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-400">Escape</kbd>
-                        </div>
-                        <div class="flex items-center justify-between text-slate-300">
-                            <span>Snap Orbit (Inner / Mid / Outer)</span>
-                            <span class="space-x-1">
-                                <kbd class="px-1 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-amber-300">1</kbd>
-                                <kbd class="px-1 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-amber-300">2</kbd>
-                                <kbd class="px-1 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-amber-300">3</kbd>
-                            </span>
-                        </div>
-                        <div class="flex items-center justify-between text-slate-300">
-                            <span>Quick Radial Action HUD</span>
-                            <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-300">Space</kbd>
-                        </div>
-                        <div class="flex items-center justify-between text-slate-300">
-                            <span>Cycle Next / Prev Orbiter</span>
-                            <span class="space-x-1">
-                                <kbd class="px-1 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-300">J</kbd>
-                                <kbd class="px-1 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-300">K</kbd>
-                            </span>
-                        </div>
+                    <div class="relative inline-block w-10 align-middle select-none shrink-0">
+                        <input type="checkbox" id="keyboard-shortcuts-toggle" checked onchange="toggleKeyboardShortcutsSetting(this.checked)" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                        <label for="keyboard-shortcuts-toggle" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-600 cursor-pointer"></label>
                     </div>
                 </div>
             </div>
 
             <div class="p-4 border-t border-slate-600 bg-slate-800/80 shrink-0 flex justify-between items-center rounded-b-xl">
-                <span class="text-[11px] text-slate-500 font-mono">Isolated Local Storage</span>
+                <span class="text-[11px] text-slate-500">Isolated Local Storage</span>
                 <button type="button" onclick="closeWorkspaceModal()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold py-2 px-4 rounded-lg transition-colors">Done</button>
             </div>
         </div>
     </div>
 
     <!-- TEAM ACTIVITY FEED DRAWER -->
-    <div id="team-activity-drawer" class="fixed top-12 right-4 z-[90] hidden w-84 max-w-[92vw] glass-modal border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+    <div id="team-activity-drawer" class="fixed top-[58px] right-4 z-[90] hidden w-84 max-w-[92vw] glass-modal border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
         <div class="p-3.5 border-b border-slate-700/80 flex justify-between items-center bg-slate-900/90 backdrop-blur-md">
             <div class="flex items-center gap-2">
                 <span class="w-6 h-6 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center text-xs">
@@ -1221,7 +1263,7 @@
                         <i class="fa-brands fa-github"></i>
                     </div>
                     <div>
-                        <h2 class="text-base font-bold font-display text-white">GitHub Team Database</h2>
+                        <h2 class="text-base font-bold text-white">GitHub Team Database</h2>
                         <p class="text-xs text-slate-400">Collaborate via GitHub as your team database</p>
                     </div>
                 </div>
@@ -1297,7 +1339,7 @@
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
                     </div>
                     <div>
-                        <h2 class="text-base font-bold font-display text-white">Gemini AI Configuration</h2>
+                        <h2 class="text-base font-bold text-white">Gemini AI Configuration</h2>
                         <p class="text-xs text-slate-400">Power intelligent task kickoffs & effort estimation</p>
                     </div>
                 </div>
@@ -1370,7 +1412,7 @@
                         <i class="fa-solid fa-sliders text-sm"></i>
                     </div>
                     <div>
-                        <h2 class="text-base font-bold font-display text-white flex items-center gap-2">Workflow Customisation & Blueprints</h2>
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">Workflow Customisation & Blueprints</h2>
                         <p class="text-[11px] text-slate-400">Configure workspace categories, lifecycle stages, task types, and quick-launch templates</p>
                     </div>
                 </div>
@@ -1405,9 +1447,9 @@
                     <div class="flex items-center justify-between mb-3 shrink-0">
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-folder-tree text-xs text-sky-400"></i>
-                            <span class="text-xs font-bold font-display text-slate-200 uppercase tracking-wider">Categories</span>
+                            <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Categories</span>
                         </div>
-                        <span id="settings-categories-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/50">0</span>
+                        <span id="settings-categories-count" class="text-[11px] tabular-nums px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/50">0</span>
                     </div>
                     <div class="flex gap-2 mb-3 shrink-0">
                         <input type="text" id="new-category-input" placeholder="New category name..." onkeydown="if(event.key==='Enter') addWorkflowItem('categories', 'new-category-input'); if(event.key==='Escape') closeWorkflowSettings();" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-600/80 rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none transition-colors">
@@ -1421,9 +1463,9 @@
                     <div class="flex items-center justify-between mb-3 shrink-0">
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-list-check text-xs text-amber-400"></i>
-                            <span class="text-xs font-bold font-display text-slate-200 uppercase tracking-wider">Statuses</span>
+                            <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Statuses</span>
                         </div>
-                        <span id="settings-statuses-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/50">0</span>
+                        <span id="settings-statuses-count" class="text-[11px] tabular-nums px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/50">0</span>
                     </div>
                     <div class="flex gap-2 mb-3 shrink-0">
                         <input type="text" id="new-status-input" placeholder="New status name..." onkeydown="if(event.key==='Enter') addWorkflowItem('statuses', 'new-status-input'); if(event.key==='Escape') closeWorkflowSettings();" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-600/80 rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none transition-colors">
@@ -1437,9 +1479,9 @@
                     <div class="flex items-center justify-between mb-3 shrink-0">
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-shapes text-xs text-indigo-400"></i>
-                            <span class="text-xs font-bold font-display text-slate-200 uppercase tracking-wider">Task Types</span>
+                            <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Task Types</span>
                         </div>
-                        <span id="settings-types-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/50">0</span>
+                        <span id="settings-types-count" class="text-[11px] tabular-nums px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-300 border border-slate-600/50">0</span>
                     </div>
                     <div class="flex gap-2 mb-3 shrink-0">
                         <input type="text" id="new-type-input" placeholder="Type name..." onkeydown="if(event.key==='Enter') addTypeItem(); if(event.key==='Escape') closeWorkflowSettings();" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-600/80 rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none transition-colors">
@@ -1483,7 +1525,7 @@
                     <div class="p-3.5 border-b border-slate-800 flex items-center justify-between shrink-0 bg-slate-900/80">
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-layer-group text-xs text-sky-400"></i>
-                            <span class="text-xs font-bold font-display text-slate-200 uppercase tracking-wider">Blueprints</span>
+                            <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Blueprints</span>
                         </div>
                         <button type="button" onclick="createNewBlueprintPrompt()" class="bg-sky-600 hover:bg-sky-500 text-white px-2.5 py-1 rounded-lg text-xs font-medium transition-colors shadow flex items-center gap-1.5">
                             <i class="fa-solid fa-plus text-[10px]"></i> New
@@ -1506,7 +1548,7 @@
                         <div class="space-y-1.5">
                             <div class="flex items-center gap-2">
                                 <i class="fa-solid fa-meteor text-purple-400 text-lg animate-pulse"></i>
-                                <h3 class="text-sm font-bold font-display text-white">Event Horizon & Cosmic Backlog Decay</h3>
+                                <h3 class="text-sm font-bold text-white">Event Horizon & Cosmic Backlog Decay</h3>
                             </div>
                             <p class="text-xs text-slate-300 leading-relaxed max-w-xl">
                                 Eliminates backlog rot and ticket graveyards. Backlog tasks left untouched in the Outer Orbit gradually cool down and drift outward to the twilight Event Horizon ring, keeping your primary celestial universe sharp and focused.
@@ -1594,7 +1636,7 @@
                         <i class="fa-solid fa-chart-line text-sm"></i>
                     </div>
                     <div>
-                        <h2 class="text-base font-bold font-display text-white flex items-center gap-2">Telemetry & Reports</h2>
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">Telemetry & Reports</h2>
                         <p class="text-[11px] text-slate-400">Actionable flow, velocity, risk, and value analytics</p>
                     </div>
                 </div>
@@ -1637,7 +1679,7 @@
                     <div id="mission-blocker-banner" class="hidden"></div>
                     <div class="space-y-3">
                         <div class="flex justify-between items-center">
-                            <h3 class="text-xs font-bold font-display text-slate-400 uppercase tracking-wider">Strategic Cores & Trajectory</h3>
+                            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Strategic Cores & Trajectory</h3>
                             <span class="text-[11px] text-slate-500">Click any core to inspect orbiting tasks</span>
                         </div>
                         <div id="mission-cores-list" class="space-y-3"></div>
@@ -1650,14 +1692,14 @@
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                         <!-- WIP Saturation Gauge -->
                         <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow flex flex-col items-center justify-center text-center">
-                            <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider mb-2">Inner Orbit WIP Saturation</h4>
+                            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Inner Orbit WIP Saturation</h4>
                             <div id="velocity-wip-gauge" class="my-2"></div>
                             <div id="velocity-wip-status" class="text-xs font-semibold mt-1"></div>
                             <p class="text-[11px] text-slate-400 mt-2">Sustainable sprint load: 40 OEi points</p>
                         </div>
                         <!-- Story Point Velocity by Tier Chart -->
                         <div class="lg:col-span-2 bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow flex flex-col">
-                            <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider mb-3">OEi Velocity Distribution by Tier</h4>
+                            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">OEi Velocity Distribution by Tier</h4>
                             <div class="h-64 relative">
                                 <canvas id="velocityTierChart"></canvas>
                             </div>
@@ -1668,7 +1710,7 @@
                     <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow flex flex-col">
                         <div class="flex items-center justify-between mb-3">
                             <div>
-                                <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                                <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
                                     <i class="fa-solid fa-fire-flame-curved text-amber-400"></i> Sprint Burndown & Historical Velocity
                                 </h4>
                                 <p class="text-[11px] text-slate-400">Ideal vs actual trajectory across sprint cycles</p>
@@ -1690,8 +1732,8 @@
                         <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow flex flex-col justify-between">
                             <div>
                                 <div class="flex items-center justify-between mb-3">
-                                    <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider">Coordination Drag Diagnostic</h4>
-                                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 border border-sky-500/30">OEi X-Factor</span>
+                                    <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Coordination Drag Diagnostic</h4>
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 border border-sky-500/30">OEi X-Factor</span>
                                 </div>
                                 <div id="radar-cdi-meter"></div>
                                 <div id="radar-cdi-insight" class="mt-4 text-xs text-slate-300 p-3 rounded-lg bg-slate-900/60 border border-slate-700/60 leading-relaxed"></div>
@@ -1703,7 +1745,7 @@
                         <!-- Supermassive Blocker Leaderboard -->
                         <div class="lg:col-span-2 bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow flex flex-col">
                             <div class="flex items-center justify-between mb-3">
-                                <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider">Supermassive Blockers</h4>
+                                <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Supermassive Blockers</h4>
                                 <span class="text-[11px] text-slate-400">Ranked by Downstream Gravitational Drag</span>
                             </div>
                             <div id="radar-blockers-list" class="flex-1 overflow-y-auto max-h-72 space-y-2"></div>
@@ -1713,13 +1755,13 @@
                     <!-- Stagnant Work & Event Horizon -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow">
-                            <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2">
                                 <i class="fa-solid fa-clock text-rose-400"></i> Approaching Deadlines (Overdue & Due Soon)
                             </h4>
                             <div id="radar-deadlines-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
                         </div>
                         <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow">
-                            <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3 flex items-center gap-2">
                                 <i class="fa-solid fa-circle-pause text-amber-400"></i> Stale In-Flight Orbiters
                             </h4>
                             <div id="radar-stale-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
@@ -1733,7 +1775,7 @@
                         <!-- Workload Constellation -->
                         <div class="lg:col-span-2 bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow flex flex-col">
                             <div class="flex items-center justify-between mb-3">
-                                <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider">Crew Workload Allocation</h4>
+                                <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Crew Workload Allocation</h4>
                                 <div class="flex items-center gap-3 text-[10px] text-slate-400 font-semibold">
                                     <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Inner</span>
                                     <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Middle</span>
@@ -1744,7 +1786,7 @@
                         </div>
                         <!-- Category Distribution -->
                         <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow flex flex-col">
-                            <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider mb-3">Category Investment</h4>
+                            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">Category Investment</h4>
                             <div class="h-60 relative flex items-center justify-center">
                                 <canvas id="crewCategoryChart"></canvas>
                             </div>
@@ -1754,7 +1796,7 @@
                     <!-- Unassigned satellites -->
                     <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow">
                         <div class="flex items-center justify-between mb-3">
-                            <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
                                 <i class="fa-solid fa-user-slash text-slate-400"></i> Unassigned Satellites (Active & Queued)
                             </h4>
                             <span id="crew-unassigned-count" class="text-xs text-slate-400"></span>
@@ -1772,7 +1814,7 @@
             
             <div class="w-80 border-r border-slate-700 bg-slate-800/80 flex flex-col">
                 <div class="p-5 border-b border-slate-700 flex justify-between items-center">
-                    <h2 class="text-lg font-bold font-display text-slate-200 flex items-center gap-2"><i class="fa-solid fa-vault text-slate-400"></i> Archive Vault</h2>
+                    <h2 class="text-lg font-bold text-slate-200 flex items-center gap-2"><i class="fa-solid fa-vault text-slate-400"></i> Archive Vault</h2>
                     <button onclick="closeVault()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark"></i></button>
                 </div>
                 <div class="p-2 border-b border-slate-700 bg-slate-900/60 flex gap-1 select-none">
@@ -1800,7 +1842,7 @@
                 
                 <div id="vault-inspector" class="absolute right-0 top-0 bottom-0 w-96 bg-slate-800/95 backdrop-blur border-l border-slate-700 flex flex-col transform translate-x-full transition-transform duration-300 z-10 hidden shadow-2xl">
                     <div class="p-4 border-b border-slate-700 flex justify-between items-center bg-slate-900/50">
-                        <h3 class="text-sm font-bold font-display text-slate-200 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-lock text-slate-400 text-xs"></i> Archive Record</h3>
+                        <h3 class="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-lock text-slate-400 text-xs"></i> Archive Record</h3>
                         <div class="flex gap-2">
                             <button id="vault-reactivate-btn" onclick="reactivateVaultItem()" class="hidden bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1.5 rounded shadow transition-colors flex items-center gap-1 font-bold">
                                 <i class="fa-solid fa-arrow-rotate-left"></i> Restore
@@ -1811,7 +1853,7 @@
                     <div class="p-5 overflow-y-auto space-y-5 text-sm text-slate-300">
                         <div>
                             <div class="text-xs text-slate-500 mb-1 uppercase tracking-wider font-semibold" id="vault-inspect-type-label">Type</div>
-                            <div class="font-bold text-white text-lg font-display" id="vault-inspect-title">Title</div>
+                            <div class="font-bold text-white text-lg" id="vault-inspect-title">Title</div>
                         </div>
                         <div class="grid grid-cols-2 gap-3 text-xs bg-slate-900/50 p-3 rounded border border-slate-700/50">
                             <div><span class="text-slate-500 block mb-0.5">Category:</span><span id="vault-inspect-category" class="font-bold text-sky-300"></span></div>
@@ -1840,14 +1882,14 @@
         <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeBackup()"></div>
         <div class="relative w-11/12 max-w-4xl glass-modal border border-slate-600 rounded-xl shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
             <div class="p-5 border-b border-slate-600 flex justify-between items-center shrink-0 bg-slate-800/80 rounded-t-xl">
-                <h2 class="text-xl font-bold font-display text-slate-200 flex items-center gap-2"><i class="fa-solid fa-database text-slate-400"></i> Storage, Sync & Backup</h2>
+                <h2 class="text-xl font-bold text-slate-200 flex items-center gap-2"><i class="fa-solid fa-database text-slate-400"></i> Storage, Sync & Backup</h2>
                 <button onclick="closeBackup()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
             <div class="p-6 overflow-y-auto space-y-6">
                 <!-- TOP ROW: EXPORT & RESTORE (.APOGEE NATIVE) -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-6 border-b border-slate-700/80">
                     <div class="space-y-3">
-                        <h3 class="text-sm font-bold font-display text-slate-300 uppercase tracking-wider border-b border-slate-700 pb-2 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider border-b border-slate-700 pb-2 flex items-center justify-between">
                             <span>Save & Export</span>
                             <span class="text-[10px] font-mono text-emerald-400 font-semibold bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30">.apogee</span>
                         </h3>
@@ -1874,7 +1916,7 @@
                     </div>
                     
                     <div class="space-y-3">
-                        <h3 class="text-sm font-bold font-display text-slate-300 uppercase tracking-wider border-b border-slate-700 pb-2">Open / Restore Project</h3>
+                        <h3 class="text-sm font-bold text-slate-300 uppercase tracking-wider border-b border-slate-700 pb-2">Open / Restore Project</h3>
                         <p class="text-xs text-slate-400">Load any previously saved <span class="font-mono text-emerald-400 font-semibold">.apogee</span> file or JSON backup from your computer.</p>
                         
                         <button onclick="openApogeeFileAction()" class="w-full bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-bold py-3 rounded-lg border-2 border-dashed border-emerald-500/60 hover:border-emerald-400 flex items-center justify-center gap-2 cursor-pointer transition-all shadow-sm">
@@ -1893,7 +1935,7 @@
                                 <i class="fa-solid fa-hard-drive text-sm"></i>
                             </div>
                             <div>
-                                <h3 class="text-sm font-bold font-display text-white">Computer Disk Sync (Autosave to .apogee)</h3>
+                                <h3 class="text-sm font-bold text-white">Computer Disk Sync (Autosave to .apogee)</h3>
                                 <p class="text-xs text-slate-400">Bind this workspace directly to a local <code class="text-emerald-400 font-mono">.apogee</code> file. Every edit saves to your disk.</p>
                             </div>
                         </div>
@@ -1924,7 +1966,7 @@
                     <div class="bg-slate-800/40 border border-slate-700/80 rounded-xl p-4 space-y-3 shadow-inner">
                         <div class="flex items-center gap-2">
                             <i class="fa-brands fa-github text-white text-lg"></i>
-                            <h3 class="text-xs font-bold font-display text-white uppercase tracking-wider">Import GitHub Issues</h3>
+                            <h3 class="text-xs font-bold text-white uppercase tracking-wider">Import GitHub Issues</h3>
                         </div>
                         <p class="text-[11px] text-slate-400">Import open issues from any public or private repository into a Core.</p>
                         <div class="space-y-2">
@@ -1941,7 +1983,7 @@
                         <div>
                             <div class="flex items-center gap-2">
                                 <i class="fa-solid fa-file-csv text-emerald-400 text-lg"></i>
-                                <h3 class="text-xs font-bold font-display text-white uppercase tracking-wider">Import Tasks from CSV</h3>
+                                <h3 class="text-xs font-bold text-white uppercase tracking-wider">Import Tasks from CSV</h3>
                             </div>
                             <p class="text-[11px] text-slate-400 mt-1">Bulk-import tasks from Jira, Linear, Trello, or spreadsheet exports.</p>
                         </div>
@@ -1961,203 +2003,129 @@
         </div>
     </div>
 
-    <!-- UNIVERSAL COMMAND PALETTE (CMD+K / CTRL+K) -->
-    <div id="command-palette-modal" class="fixed inset-0 z-[120] hidden flex justify-center items-start pt-[12vh]">
+    <!-- UNIFIED SPLIT COMMAND & SHORTCUTS HUB (CTRL+K / ?) -->
+    <div id="command-palette-modal" class="fixed inset-0 z-[120] hidden flex justify-center items-start pt-[7vh]">
         <div class="fixed inset-0 bg-slate-950/75 backdrop-blur-md transition-opacity" onclick="closeCommandPalette()"></div>
-        <div class="relative w-full max-w-2xl mx-4 bg-slate-900/95 border border-slate-700/90 shadow-2xl rounded-2xl overflow-hidden backdrop-blur-xl flex flex-col font-sans transition-all z-10">
+        <div class="relative w-full max-w-4xl mx-4 bg-slate-900/95 border border-slate-700/90 shadow-2xl rounded-2xl overflow-hidden backdrop-blur-xl flex flex-col font-sans transition-all z-10">
+            <!-- Top Search Input -->
             <div class="flex items-center px-4 py-3 border-b border-slate-800 bg-slate-900/90">
                 <i class="fa-solid fa-terminal text-sky-400 text-sm mr-3"></i>
-                <input type="text" id="command-palette-input" placeholder="Type a command, task title, core, or jump to view..." 
+                <input type="text" id="command-palette-input" placeholder="Type a command, orbiter, core, or shortcut..." 
                     class="flex-1 bg-transparent text-slate-100 placeholder-slate-500 border-none outline-none focus:outline-none text-sm font-medium"
                     autocomplete="off" spellcheck="false">
                 <div class="flex items-center gap-1.5 ml-2 shrink-0">
                     <kbd class="px-1.5 py-0.5 text-[10px] font-mono font-medium text-slate-400 bg-slate-800 border border-slate-700 rounded">ESC</kbd>
                 </div>
             </div>
-            <div id="command-palette-results" class="max-h-[55vh] overflow-y-auto p-2 space-y-1">
-                <!-- Injected via JavaScript -->
+
+            <!-- Split Hub Body -->
+            <div class="grid grid-cols-1 md:grid-cols-[1.35fr_0.95fr] min-h-0">
+                <!-- Left Column: Category Pills + Searchable Command List -->
+                <div class="flex flex-col min-h-0 border-b md:border-b-0 md:border-r border-slate-800/90">
+                    <div class="px-3 py-2 border-b border-slate-800/80 bg-slate-950/40 flex items-center gap-1.5 select-none">
+                        <button type="button" onclick="setCommandPaletteCategory('all')" id="cmd-cat-all" aria-pressed="true" class="topbar-subtab-btn is-active px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer">All</button>
+                        <button type="button" onclick="setCommandPaletteCategory('actions')" id="cmd-cat-actions" aria-pressed="false" class="topbar-subtab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer">Actions</button>
+                        <button type="button" onclick="setCommandPaletteCategory('views')" id="cmd-cat-views" aria-pressed="false" class="topbar-subtab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer">Views</button>
+                        <button type="button" onclick="setCommandPaletteCategory('jump')" id="cmd-cat-jump" aria-pressed="false" class="topbar-subtab-btn px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer">Orbiters &amp; Cores</button>
+                    </div>
+                    <div id="command-palette-results" class="h-[56vh] max-h-[56vh] overflow-y-auto p-2 space-y-1">
+                        <!-- Injected via JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Right Column: Spacious Mouse Gestures & Essential Keys -->
+                <div class="p-3.5 space-y-3 bg-slate-950/35 overflow-y-auto max-h-[62vh] select-none">
+                    <!-- Card 1: Mouse & Canvas Gestures -->
+                    <div class="space-y-1.5">
+                        <h3 class="text-[10px] font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5 px-1">
+                            <i class="fa-solid fa-hand-pointer text-[10px]"></i> Mouse &amp; Canvas Gestures
+                        </h3>
+                        <div class="rounded-xl bg-slate-900/70 border border-slate-800/90 divide-y divide-slate-800/70 text-xs">
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-200 font-medium">Select Orbiter</span>
+                                <kbd class="px-2 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200 shrink-0">Click</kbd>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-200 font-medium">Inspect / Quick-Add</span>
+                                <kbd class="px-2 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200 shrink-0">Dbl-Click</kbd>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-200 font-medium">6-Way Radial Menu</span>
+                                <kbd class="px-2 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200 shrink-0">Right-Click</kbd>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-200 font-medium">Multi-Select Orbiters</span>
+                                <kbd class="px-2 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200 shrink-0">Shift + Drag</kbd>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-200 font-medium">Reprioritise Ring</span>
+                                <kbd class="px-2 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200 shrink-0">Drag to Ring</kbd>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-200 font-medium">Pan &amp; Zoom</span>
+                                <kbd class="px-2 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200 shrink-0">Drag / Scroll</kbd>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Essential Keys -->
+                    <div class="space-y-1.5">
+                        <h3 class="text-[10px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5 px-1">
+                            <i class="fa-regular fa-keyboard text-[10px]"></i> Essential Keys
+                        </h3>
+                        <div class="rounded-xl bg-slate-900/70 border border-slate-800/90 divide-y divide-slate-800/70 text-xs">
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-300">Launch / Radar</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-sky-300">N</kbd>
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-sky-300">/</kbd>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-300">Radial Menu / Complete</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-purple-300">Space</kbd>
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-emerald-300">C</kbd>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-300">Ring Priority</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200">1</kbd>
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200">2</kbd>
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200">3</kbd>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-300">Zoom Fit / List View</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200">Z</kbd>
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200">L</kbd>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-1.5 gap-3">
+                                <span class="text-slate-300">Sprint / Telemetry</span>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200">S</kbd>
+                                    <kbd class="px-1.5 py-0.5 font-mono text-[10px] bg-slate-800 border border-slate-700 rounded text-slate-200">M</kbd>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
+
+            <!-- Footer -->
             <div class="px-4 py-2 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400 select-none">
                 <div class="flex items-center gap-3">
                     <span class="flex items-center gap-1"><kbd class="px-1 py-0.2 font-mono bg-slate-800 border border-slate-700 rounded text-[9px]">↑</kbd><kbd class="px-1 py-0.2 font-mono bg-slate-800 border border-slate-700 rounded text-[9px]">↓</kbd> Navigate</span>
-                    <span class="flex items-center gap-1"><kbd class="px-1 py-0.2 font-mono bg-slate-800 border border-slate-700 rounded text-[9px]">↵</kbd> Select</span>
+                    <span class="flex items-center gap-1"><kbd class="px-1 py-0.2 font-mono bg-slate-800 border border-slate-700 rounded text-[9px]">↵</kbd> Run</span>
                     <span class="flex items-center gap-1"><kbd class="px-1 py-0.2 font-mono bg-slate-800 border border-slate-700 rounded text-[9px]">esc</kbd> Close</span>
                 </div>
                 <div class="flex items-center gap-1 text-slate-500">
                     <i class="fa-solid fa-bolt text-sky-400 text-[10px]"></i>
-                    <span>Linear-Grade Ergonomics</span>
+                    <span>Ctrl+K or ?</span>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- KEYBOARD SHORTCUTS CHEATSHEET MODAL (?) -->
-    <div id="shortcuts-modal" class="fixed inset-0 z-[120] hidden flex justify-center items-center">
-        <div class="fixed inset-0 bg-slate-950/75 backdrop-blur-md transition-opacity" onclick="closeShortcutsModal()"></div>
-        <div class="relative w-full max-w-3xl mx-4 glass-modal border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] z-10">
-            <div class="p-4 border-b border-slate-700/80 flex justify-between items-center bg-slate-900/90">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
-                        <i class="fa-solid fa-keyboard text-sm"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-base font-bold text-white font-display">Keyboard Shortcuts & Vim Controls</h2>
-                        <p class="text-xs text-slate-400">Apogee Linear-grade rapid navigation & celestial actions</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeShortcutsModal()" class="text-slate-400 hover:text-white transition-colors p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <div class="p-6 overflow-y-auto space-y-6 text-xs text-slate-300">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Column 1: Orbital Physics & Vim Controls -->
-                    <div class="space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
-                            <i class="fa-solid fa-satellite"></i> Orbital Vim Controls
-                        </h3>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2.5">
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Cycle Next Orbiter</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">J</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Cycle Previous Orbiter</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">K</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Snap to Focus Orbit (Inner)</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">1</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Snap to Up Next Orbit (Middle)</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">2</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Snap to Backlog Orbit (Outer)</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">3</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Toggle Status (In Progress / Done)</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">C</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Open Radial Action HUD</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Space</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Inspect / Edit Selected Orbiter</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Enter</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Delete Selected Orbiter(s)</span>
-                                <div class="flex gap-1">
-                                    <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Del</kbd>
-                                    <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">⌫</kbd>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Column 2: Navigation & Global Workflows -->
-                    <div class="space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                            <i class="fa-solid fa-compass"></i> Navigation & Modals
-                        </h3>
-                        <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2.5">
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Universal Command Palette</span>
-                                <div class="flex gap-1">
-                                    <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">⌘K</kbd>
-                                    <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Ctrl+K</kbd>
-                                </div>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Shortcuts Cheatsheet</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">?</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Toggle Canvas / List View</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">L</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Toggle Canvas Lock (View-Only)</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Alt+L</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Toggle Sidebar Navigation</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Ctrl+B</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Sprint Orbit Ceremony</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">S</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Telemetry Dashboard</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">M</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Executive Mission Briefing</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">B</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Zoom to Fit Canvas</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Z</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Focus Sidebar Search Filter</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">/</kbd>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Cycle Workspace (Wraps)</span>
-                                <div class="flex gap-1">
-                                    <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-sky-400">Tab</kbd>
-                                    <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-400">Shift+Tab</kbd>
-                                </div>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-200">Deselect / Close Active Modal</span>
-                                <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Esc</kbd>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Section 3: Focus Isolation & Orbital Density (Phase 1) -->
-                <div class="space-y-3">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-layer-group"></i> Focus Isolation & Orbital Clustering
-                    </h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-900/60 border border-slate-800 rounded-xl p-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-200">Focus Active Ring (Inner)</span>
-                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-emerald-400">Shift+1</kbd>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-200">Focus Up Next Ring (Middle)</span>
-                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-sky-400">Shift+2</kbd>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-200">Focus Backlog Ring (Outer)</span>
-                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-indigo-400">Shift+3</kbd>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-200">Focus Critical Blocker Path</span>
-                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-rose-400">Shift+B</kbd>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-200">Toggle Orbital Clustering</span>
-                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-amber-400">Alt+C</kbd>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-200">Clear Isolation Filter</span>
-                            <kbd class="px-2 py-0.5 font-mono text-[11px] bg-slate-800 border border-slate-700 rounded text-slate-300">Esc</kbd>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="p-4 border-t border-slate-700/80 bg-slate-900/90 flex justify-end">
-                <button type="button" onclick="closeShortcutsModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-colors">
-                    Close (Esc)
-                </button>
             </div>
         </div>
     </div>
@@ -2169,7 +2137,7 @@
             <div class="p-4 border-b border-slate-700 flex justify-between items-center bg-slate-900/90 rounded-t-xl">
                 <div class="flex items-center gap-2">
                     <i class="fa-solid fa-flag-checkered text-indigo-400 text-lg"></i>
-                    <h2 class="text-base font-bold font-display text-white" id="sprint-modal-title">Sprint Orbit Ceremony</h2>
+                    <h2 class="text-base font-bold text-white" id="sprint-modal-title">Sprint Orbit Ceremony</h2>
                 </div>
                 <button type="button" onclick="closeSprintModal()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
@@ -2188,8 +2156,8 @@
                         <i class="fa-solid fa-palette text-sm"></i>
                     </div>
                     <div>
-                        <h2 class="text-base font-bold font-display text-white">Theme Studio & Visual Customizer</h2>
-                        <p class="text-[11px] text-slate-400">Immersive color themes, Omarchy presets, neurodivergent ergonomics, and custom palette builder.</p>
+                        <h2 class="text-base font-bold text-white">Theme Studio & Visual Customiser</h2>
+                        <p class="text-[11px] text-slate-400">Immersive colour themes, cosmic presets, neurodivergent ergonomics, and custom palette builder.</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeThemeStudioModal()" class="text-slate-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-slate-800">
@@ -2206,7 +2174,7 @@
                     <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i> Custom Palette Builder
                 </button>
                 <button type="button" id="theme-tab-omarchy" onclick="switchThemeStudioTab('omarchy')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white hover:bg-slate-800/80 border border-transparent flex items-center gap-1.5">
-                    <i class="fa-solid fa-terminal text-[11px]"></i> Omarchy Import / Sync
+                    <i class="fa-solid fa-terminal text-[11px]"></i> TOML Import
                 </button>
             </div>
 
@@ -2218,7 +2186,7 @@
                     <div class="flex items-center justify-between flex-wrap gap-2">
                         <div class="flex items-center gap-1.5 flex-wrap" id="theme-category-filter">
                             <button type="button" onclick="filterThemeCards('all')" id="theme-filter-all" class="text-[11px] font-bold px-2.5 py-1 rounded-md bg-sky-500/20 text-sky-400 border border-sky-500/40">All Themes</button>
-                            <button type="button" onclick="filterThemeCards('omarchy')" id="theme-filter-omarchy" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-white">Omarchy System</button>
+                            <button type="button" onclick="filterThemeCards('omarchy')" id="theme-filter-omarchy" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-white">Cosmic Presets</button>
                             <button type="button" onclick="filterThemeCards('neuro')" id="theme-filter-neuro" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-white">Neurodivergent & Sensory</button>
                             <button type="button" onclick="filterThemeCards('custom')" id="theme-filter-custom" class="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-white">Custom Themes</button>
                         </div>
@@ -2324,10 +2292,10 @@
                             <div class="pt-2 border-t border-slate-700/60">
                                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">Load Starting Preset</span>
                                 <div class="flex items-center gap-1.5 flex-wrap">
-                                    <button type="button" onclick="loadStartingPresetIntoBuilder('ristretto')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Ristretto</button>
-                                    <button type="button" onclick="loadStartingPresetIntoBuilder('catppuccin')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Catppuccin</button>
-                                    <button type="button" onclick="loadStartingPresetIntoBuilder('nord')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Nord</button>
-                                    <button type="button" onclick="loadStartingPresetIntoBuilder('everforest')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Everforest</button>
+                                    <button type="button" onclick="loadStartingPresetIntoBuilder('ristretto')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Espresso Nebula</button>
+                                    <button type="button" onclick="loadStartingPresetIntoBuilder('catppuccin')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Velvet Twilight</button>
+                                    <button type="button" onclick="loadStartingPresetIntoBuilder('nord')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Polar Icefield</button>
+                                    <button type="button" onclick="loadStartingPresetIntoBuilder('everforest')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Pine Canopy</button>
                                     <button type="button" onclick="loadStartingPresetIntoBuilder('sensorycalm')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Sensory Calm</button>
                                 </div>
                             </div>
@@ -2337,7 +2305,7 @@
                         <div class="flex flex-col items-center justify-between bg-slate-950/70 p-5 rounded-xl border border-slate-800" id="custom-builder-preview-box">
                             <div class="w-full flex items-center justify-between pb-2 border-b border-slate-800/80 text-xs text-slate-400">
                                 <span class="font-bold flex items-center gap-1.5"><i class="fa-solid fa-eye text-sky-400"></i> Live Orbital Preview</span>
-                                <span id="builder-preview-name" class="font-mono text-[11px] text-slate-300">Preview</span>
+                                <span id="builder-preview-name" class="text-[11px] font-medium text-slate-300">Preview</span>
                             </div>
                             
                             <div class="w-full flex-1 flex items-center justify-center p-2 min-h-[220px]">
@@ -2370,7 +2338,7 @@
                     </div>
                 </div>
 
-                <!-- TAB 3: OMARCHY IMPORT & SYNC -->
+                <!-- TAB 3: TOML PALETTE IMPORT -->
                 <div id="theme-panel-omarchy" class="hidden space-y-4">
                     <div class="bg-slate-900/60 p-5 rounded-xl border border-slate-700/70 space-y-4">
                         <div class="flex items-start gap-3">
@@ -2378,28 +2346,27 @@
                                 <i class="fa-solid fa-code-branch text-base"></i>
                             </div>
                             <div>
-                                <h3 class="text-sm font-bold text-white">Import Omarchy Theme (`colors.toml`)</h3>
-                                <p class="text-xs text-slate-400 mt-0.5">Paste the contents of any Omarchy theme's <code class="bg-slate-800 px-1 py-0.5 rounded text-sky-300 font-mono text-[11px]">colors.toml</code> from <code class="text-slate-300 font-mono text-[11px]">~/.config/omarchy/themes/&lt;name&gt;/colors.toml</code> or <code class="text-slate-300 font-mono text-[11px]">/usr/share/omarchy/themes/</code>. Apogee will parse the TOML and construct a full matching orbital theme instantly.</p>
+                                <h3 class="text-sm font-bold text-white">Import Theme Palette (<code class="font-mono text-sky-300">colors.toml</code>)</h3>
+                                <p class="text-xs text-slate-400 mt-0.5">Paste any terminal or desktop theme's <code class="bg-slate-800 px-1 py-0.5 rounded text-sky-300 font-mono text-[11px]">colors.toml</code> key-value configuration (<code class="text-slate-300 font-mono text-[11px]">accent</code>, <code class="text-slate-300 font-mono text-[11px]">background</code>, <code class="text-slate-300 font-mono text-[11px]">dark_background</code>, <code class="text-slate-300 font-mono text-[11px]">darker_background</code>). Apogee will parse the TOML and construct a matching orbital palette instantly.</p>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="quickApplyOmarchyRistretto()" class="px-3 py-1.5 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 text-xs font-bold transition-all flex items-center gap-1.5">
-                                <i class="fa-solid fa-mug-hot text-xs"></i> 1-Click: Sync with System Ristretto
+                                <i class="fa-solid fa-mug-hot text-xs"></i> 1-Click: Espresso Nebula Preset
                             </button>
-                            <span class="text-xs text-slate-500 italic">Detected active Omarchy theme on your system</span>
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold text-slate-300 mb-1">Custom Theme Label (Optional)</label>
-                            <input type="text" id="omarchy-import-name" placeholder="E.g., My Custom Ristretto" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white focus:border-sky-500 focus:outline-none transition-colors mb-2">
+                            <input type="text" id="omarchy-import-name" placeholder="E.g., Warm Espresso" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-1.5 text-xs text-white focus:border-sky-500 focus:outline-none transition-colors mb-2">
                             
                             <label class="block text-xs font-bold text-slate-300 mb-1">Paste `colors.toml` Content</label>
                             <textarea id="omarchy-toml-input" rows="6" placeholder="mode = &quot;dark&quot;&#10;accent = &quot;#f38d70&quot;&#10;background = &quot;#2c2525&quot;&#10;dark_background = &quot;#211b1b&quot;&#10;darker_background = &quot;#181414&quot;&#10;..." class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 font-mono text-xs text-emerald-400 placeholder:text-slate-600 focus:border-sky-500 focus:outline-none transition-colors shadow-inner"></textarea>
                         </div>
 
                         <div class="flex items-center justify-between pt-2 border-t border-slate-700/60">
-                            <span id="omarchy-import-status" class="text-xs text-slate-400 font-mono"></span>
+                            <span id="omarchy-import-status" class="text-xs text-slate-400"></span>
                             <button type="button" onclick="parseAndImportOmarchyToml()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-md transition-all flex items-center gap-1.5">
                                 <i class="fa-solid fa-file-import text-xs"></i> Parse & Save Theme
                             </button>
@@ -2421,7 +2388,7 @@
 
             <!-- Footer -->
             <div class="p-4 border-t border-slate-700/80 bg-slate-900/90 flex justify-between items-center shrink-0">
-                <span class="text-xs text-slate-400">Current active theme: <strong id="modal-footer-active-theme" class="text-sky-300 font-mono">Standard Cosmic</strong></span>
+                <span class="text-xs text-slate-400">Current active theme: <strong id="modal-footer-active-theme" class="text-sky-300 font-semibold">Standard Cosmic</strong></span>
                 <button type="button" onclick="closeThemeStudioModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition-colors">
                     Close (Esc)
                 </button>
@@ -2436,7 +2403,7 @@
             <div class="p-4 border-b border-slate-700 flex justify-between items-center bg-slate-900/90 no-print">
                 <div class="flex items-center gap-2">
                     <i class="fa-solid fa-file-invoice text-sky-400 text-lg"></i>
-                    <h2 class="text-base font-bold font-display text-white">Executive Mission Briefing</h2>
+                    <h2 class="text-base font-bold text-white">Executive Mission Briefing</h2>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="printBriefing()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow"><i class="fa-solid fa-print"></i> Print / PDF</button>
@@ -2456,7 +2423,7 @@
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </div>
                 <div>
-                    <h3 class="text-lg font-bold font-display text-white" id="delete-modal-title">Delete Item</h3>
+                    <h3 class="text-lg font-bold text-white" id="delete-modal-title">Delete Item</h3>
                     <p class="text-xs text-rose-200/70">This action cannot be fully undone.</p>
                 </div>
             </div>
@@ -2478,7 +2445,7 @@
                     <i class="fa-solid fa-rotate"></i>
                 </div>
                 <div>
-                    <h3 class="text-lg font-bold font-display text-white">Restore Workspace</h3>
+                    <h3 class="text-lg font-bold text-white">Restore Workspace</h3>
                     <p class="text-xs text-emerald-200/70">Overwrite current data</p>
                 </div>
             </div>
@@ -2501,7 +2468,7 @@
         <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeOeiHelp()"></div>
         <div class="relative bg-slate-900 border border-slate-600 rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
             <div class="p-5 border-b border-slate-700 flex justify-between items-center shrink-0 bg-slate-800/80 rounded-t-xl">
-                <h3 class="text-lg font-bold font-display text-white flex items-center gap-2"><i class="fa-solid fa-satellite text-slate-400"></i> The Orbital Effort Index (OEi)</h3>
+                <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-satellite text-slate-400"></i> The Orbital Effort Index (OEi)</h3>
                 <button onclick="closeOeiHelp()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-6 overflow-y-auto text-sm text-slate-300 space-y-6">
@@ -2550,7 +2517,7 @@
         <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeValueHelp()"></div>
         <div class="relative bg-slate-900 border border-slate-600 rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
             <div class="p-5 border-b border-slate-700 flex justify-between items-center shrink-0 bg-slate-800/80 rounded-t-xl">
-                <h3 class="text-lg font-bold font-display text-white flex items-center gap-2"><i class="fa-solid fa-circle-question text-slate-400"></i> Value Tracking</h3>
+                <h3 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-circle-question text-slate-400"></i> Value Tracking</h3>
                 <button onclick="closeValueHelp()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-6 overflow-y-auto text-sm text-slate-300 space-y-4">
@@ -2582,7 +2549,7 @@
                         <i class="fa-solid fa-code-merge"></i>
                     </span>
                     <div>
-                        <h3 class="text-sm font-bold text-white font-display">Satellite Update Conflict</h3>
+                        <h3 class="text-sm font-bold text-white">Satellite Update Conflict</h3>
                         <p class="text-xs text-slate-400">Simultaneous edits detected between your workspace and disk/Git.</p>
                     </div>
                 </div>

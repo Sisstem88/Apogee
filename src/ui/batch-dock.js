@@ -147,9 +147,10 @@ import { escapeHtml, showToast } from "../core/utils.js";
 
 if (typeof window !== "undefined") {
     window.updateSelectionUI = updateSelectionUI;
+    window.getActiveTargetTaskIds = getActiveTargetTaskIds;
     window.batchMovePhase = batchMovePhase;
     window.batchToggleStatus = batchToggleStatus;
     window.batchDeleteSelected = batchDeleteSelected;
     window.clearSelection = clearSelection;
 }
-export { updateSelectionUI, batchMovePhase, batchToggleStatus, batchDeleteSelected, clearSelection };
+export { updateSelectionUI, getActiveTargetTaskIds, batchMovePhase, batchToggleStatus, batchDeleteSelected, clearSelection };

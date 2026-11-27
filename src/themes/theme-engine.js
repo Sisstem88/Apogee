@@ -173,7 +173,7 @@ export function populateThemeDropdown() {
     syncPalettesWithCustomThemes();
     const allThemes = getAllThemes();
 
-    const omarchyGroup = [];
+    const studioGroup = [];
     const neuroGroup = [];
     const customGroup = [];
 
@@ -181,16 +181,16 @@ export function populateThemeDropdown() {
         const opt = `<option value="${t.id}">${escapeHtml(t.name)}</option>`;
         if (t.category === 'Custom Themes' || t.isCustom) {
             customGroup.push(opt);
-        } else if (t.category === 'Omarchy System') {
-            omarchyGroup.push(opt);
+        } else if (t.category === 'Cosmic Studio') {
+            studioGroup.push(opt);
         } else {
             neuroGroup.push(opt);
         }
     });
 
     let html = '';
-    if (omarchyGroup.length > 0) {
-        html += `<optgroup label="Omarchy System Presets">${omarchyGroup.join('')}</optgroup>`;
+    if (studioGroup.length > 0) {
+        html += `<optgroup label="Cosmic Studio Presets">${studioGroup.join('')}</optgroup>`;
     }
     if (neuroGroup.length > 0) {
         html += `<optgroup label="Neurodivergent & Sensory">${neuroGroup.join('')}</optgroup>`;

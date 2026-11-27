@@ -93,8 +93,8 @@ import { escapeHtml, showToast } from "../core/utils.js";
                 historyRows = state.sprintHistory.map(h => `
                     <tr class="border-t border-slate-700/60 text-xs">
                         <td class="px-3 py-2 font-bold text-white">Sprint ${h.number}</td>
-                        <td class="px-3 py-2 text-slate-400 font-mono text-[11px]">${h.startDate} → ${h.endDate}</td>
-                        <td class="px-3 py-2 font-bold text-emerald-400 font-mono">${h.completedPoints || h.velocity || 0} pts</td>
+                        <td class="px-3 py-2 text-slate-400 tabular-nums text-[11px]">${h.startDate} → ${h.endDate}</td>
+                        <td class="px-3 py-2 font-bold text-emerald-400 tabular-nums">${h.completedPoints || h.velocity || 0} pts</td>
                         <td class="px-3 py-2 text-slate-300">${h.completedCount || 0} done / ${h.rolloverCount || 0} carried</td>
                     </tr>
                 `).join('');
@@ -112,11 +112,11 @@ import { escapeHtml, showToast } from "../core/utils.js";
                                     <i class="fa-solid fa-pen text-[9px]"></i> Edit
                                 </button>
                             </div>
-                            <h3 class="text-lg font-bold font-display text-white">Sprint ${state.sprint.number}</h3>
+                            <h3 class="text-lg font-bold text-white">Sprint ${state.sprint.number}</h3>
                         </div>
                         <div class="text-right">
-                            <span class="text-xs font-mono text-slate-400">${state.sprint.startDate} to ${state.sprint.endDate}</span>
-                            <div class="text-xs font-bold text-sky-400 mt-0.5">${completedPoints} / ${totalPoints} OEi Points (${pct}%)</div>
+                            <span class="text-xs tabular-nums text-slate-400">${state.sprint.startDate} to ${state.sprint.endDate}</span>
+                            <div class="text-xs font-bold text-sky-400 mt-0.5 tabular-nums">${completedPoints} / ${totalPoints} OEi Points (${pct}%)</div>
                         </div>
                     </div>
 
@@ -126,15 +126,15 @@ import { escapeHtml, showToast } from "../core/utils.js";
 
                     <div class="grid grid-cols-3 gap-2 pt-1 text-center">
                         <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/70">
-                            <div class="text-xs font-bold text-emerald-400 font-mono text-base">${completed.length}</div>
+                            <div class="font-bold text-emerald-400 tabular-nums text-base">${completed.length}</div>
                             <div class="text-[10px] text-slate-400 uppercase font-semibold">Completed</div>
                         </div>
                         <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/70">
-                            <div class="text-xs font-bold text-sky-400 font-mono text-base">${inFlight.length}</div>
+                            <div class="font-bold text-sky-400 tabular-nums text-base">${inFlight.length}</div>
                             <div class="text-[10px] text-slate-400 uppercase font-semibold">In-Flight</div>
                         </div>
                         <div class="bg-slate-900/80 p-2 rounded-lg border border-slate-700/70">
-                            <div class="text-xs font-bold text-amber-400 font-mono text-base">${inFlightPoints}</div>
+                            <div class="font-bold text-amber-400 tabular-nums text-base">${inFlightPoints}</div>
                             <div class="text-[10px] text-slate-400 uppercase font-semibold">Rollover Pts</div>
                         </div>
                     </div>
@@ -156,7 +156,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
 
                 <div class="space-y-2 pt-2 border-t border-slate-700/80">
                     <div class="flex items-center justify-between">
-                        <h4 class="text-xs font-bold font-display text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                             <i class="fa-solid fa-timeline text-indigo-400"></i> Sprint History & Velocity Log
                         </h4>
                         ${state.sprintHistory.length > 0 ? `
@@ -298,7 +298,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { labels: { color: '#cbd5e1', font: { family: 'ui-sans-serif, system-ui' } } }
+                        legend: { labels: { color: '#cbd5e1', font: { family: "'Inter', ui-sans-serif, system-ui, sans-serif" } } }
                     },
                     scales: {
                         x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(51, 65, 85, 0.2)' } },

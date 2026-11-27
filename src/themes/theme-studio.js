@@ -1,5 +1,5 @@
 /**
- * Theme Studio Modal, Custom Theme Builder & Omarchy TOML Parser.
+ * Theme Studio Modal, Custom Theme Builder & TOML Palette Parser.
  */
 
 import { palettes } from "./palettes.js";
@@ -85,7 +85,7 @@ import { state } from "../core/state.js";
             let list = Object.values(allThemes);
 
             if (category === 'omarchy') {
-                list = list.filter(t => t.category === 'Omarchy System');
+                list = list.filter(t => t.category === 'Cosmic Studio');
             } else if (category === 'neuro') {
                 list = list.filter(t => t.category === 'Neurodivergent & Sensory');
             } else if (category === 'custom') {
@@ -108,8 +108,8 @@ import { state } from "../core/state.js";
                     badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500 text-slate-950 uppercase tracking-wider flex items-center gap-1 shrink-0"><i class="fa-solid fa-check text-[8px]"></i> Active</span>`;
                 } else if (isCustom) {
                     badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-950/80 text-purple-300 border border-purple-700/50 uppercase tracking-wider shrink-0">Custom</span>`;
-                } else if (t.category === 'Omarchy System') {
-                    badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-950/80 text-amber-300 border border-amber-700/50 uppercase tracking-wider shrink-0">Omarchy</span>`;
+                } else if (t.category === 'Cosmic Studio') {
+                    badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-950/80 text-amber-300 border border-amber-700/50 uppercase tracking-wider shrink-0">Cosmic</span>`;
                 } else {
                     badgeHtml = `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400 border border-slate-700 uppercase tracking-wider shrink-0">Sensory</span>`;
                 }
@@ -360,7 +360,7 @@ import { state } from "../core/state.js";
 
         function quickApplyOmarchyRistretto() {
             applyTheme('ristretto');
-            showToast('Applied Ristretto Omarchy theme!', 'fa-mug-hot', 'text-amber-400');
+            showToast('Applied Espresso Nebula theme!', 'fa-mug-hot', 'text-amber-400');
         }
 
         function parseAndImportOmarchyToml() {
@@ -385,8 +385,8 @@ import { state } from "../core/state.js";
                     }
                 });
 
-                const name = (customNameInput && customNameInput.value.trim()) || 'Omarchy Imported';
-                const id = 'omarchy_' + Date.now();
+                const name = (customNameInput && customNameInput.value.trim()) || 'Imported TOML Theme';
+                const id = 'toml_' + Date.now();
 
                 const bg = parsed.darker_background || parsed.dark_background || parsed.background || '#181414';
                 const sidebar = parsed.dark_background || parsed.background || '#211b1b';
@@ -417,7 +417,7 @@ import { state } from "../core/state.js";
                     borderHover: parsed.muted || `${core}80`,
                     accent,
                     taskStroke: inner,
-                    desc: 'Imported from Omarchy colors.toml'
+                    desc: 'Imported from colors.toml'
                 };
 
                 saveCustomThemes(customThemes);

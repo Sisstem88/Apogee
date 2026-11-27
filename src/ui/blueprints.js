@@ -169,7 +169,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
                                 </div>
                                 <span class="font-bold text-xs truncate ${isSelected ? 'text-white' : 'text-slate-200'}">${escapeHtml(t.name)}</span>
                             </div>
-                            <span class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded border ${orbitClass} shrink-0">
+                            <span class="text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border ${orbitClass} shrink-0">
                                 ${(t.phase || 'middle').toUpperCase()}
                             </span>
                         </div>
@@ -283,7 +283,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
                             <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
                                 <i class="fa-solid fa-gauge-high text-indigo-400"></i> Preset OEi Effort Score
                             </span>
-                            <span id="bp-oei-fib-badge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-indigo-950 text-indigo-300 border border-indigo-500/40">
+                            <span id="bp-oei-fib-badge" class="px-2.5 py-0.5 rounded-full text-xs tabular-nums font-bold bg-indigo-950 text-indigo-300 border border-indigo-500/40">
                                 ${currentFib} pts
                             </span>
                         </div>

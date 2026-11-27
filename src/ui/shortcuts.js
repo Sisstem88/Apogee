@@ -7,8 +7,8 @@ import { state } from "../core/state.js";
 import { escapeHtml, showToast } from "../core/utils.js";
 
 export function focusWorkspaceSearch() {
-    if (typeof window.isSidebarCollapsed !== 'undefined' && window.isSidebarCollapsed) {
-        if (typeof window.toggleSidebar === 'function') window.toggleSidebar(false);
+    if (typeof window.openTopbarPopover === 'function') {
+        window.openTopbarPopover('radar');
     }
     const searchInput = document.getElementById('workspace-search');
     if (searchInput) {
@@ -75,7 +75,10 @@ export function toggleSelectedTaskCompletion() {
 
 export function openSelectedTaskInspector() {
     const selectedTaskIds = window.selectedTaskIds || new Set();
-    if (selectedTaskIds.size === 0) return;
+    if (selectedTaskIds.size === 0) {
+        showToast("Click an Orbiter first (or press J/K), then press Enter.", "fa-hand-pointer", "text-amber-400");
+        return;
+    }
     const firstId = Array.from(selectedTaskIds)[0];
     const target = state.tasks.find(t => t.id === firstId);
     if (target && typeof window.openInspector === 'function') {
@@ -84,9 +87,15 @@ export function openSelectedTaskInspector() {
 }
 
 export function openSelectedTaskQuickHUD() {
-    const selectedTaskIds = window.selectedTaskIds || new Set();
-    if (selectedTaskIds.size === 0) return;
-    const firstId = Array.from(selectedTaskIds)[0];
+    const getTargetIds = (typeof window !== 'undefined') ? window.getActiveTargetTaskIds : null;
+    const targetIds = (typeof getTargetIds === 'function')
+        ? getTargetIds()
+        : (window.selectedTaskIds ? Array.from(window.selectedTaskIds) : []);
+    if (targetIds.length === 0) {
+        showToast("Click an Orbiter first (or press J/K), then press Space.", "fa-hand-pointer", "text-amber-400");
+        return;
+    }
+    const firstId = targetIds[0];
     const target = state.tasks.find(t => t.id === firstId);
     if (!target) return;
 
@@ -109,28 +118,27 @@ export function openSelectedTaskQuickHUD() {
 }
 
 export function isShortcutsOpen() {
-    const modal = document.getElementById('shortcuts-modal');
-    return modal && !modal.classList.contains('hidden');
+    return typeof window !== 'undefined' && typeof window.isPaletteOpen === 'function' ? window.isPaletteOpen() : false;
 }
 
 export function openShortcutsModal() {
-    const modal = document.getElementById('shortcuts-modal');
-    if (modal) modal.classList.remove('hidden');
+    if (typeof window !== 'undefined' && typeof window.openCommandPalette === 'function') {
+        window.openCommandPalette();
+    }
 }
 
 export function closeShortcutsModal() {
-    const modal = document.getElementById('shortcuts-modal');
-    if (modal) modal.classList.add('hidden');
+    if (typeof window !== 'undefined' && typeof window.closeCommandPalette === 'function') {
+        window.closeCommandPalette();
+    }
     if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === 'function') {
         document.activeElement.blur();
     }
 }
 
 export function toggleShortcutsModal() {
-    if (isShortcutsOpen()) {
-        closeShortcutsModal();
-    } else {
-        openShortcutsModal();
+    if (typeof window !== 'undefined' && typeof window.toggleCommandPalette === 'function') {
+        window.toggleCommandPalette();
     }
 }
 

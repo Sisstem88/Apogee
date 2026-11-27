@@ -1090,18 +1090,18 @@ let workspaceFilePaths = new Map();
                 if (curPath) {
                     const base = curPath.split('/').pop().split('\\').pop();
                     statusEl.innerHTML = `<i class="fa-solid fa-file-shield text-emerald-400"></i> ${escapeHtml(base)}`;
-                    statusEl.className = "mt-2 text-xs font-semibold text-emerald-400 flex items-center justify-center gap-1.5 truncate max-w-[180px]";
+                    statusEl.className = "text-xs font-semibold text-emerald-400 flex items-center gap-1.5 truncate max-w-[200px]";
                     statusEl.title = `Direct disk sync: ${curPath}`;
                     return;
                 }
                 const hasIdb = !!apogeeDB;
                 const storageLabel = hasIdb ? 'IndexedDB + Local' : 'Local Storage';
                 statusEl.innerHTML = `<i class="fa-solid ${hasIdb ? 'fa-database text-sky-400' : 'fa-hard-drive'}"></i> ${storageLabel} (Active)`;
-                statusEl.className = "mt-2 text-xs font-semibold text-green-400 flex items-center justify-center gap-2";
+                statusEl.className = "text-xs font-semibold text-green-400 flex items-center gap-1.5";
                 statusEl.title = "Workspace saved in browser database";
             } else {
                 statusEl.innerHTML = `<i class="fa-solid fa-memory"></i> Memory Mode (Not Saved)`;
-                statusEl.className = "mt-2 text-xs font-semibold text-amber-400 flex items-center justify-center gap-2";
+                statusEl.className = "text-xs font-semibold text-amber-400 flex items-center gap-1.5";
             }
         }
 

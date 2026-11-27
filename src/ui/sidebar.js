@@ -1,175 +1,231 @@
 /**
- * Sidebar Navigation, Collapsible Panels & State Persistence.
+ * Top-Bar Navigation Popovers & Backwards-Compatible Sidebar Bridge.
+ * Manages anchored dropdown popovers (Launch, Radar, Telemetry, Control),
+ * sub-tab switching, click-outside dismissal, and legacy sidebar API bridges.
  */
 
+import { state } from "../core/state.js";
 
-        /* --- SIDEBAR TOGGLE & PERSISTENCE --- */
-        let isSidebarCollapsed = false;
+let activeTopbarPopover = null; // 'launch' | 'radar' | 'telemetry' | 'control' | null
+let activeLaunchSubtab = 'task'; // 'task' | 'core'
+let activeControlSubtab = 'display'; // 'display' | 'workspace' | 'ai'
+let isSidebarCollapsed = true;
 
-        function toggleSidebar(forceState = null) {
-            if (forceState !== null) {
-                isSidebarCollapsed = forceState;
-            } else {
-                isSidebarCollapsed = !isSidebarCollapsed;
-            }
-            if (typeof window !== "undefined") {
-                window.isSidebarCollapsed = isSidebarCollapsed;
-            }
-            
-            const sidebar = document.getElementById('main-sidebar');
-            const toggleBtn = document.getElementById('sidebar-toggle-btn');
-            const toggleIcon = document.getElementById('sidebar-toggle-icon');
-            const listView = document.getElementById('list-view-container');
-            
-            if (isSidebarCollapsed) {
-                sidebar.classList.add('-translate-x-full');
-                toggleBtn.classList.remove('left-80', '-translate-x-1/2');
-                toggleBtn.classList.add('left-4', 'translate-x-0');
-                toggleIcon.className = 'fa-solid fa-bars text-xs';
-                toggleBtn.title = 'Expand Sidebar (Ctrl+B)';
-                if (listView) listView.classList.add('sidebar-collapsed');
-            } else {
-                sidebar.classList.remove('-translate-x-full');
-                toggleBtn.classList.remove('left-4', 'translate-x-0');
-                toggleBtn.classList.add('left-80', '-translate-x-1/2');
-                toggleIcon.className = 'fa-solid fa-chevron-left text-[11px]';
-                toggleBtn.title = 'Collapse Sidebar (Ctrl+B)';
-                if (listView) listView.classList.remove('sidebar-collapsed');
-            }
-            localStorage.setItem('apogee_sidebar_collapsed', isSidebarCollapsed ? 'true' : 'false');
-            
-            setTimeout(() => {
-                const isList = (typeof window !== 'undefined' && window.isListView);
-                if (!isList && typeof zoomToFit === 'function') {
-                    zoomToFit();
-                }
-            }, 320);
+const POPOVER_NAMES = ['launch', 'radar', 'telemetry', 'control'];
+
+function isTopbarPopoverOpen() {
+    return activeTopbarPopover !== null;
+}
+
+function positionTopbarPopover(name) {
+    const btn = document.getElementById(`topbar-tab-${name}`);
+    const pop = document.getElementById(`popover-${name}`);
+    if (!btn || !pop || typeof window === 'undefined') return;
+
+    const btnRect = btn.getBoundingClientRect();
+    const popWidth = pop.offsetWidth || 340;
+    const margin = 12;
+    const idealLeft = btnRect.left + (btnRect.width / 2) - (popWidth / 2);
+    const maxLeft = Math.max(margin, window.innerWidth - popWidth - margin);
+    const clampedLeft = Math.max(margin, Math.min(idealLeft, maxLeft));
+
+    pop.style.left = `${Math.round(clampedLeft)}px`;
+    pop.style.top = '58px';
+}
+
+function updateTelemetryPopoverPulse() {
+    const coresEl = document.getElementById('telemetry-pulse-cores');
+    const tasksEl = document.getElementById('telemetry-pulse-tasks');
+    const blockedEl = document.getElementById('telemetry-pulse-blocked');
+    if (!coresEl && !tasksEl && !blockedEl) return;
+
+    const visibleCores = (state.cores || []).filter(c => c.status !== 'Archived');
+    const activeTasks = (state.tasks || []).filter(t => t.status !== 'Archived' && t.status !== 'Completed' && t.status !== 'Cancelled');
+    const blockedCount = activeTasks.filter(t => t.status === 'Blocked' || (typeof window !== 'undefined' && typeof window.isTaskBlocked === 'function' && window.isTaskBlocked(t))).length;
+
+    if (coresEl) coresEl.textContent = String(visibleCores.length);
+    if (tasksEl) tasksEl.textContent = String(activeTasks.length);
+    if (blockedEl) blockedEl.textContent = String(blockedCount);
+}
+
+function syncControlPopoverWidgets() {
+    const toggle = document.getElementById('view-mode-toggle');
+    if (toggle) {
+        toggle.checked = !!(typeof window !== 'undefined' && window.isListView);
+    }
+    const orbitBtn = document.getElementById('radar-view-orbit-btn');
+    const listBtn = document.getElementById('radar-view-list-btn');
+    const isList = !!(typeof window !== 'undefined' && window.isListView);
+    if (orbitBtn) orbitBtn.classList.toggle('is-active', !isList);
+    if (listBtn) listBtn.classList.toggle('is-active', isList);
+}
+
+function openTopbarPopover(name) {
+    if (!POPOVER_NAMES.includes(name)) return;
+
+    POPOVER_NAMES.forEach(p => {
+        const popEl = document.getElementById(`popover-${p}`);
+        const tabEl = document.getElementById(`topbar-tab-${p}`);
+        const isTarget = (p === name);
+        if (popEl) popEl.classList.toggle('hidden', !isTarget);
+        if (tabEl) {
+            tabEl.classList.toggle('is-active', isTarget);
+            tabEl.setAttribute('aria-expanded', isTarget ? 'true' : 'false');
         }
+    });
 
-        /* --- SIDEBAR SECTIONS COLLAPSE & PERSISTENCE --- */
-        let sidebarSectionStates = {
-            workspace: false,
-            core: false,
-            task: false
-        };
+    activeTopbarPopover = name;
+    isSidebarCollapsed = false;
+    if (typeof window !== 'undefined') window.isSidebarCollapsed = false;
 
-        function getSidebarSectionElements(key) {
-            return {
-                header: document.querySelector(`[aria-controls="section-body-${key}"]`),
-                body: document.getElementById(`section-body-${key}`),
-                icon: document.getElementById(`section-icon-${key}`)
-            };
+    if (name === 'launch') {
+        if (typeof window !== 'undefined' && typeof window.updateCoreUILists === 'function') {
+            window.updateCoreUILists();
         }
+    } else if (name === 'telemetry') {
+        updateTelemetryPopoverPulse();
+    } else if (name === 'control' || name === 'radar') {
+        syncControlPopoverWidgets();
+    }
 
-        function toggleSidebarSection(key, forceState = null) {
-            if (!(key in sidebarSectionStates)) return;
-            const newState = forceState !== null ? forceState : !sidebarSectionStates[key];
-            sidebarSectionStates[key] = newState;
+    positionTopbarPopover(name);
+}
 
-            const { header, body, icon } = getSidebarSectionElements(key);
-            if (body) {
-                if (newState) {
-                    body.classList.remove('hidden');
-                } else {
-                    body.classList.add('hidden');
-                }
-            }
-            if (header) {
-                header.setAttribute('aria-expanded', newState ? 'true' : 'false');
-            }
-            if (icon) {
-                if (newState) {
-                    icon.classList.remove('collapsed');
-                    icon.classList.add('expanded');
-                } else {
-                    icon.classList.remove('expanded');
-                    icon.classList.add('collapsed');
-                }
-            }
-
-            if (key === 'workspace' && newState) {
-                const toggle = document.getElementById('view-mode-toggle');
-                if (toggle) {
-                    toggle.checked = !!(typeof window !== 'undefined' ? window.isListView : false);
-                }
-            }
-
-            if ((key === 'task' || key === 'core') && newState) {
-                if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
-                else if (typeof updateCoreUILists === 'function') updateCoreUILists();
-            }
-
-            try {
-                localStorage.setItem('apogee_sidebar_sections', JSON.stringify(sidebarSectionStates));
-            } catch(e) {}
-            updateToggleAllSectionsButton();
+function closeTopbarPopover() {
+    POPOVER_NAMES.forEach(p => {
+        const popEl = document.getElementById(`popover-${p}`);
+        const tabEl = document.getElementById(`topbar-tab-${p}`);
+        if (popEl) popEl.classList.add('hidden');
+        if (tabEl) {
+            tabEl.classList.remove('is-active');
+            tabEl.setAttribute('aria-expanded', 'false');
         }
+    });
+    activeTopbarPopover = null;
+    isSidebarCollapsed = true;
+    if (typeof window !== 'undefined') window.isSidebarCollapsed = true;
+}
 
-        function setSidebarSection(key, isOpen) {
-            toggleSidebarSection(key, isOpen);
-        }
+function toggleTopbarPopover(name) {
+    if (activeTopbarPopover === name) {
+        closeTopbarPopover();
+    } else {
+        openTopbarPopover(name);
+    }
+}
 
-        function toggleAllSidebarSections() {
-            const anyOpen = Object.values(sidebarSectionStates).some(val => val === true);
-            const targetState = !anyOpen;
-            ['workspace', 'core', 'task'].forEach(key => toggleSidebarSection(key, targetState));
-        }
+function switchLaunchSubtab(tab) {
+    activeLaunchSubtab = (tab === 'core') ? 'core' : 'task';
+    const taskBtn = document.getElementById('launch-subtab-task');
+    const coreBtn = document.getElementById('launch-subtab-core');
+    const taskPanel = document.getElementById('add-task-form');
+    const corePanel = document.getElementById('add-core-form');
 
-        function updateToggleAllSectionsButton() {
-            const icon = document.getElementById('toggle-all-sections-icon');
-            const label = document.getElementById('toggle-all-sections-label');
-            const btn = document.getElementById('toggle-all-sections-btn');
-            if (!icon || !label || !btn) return;
-            const anyOpen = Object.values(sidebarSectionStates).some(val => val === true);
-            if (anyOpen) {
-                icon.className = 'fa-solid fa-angles-up text-[9px] text-slate-400 group-hover:text-sky-400 transition-transform';
-                label.textContent = 'Collapse All';
-                btn.title = 'Collapse all sidebar sections';
-            } else {
-                icon.className = 'fa-solid fa-angles-down text-[9px] text-slate-400 group-hover:text-sky-400 transition-transform';
-                label.textContent = 'Expand All';
-                btn.title = 'Expand all sidebar sections';
+    if (taskBtn) taskBtn.classList.toggle('is-active', activeLaunchSubtab === 'task');
+    if (coreBtn) coreBtn.classList.toggle('is-active', activeLaunchSubtab === 'core');
+    if (taskPanel) taskPanel.classList.toggle('hidden', activeLaunchSubtab !== 'task');
+    if (corePanel) corePanel.classList.toggle('hidden', activeLaunchSubtab !== 'core');
+
+    if (typeof window !== 'undefined' && typeof window.updateCoreUILists === 'function') {
+        window.updateCoreUILists();
+    }
+}
+
+function switchControlSubtab(tab) {
+    activeControlSubtab = ['display', 'workspace', 'ai'].includes(tab) ? tab : 'display';
+    ['display', 'workspace', 'ai'].forEach(t => {
+        const btn = document.getElementById(`control-subtab-${t}`);
+        const panel = document.getElementById(`control-panel-${t}`);
+        if (btn) btn.classList.toggle('is-active', t === activeControlSubtab);
+        if (panel) panel.classList.toggle('hidden', t !== activeControlSubtab);
+    });
+    if (activeControlSubtab === 'display') {
+        syncControlPopoverWidgets();
+    }
+}
+
+/* --- Backwards-Compatible Sidebar Bridges (for existing shortcuts & E2E tests) --- */
+let sidebarSectionStates = { workspace: false, core: false, task: false };
+
+function toggleSidebar(forceState = null) {
+    const shouldOpen = forceState !== null ? !forceState : !isTopbarPopoverOpen();
+    if (shouldOpen) {
+        openTopbarPopover('radar');
+    } else {
+        closeTopbarPopover();
+    }
+}
+
+function toggleSidebarSection(key, forceState = null) {
+    if (!(key in sidebarSectionStates)) return;
+    const newState = forceState !== null ? forceState : !sidebarSectionStates[key];
+    sidebarSectionStates[key] = newState;
+
+    if (!newState) {
+        closeTopbarPopover();
+        return;
+    }
+
+    if (key === 'workspace') {
+        switchControlSubtab('display');
+        openTopbarPopover('control');
+    } else if (key === 'core') {
+        switchLaunchSubtab('core');
+        openTopbarPopover('launch');
+    } else if (key === 'task') {
+        switchLaunchSubtab('task');
+        openTopbarPopover('launch');
+    }
+}
+
+function setSidebarSection(key, isOpen) {
+    toggleSidebarSection(key, isOpen);
+}
+
+function toggleAllSidebarSections() {
+    if (isTopbarPopoverOpen()) {
+        closeTopbarPopover();
+    } else {
+        openTopbarPopover('control');
+    }
+}
+
+function initSidebar() {
+    if (typeof document === 'undefined') return;
+
+    switchLaunchSubtab('task');
+    switchControlSubtab('display');
+    syncControlPopoverWidgets();
+    closeTopbarPopover();
+
+    document.addEventListener('pointerdown', (e) => {
+        if (!activeTopbarPopover) return;
+        const target = e.target;
+        if (target && typeof target.closest === 'function') {
+            if (target.closest('#topbar-popovers-layer') || target.closest('.topbar-segmented-pill')) {
+                return;
             }
         }
+        closeTopbarPopover();
+    });
 
-        function initSidebarSections() {
-            try {
-                const saved = localStorage.getItem('apogee_sidebar_sections');
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    sidebarSectionStates = { ...sidebarSectionStates, ...parsed };
-                }
-            } catch(e) {}
-            
-            ['workspace', 'core', 'task'].forEach(key => {
-                toggleSidebarSection(key, sidebarSectionStates[key]);
-            });
-            updateToggleAllSectionsButton();
-
-            const viewToggle = document.getElementById('view-mode-toggle');
-            if (viewToggle) {
-                viewToggle.checked = !!(typeof window !== 'undefined' ? window.isListView : false);
+    if (typeof window !== 'undefined') {
+        window.addEventListener('resize', () => {
+            if (activeTopbarPopover) {
+                positionTopbarPopover(activeTopbarPopover);
             }
-
-            const taskTitleEl = document.getElementById('task-title');
-            if (taskTitleEl) {
-                taskTitleEl.addEventListener('focus', () => setSidebarSection('task', true));
-            }
-            const coreTitleEl = document.getElementById('core-title');
-            if (coreTitleEl) {
-                coreTitleEl.addEventListener('focus', () => setSidebarSection('core', true));
-            }
-        }
-
-        function initSidebar() {
-            if (localStorage.getItem('apogee_sidebar_collapsed') === 'true') {
-                toggleSidebar(true);
-            }
-            initSidebarSections();
-        }
-
+        });
+    }
+}
 
 if (typeof window !== "undefined") {
+    window.openTopbarPopover = openTopbarPopover;
+    window.closeTopbarPopover = closeTopbarPopover;
+    window.toggleTopbarPopover = toggleTopbarPopover;
+    window.isTopbarPopoverOpen = isTopbarPopoverOpen;
+    window.switchLaunchSubtab = switchLaunchSubtab;
+    window.switchControlSubtab = switchControlSubtab;
+    window.updateTelemetryPopoverPulse = updateTelemetryPopoverPulse;
     window.toggleSidebar = toggleSidebar;
     window.toggleSidebarSection = toggleSidebarSection;
     window.setSidebarSection = setSidebarSection;
@@ -180,6 +236,13 @@ if (typeof window !== "undefined") {
 export {
     isSidebarCollapsed,
     sidebarSectionStates,
+    openTopbarPopover,
+    closeTopbarPopover,
+    toggleTopbarPopover,
+    isTopbarPopoverOpen,
+    switchLaunchSubtab,
+    switchControlSubtab,
+    updateTelemetryPopoverPulse,
     toggleSidebar,
     toggleSidebarSection,
     setSidebarSection,

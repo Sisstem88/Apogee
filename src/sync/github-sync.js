@@ -119,66 +119,65 @@ function getCurrentWsName() {
 
 let justSyncedTimer = null;
 
+const GITHUB_ICON_BASE_CLASS = "w-7 h-7 rounded-full flex items-center justify-center border transition-all cursor-pointer shadow-sm shrink-0";
+
 /**
- * Update Top-Bar GitHub Sync Badge UI
+ * Update Top-Bar GitHub Sync Icon Badge UI (icon-only circular perimeter indicator).
  */
 export function updateGitHubSyncBadge(status = null, detail = '') {
     const badge = document.getElementById('github-sync-badge');
-    const label = document.getElementById('github-sync-label');
-    const dot = document.getElementById('github-sync-dot');
-    if (!badge || !label || !dot) return;
+    if (!badge) return;
 
     const currentWs = getCurrentWsName();
     const cfg = getWorkspaceRepoConfig(currentWs);
     const token = getGitHubToken();
 
     if (!token || !cfg) {
-        label.textContent = "Connect Team";
-        dot.className = "w-1.5 h-1.5 rounded-full bg-slate-500";
         badge.title = "No GitHub repository linked to this workspace. Click to connect your team repository.";
-        badge.className = "px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-400 hover:text-sky-300 hover:bg-slate-700 text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer";
+        badge.className = `${GITHUB_ICON_BASE_CLASS} bg-slate-800/80 border-slate-700 text-slate-400 hover:text-sky-300 hover:bg-slate-700/80`;
         return;
     }
 
     const shortRepo = `${cfg.owner}/${cfg.repo}`;
 
     if (!navigator.onLine) {
-        label.textContent = `Offline`;
-        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse";
-        badge.title = `Offline: Changes are saved locally and will auto-push to ${shortRepo} when reconnected.`;
-        badge.className = "px-2 py-0.5 rounded-full bg-amber-950/80 border border-amber-500/50 text-amber-300 hover:bg-amber-900 text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer";
+        badge.title = `Offline: Changes saved locally and queued for ${shortRepo}:${cfg.branch}`;
+        badge.className = `${GITHUB_ICON_BASE_CLASS} bg-amber-950/60 border-amber-500/55 text-amber-300 hover:bg-amber-900/70`;
         return;
     }
 
-    if (status === 'syncing') {
-        label.textContent = detail || "Syncing...";
-        dot.className = "w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping";
-        badge.title = `Syncing with GitHub (${shortRepo}:${cfg.branch})`;
-        badge.className = "px-2 py-0.5 rounded-full bg-sky-950/80 border border-sky-500/50 text-sky-300 text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer";
-    } else if (status === 'pending') {
-        label.textContent = detail || "Pending Push";
-        dot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
-        badge.title = `Local changes queued for auto-push to ${shortRepo}:${cfg.branch}`;
-        badge.className = "px-2 py-0.5 rounded-full bg-slate-800/90 border border-amber-500/40 text-amber-300 text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer";
-    } else if (status === 'synced') {
-        label.textContent = "Synced ✓";
-        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
-        badge.title = `Successfully synced with ${shortRepo}:${cfg.branch}`;
-        badge.className = "px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-500/50 text-emerald-300 text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer";
+    const stateConfig = {
+        syncing: {
+            cls: "bg-sky-950/75 border-sky-400/80 text-sky-300 github-sync-glow",
+            title: `${detail || 'Syncing'} — GitHub (${shortRepo}:${cfg.branch})`
+        },
+        pending: {
+            cls: "bg-amber-950/60 border-amber-500/55 text-amber-300 hover:bg-amber-900/70",
+            title: `Pending push (${detail || 'queued'}) — ${shortRepo}:${cfg.branch}`
+        },
+        synced: {
+            cls: "bg-emerald-950/75 border-emerald-400/80 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.45)]",
+            title: `Synced with GitHub: ${shortRepo}:${cfg.branch}`
+        },
+        error: {
+            cls: "bg-rose-950/75 border-rose-500/75 text-rose-300 hover:bg-rose-900/70 shadow-[0_0_8px_rgba(244,63,94,0.35)]",
+            title: `GitHub Sync Issue: ${detail || 'Unknown error'}. Click to inspect.`
+        },
+        idle: {
+            cls: "bg-slate-800/85 border-emerald-500/45 text-emerald-300 hover:text-white hover:border-emerald-400/75 hover:bg-slate-700/80",
+            title: `Connected to GitHub: ${shortRepo}:${cfg.branch} (Click to Sync / View Activity)`
+        }
+    };
+
+    const picked = stateConfig[status] || stateConfig.idle;
+    badge.title = picked.title;
+    badge.className = `${GITHUB_ICON_BASE_CLASS} ${picked.cls}`;
+
+    if (status === 'synced') {
         if (justSyncedTimer) clearTimeout(justSyncedTimer);
         justSyncedTimer = setTimeout(() => {
             updateGitHubSyncBadge();
         }, 2500);
-    } else if (status === 'error') {
-        label.textContent = detail ? (detail.length > 18 ? "Sync Issue" : detail) : "Sync Issue";
-        dot.className = "w-1.5 h-1.5 rounded-full bg-rose-400";
-        badge.title = `GitHub Sync Error: ${detail || 'Unknown error'}. Click to inspect.`;
-        badge.className = "px-2 py-0.5 rounded-full bg-rose-950/80 border border-rose-500/50 text-rose-300 hover:bg-rose-900 text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer";
-    } else {
-        label.textContent = shortRepo;
-        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
-        badge.title = `Synced with GitHub: ${shortRepo}:${cfg.branch} (Click to Sync / View Activity)`;
-        badge.className = "px-2 py-0.5 rounded-full bg-slate-800/90 border border-emerald-500/40 text-emerald-300 hover:text-white hover:bg-slate-700 text-[10px] font-bold flex items-center gap-1.5 transition-all cursor-pointer";
     }
 }
 
@@ -601,7 +600,7 @@ export function renderActivityFeed() {
                         ${item.avatar ? `<img src="${escapeHtml(item.avatar)}" class="w-5 h-5 rounded-full ring-1 ring-slate-700">` : `<span class="w-5 h-5 rounded-full bg-slate-800 text-[10px] font-bold text-slate-300 flex items-center justify-center">${escapeHtml((item.author || 'T')[0].toUpperCase())}</span>`}
                         <span class="font-bold text-slate-200">${escapeHtml(item.author || 'Teammate')}</span>
                     </div>
-                    <span class="text-[10px] text-slate-500 font-mono">${dateStr}</span>
+                    <span class="text-[10px] text-slate-500 tabular-nums">${dateStr}</span>
                 </div>
                 <div class="flex items-center gap-1.5 text-[11px] text-slate-300 pl-7">
                     <i class="fa-solid ${icon} text-[10px]"></i>
@@ -715,7 +714,7 @@ export function renderGitHubAuthStatusUI() {
                     <div class="text-xs font-bold text-white flex items-center gap-2">
                         <i class="fa-brands fa-github text-sky-400 text-sm"></i> Connect GitHub Account
                     </div>
-                    <span class="text-[10px] text-slate-400 font-mono">Team Database</span>
+                    <span class="text-[10px] text-slate-400 font-medium">Team Database</span>
                 </div>
 
                 <!-- Celestial Tabs: Token vs Device Code -->
@@ -772,7 +771,7 @@ export function renderGitHubAuthStatusUI() {
                                 If your team or company has a registered GitHub OAuth App, paste the Client ID below to log in via an 8-character browser code:
                             </p>
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-1 font-mono uppercase tracking-wider">OAuth Client ID</label>
+                                <label class="block text-[10px] text-slate-400 mb-1 font-semibold uppercase tracking-wider">OAuth Client ID</label>
                                 <div class="flex gap-2">
                                     <input type="text" id="gh-device-client-id" value="${escapeHtml(savedClientId)}" placeholder="e.g. Ov23li... or Iv1.xxx" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:border-sky-500 focus:outline-none font-mono">
                                     <button type="button" onclick="requestGitHubDeviceCodeAction()" id="btn-request-device-code" class="px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-lg transition-colors shadow cursor-pointer flex items-center gap-1.5 shrink-0" ${isRequestingDeviceCode ? 'disabled' : ''}>
