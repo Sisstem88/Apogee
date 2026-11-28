@@ -7,16 +7,16 @@ function resolveChromeExecutable() {
         process.env.CHROME_PATH,
         process.env.PUPPETEER_EXECUTABLE_PATH,
         '/usr/bin/chromium',
-        '/usr/bin/chromium-browser',
         '/usr/bin/google-chrome',
-        '/usr/bin/google-chrome-stable'
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/chromium-browser'
     ].filter(Boolean);
 
     for (const c of candidates) {
         if (fs.existsSync(c)) return c;
     }
 
-    for (const bin of ['chromium', 'chromium-browser', 'google-chrome', 'chrome']) {
+    for (const bin of ['chromium', 'google-chrome', 'google-chrome-stable', 'chromium-browser', 'chrome']) {
         try {
             const found = execSync(`command -v ${bin}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
             if (found) return found;
