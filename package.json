@@ -1,22 +1,30 @@
 {
-  "name": "apogee-desktop",
-  "private": true,
+  "name": "apogee-root",
   "version": "1.1.0",
+  "description": "A spatial project and sprint planner that runs locally on your desktop — offline and free.",
+  "repository": "https://github.com/AnxAnd/Apogee",
+  "private": true,
   "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "desktop": "tauri dev",
-    "build:desktop": "tauri build --no-bundle",
-    "tauri": "tauri",
-    "test": "node test/test-desktop-link.cjs && node test/test-core-accretion.cjs && node test/test-workspace-isolation.cjs && node test/test-e2e.cjs && node test/test-cli.cjs && node test/test-git-sync.cjs && node test/test-github-team-sync.cjs && node test/test-inspector-rich-spec.cjs && node test/test-bug-fixes.cjs"
+    "dev": "npm --workspace @apogee/desktop run dev",
+    "dev:desktop": "npm --workspace @apogee/desktop run desktop",
+    "desktop": "npm --workspace @apogee/desktop run desktop",
+    "build": "npm --workspace @apogee/desktop run build",
+    "build:desktop": "npm --workspace @apogee/desktop run build:desktop",
+    "preview": "npm --workspace @apogee/desktop run preview",
+    "cli": "node packages/cli/bin/apogee-cli.cjs",
+    "test:rust": "npm --workspace @apogee/desktop run test:rust",
+    "test:cli": "npm --workspace @apogee/cli test",
+    "test": "npm --workspace @apogee/desktop test"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@tauri-apps/api": "^2.2.0",
     "@tauri-apps/plugin-dialog": "^2.7.3",
-    "@tauri-apps/plugin-fs": "^2.5.2",
     "chart.js": "^4.5.1",
     "d3": "^7.9.0",
     "jszip": "^3.10.2"

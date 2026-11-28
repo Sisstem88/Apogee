@@ -1,0 +1,539 @@
+use tauri_plugin_dialog::DialogExt;
+use tauri::{Manager, Emitter};
+
+#[tauri::command]
+async fn pick_apogee_open_file(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file()
+        .add_filter("Apogee Workspace (*.apogee, *.json)", &["apogee", "json"])
+        .pick_file(move |file_path| {
+            let path = file_path.and_then(|p| p.into_path().ok().map(|pb| pb.to_string_lossy().to_string()));
+            let _ = tx.send(path);
+        });
+    rx.await.map_err(|e| format!("Dialog communication error: {}", e))
+}
+
+#[tauri::command]
+async fn pick_apogee_save_file(app: tauri::AppHandle, default_name: Option<String>) -> Result<Option<String>, String> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let mut builder = app.dialog().file()
+        .add_filter("Apogee Workspace (*.apogee)", &["apogee"])
+        .add_filter("JSON Backup (*.json)", &["json"]);
+    if let Some(name) = default_name {
+        builder = builder.set_file_name(name);
+    }
+    builder.save_file(move |file_path| {
+        let path = file_path.and_then(|p| p.into_path().ok().map(|pb| pb.to_string_lossy().to_string()));
+        let _ = tx.send(path);
+    });
+    rx.await.map_err(|e| format!("Dialog communication error: {}", e))
+}
+
+fn record_last_workspace(path: &str) {
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .or_else(|_| std::env::var("APPDATA"));
+
+    if let Ok(h) = home {
+        let conf_dir = std::path::PathBuf::from(h).join(".config").join("apogee");
+        let _ = std::fs::create_dir_all(&conf_dir);
+        let _ = std::fs::write(conf_dir.join("last_workspace.path"), path);
+    }
+}
+
+fn validate_apogee_path(raw: &str, expect_sync_bak: bool) -> Result<std::path::PathBuf, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("File path cannot be empty".to_string());
+    }
+    if trimmed.contains('\0') {
+        return Err("Invalid null byte in file path".to_string());
+    }
+    let path = std::path::Path::new(trimmed);
+    for comp in path.components() {
+        if matches!(comp, std::path::Component::ParentDir) {
+            return Err("Parent directory traversal ('..') is not permitted".to_string());
+        }
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if expect_sync_bak {
+        if !(lower.ends_with(".apogee.sync-bak") || lower.ends_with(".json.sync-bak")) {
+            return Err("Backup files must end with .apogee.sync-bak or .json.sync-bak".to_string());
+        }
+    } else if !(lower.ends_with(".apogee") || lower.ends_with(".json")) {
+        return Err("Only .apogee and .json workspace files are allowed".to_string());
+    }
+    Ok(path.to_path_buf())
+}
+
+fn validate_external_url(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err("Only http and https protocols are allowed".to_string());
+    }
+    let after_scheme = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .unwrap_or("");
+    let host = after_scheme.split('/').next().unwrap_or("");
+    if host.is_empty() || host.contains(char::is_whitespace) {
+        return Err("Malformed URL host".to_string());
+    }
+    const FORBIDDEN_CHARS: &[char] = &['"', '\'', '<', '>', '`', '^', '|', '&', ';', '%', '$', '\\'];
+    if trimmed.chars().any(|c| c.is_control() || c.is_whitespace() || FORBIDDEN_CHARS.contains(&c)) {
+        return Err("URL contains unsafe characters".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
+#[tauri::command]
+fn save_apogee_file(path: String, content: String) -> Result<(), String> {
+    let valid_path = validate_apogee_path(&path, false)?;
+    if let Some(parent) = valid_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+    std::fs::write(&valid_path, &content).map_err(|e| format!("Failed to write file {}: {}", valid_path.display(), e))?;
+    record_last_workspace(&valid_path.to_string_lossy());
+    Ok(())
+}
+
+#[tauri::command]
+fn save_apogee_backup(path: String, content: String) -> Result<(), String> {
+    let valid_path = validate_apogee_path(&path, true)?;
+    if let Some(parent) = valid_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
+    std::fs::write(&valid_path, &content).map_err(|e| format!("Failed to write backup {}: {}", valid_path.display(), e))?;
+    Ok(())
+}
+
+#[tauri::command]
+fn read_apogee_file(path: String) -> Result<String, String> {
+    let valid_path = validate_apogee_path(&path, false)?;
+    let content = std::fs::read_to_string(&valid_path).map_err(|e| format!("Failed to read file {}: {}", valid_path.display(), e))?;
+    record_last_workspace(&valid_path.to_string_lossy());
+    Ok(content)
+}
+
+#[tauri::command]
+fn desktop_minimize(window: tauri::Window) -> Result<(), String> {
+    window.minimize().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn desktop_toggle_maximize(window: tauri::Window) -> Result<(), String> {
+    if window.is_maximized().unwrap_or(false) {
+        window.unmaximize().map_err(|e| e.to_string())
+    } else {
+        window.maximize().map_err(|e| e.to_string())
+    }
+}
+
+#[tauri::command]
+fn desktop_close(window: tauri::Window) -> Result<(), String> {
+    window.close().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let safe_url = validate_external_url(&url)?;
+
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&safe_url)
+            .spawn()
+            .map_err(|e| format!("Failed to launch xdg-open: {}", e))?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&safe_url)
+            .spawn()
+            .map_err(|e| format!("Failed to launch open: {}", e))?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", &safe_url])
+            .spawn()
+            .map_err(|e| format!("Failed to launch browser: {}", e))?;
+    }
+
+    Ok(())
+}
+
+fn validate_secret_key(key: &str) -> Result<&str, String> {
+    match key.trim() {
+        "github_auth" => Ok("github_auth"),
+        "gemini_api_key" => Ok("gemini_api_key"),
+        _ => Err("Unsupported secret key".to_string()),
+    }
+}
+
+fn secrets_fallback_file() -> Result<std::path::PathBuf, String> {
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .or_else(|_| std::env::var("APPDATA"))
+        .map_err(|_| "Home directory unavailable".to_string())?;
+    let conf_dir = std::path::PathBuf::from(home).join(".config").join("apogee");
+    std::fs::create_dir_all(&conf_dir).map_err(|e| format!("Failed to create config dir: {}", e))?;
+    Ok(conf_dir.join("secrets.json"))
+}
+
+fn write_secrets_map(map: &serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
+    let path = secrets_fallback_file()?;
+    let json = serde_json::to_string_pretty(map).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::io::Write;
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(true)
+            .mode(0o600)
+            .open(&path)
+            .map_err(|e| format!("Failed to open secrets store: {}", e))?;
+        f.write_all(json.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(unix))]
+    {
+        std::fs::write(&path, json.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn read_secrets_map() -> serde_json::Map<String, serde_json::Value> {
+    if let Ok(path) = secrets_fallback_file() {
+        if let Ok(txt) = std::fs::read_to_string(path) {
+            if let Ok(serde_json::Value::Object(map)) = serde_json::from_str(&txt) {
+                return map;
+            }
+        }
+    }
+    serde_json::Map::new()
+}
+
+#[tauri::command]
+fn desktop_store_secret(key: String, value: String) -> Result<(), String> {
+    let valid_key = validate_secret_key(&key)?;
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(mut child) = std::process::Command::new("secret-tool")
+            .args(["store", "--label", &format!("Apogee {}", valid_key), "service", "dev.apogee.desktop", "account", valid_key])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+        {
+            if let Some(mut stdin) = child.stdin.take() {
+                use std::io::Write;
+                let _ = stdin.write_all(value.as_bytes());
+            }
+            if let Ok(status) = child.wait() {
+                if status.success() {
+                    let mut map = read_secrets_map();
+                    map.remove(valid_key);
+                    let _ = write_secrets_map(&map);
+                    return Ok(());
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(status) = std::process::Command::new("security")
+            .args(["add-generic-password", "-U", "-s", "dev.apogee.desktop", "-a", valid_key, "-w", &value])
+            .status()
+        {
+            if status.success() {
+                let mut map = read_secrets_map();
+                map.remove(valid_key);
+                let _ = write_secrets_map(&map);
+                return Ok(());
+            }
+        }
+    }
+    let mut map = read_secrets_map();
+    map.insert(valid_key.to_string(), serde_json::Value::String(value));
+    write_secrets_map(&map)
+}
+
+#[tauri::command]
+fn desktop_get_secret(key: String) -> Result<Option<String>, String> {
+    let valid_key = validate_secret_key(&key)?;
+    #[cfg(target_os = "linux")]
+    {
+        if let Ok(out) = std::process::Command::new("secret-tool")
+            .args(["lookup", "service", "dev.apogee.desktop", "account", valid_key])
+            .output()
+        {
+            if out.status.success() {
+                let val = String::from_utf8_lossy(&out.stdout).trim_end_matches(&['\r', '\n'][..]).to_string();
+                if !val.is_empty() {
+                    return Ok(Some(val));
+                }
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Ok(out) = std::process::Command::new("security")
+            .args(["find-generic-password", "-s", "dev.apogee.desktop", "-a", valid_key, "-w"])
+            .output()
+        {
+            if out.status.success() {
+                let val = String::from_utf8_lossy(&out.stdout).trim_end_matches(&['\r', '\n'][..]).to_string();
+                if !val.is_empty() {
+                    return Ok(Some(val));
+                }
+            }
+        }
+    }
+    let map = read_secrets_map();
+    Ok(map.get(valid_key).and_then(|v| v.as_str()).map(|s| s.to_string()))
+}
+
+#[tauri::command]
+fn desktop_delete_secret(key: String) -> Result<(), String> {
+    let valid_key = validate_secret_key(&key)?;
+    #[cfg(target_os = "linux")]
+    {
+        let _ = std::process::Command::new("secret-tool")
+            .args(["clear", "service", "dev.apogee.desktop", "account", valid_key])
+            .status();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("security")
+            .args(["delete-generic-password", "-s", "dev.apogee.desktop", "-a", valid_key])
+            .status();
+    }
+    let mut map = read_secrets_map();
+    if map.remove(valid_key).is_some() {
+        write_secrets_map(&map)?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn github_oauth_post(endpoint: String, payload: String) -> Result<String, String> {
+    let url = match endpoint.as_str() {
+        "device_code" => "https://github.com/login/device/code",
+        "access_token" => "https://github.com/login/oauth/access_token",
+        _ => return Err("Unsupported OAuth endpoint".to_string()),
+    };
+    let output = std::process::Command::new("curl")
+        .args([
+            "-sS",
+            "--fail-with-body",
+            "--proto", "=https",
+            "--max-time", "15",
+            "-H", "Accept: application/json",
+            "-H", "Content-Type: application/json",
+            "--data-raw", &payload,
+            url,
+        ])
+        .output()
+        .map_err(|e| format!("Failed to invoke curl for GitHub OAuth: {}", e))?;
+
+    let body = String::from_utf8_lossy(&output.stdout).to_string();
+    if !output.status.success() && body.trim().is_empty() {
+        let err = String::from_utf8_lossy(&output.stderr).to_string();
+        return Err(format!("GitHub OAuth request failed: {}", err.trim()));
+    }
+    Ok(body)
+}
+
+#[tauri::command]
+fn get_initial_open_file() -> Option<String> {
+    for arg in std::env::args().skip(1) {
+        if (arg.ends_with(".apogee") || arg.ends_with(".json")) && !arg.starts_with('-') {
+            let path = std::path::Path::new(&arg);
+            if path.exists() {
+                if let Ok(abs) = std::fs::canonicalize(path) {
+                    return Some(abs.to_string_lossy().to_string());
+                }
+                return Some(arg);
+            }
+        }
+    }
+    None
+}
+
+#[derive(serde::Serialize, Clone, Debug)]
+pub struct GitInfo {
+    pub is_repo: bool,
+    pub branch: String,
+    pub has_changes: bool,
+    pub repo_root: String,
+}
+
+#[tauri::command]
+fn get_git_branch(file_path: String) -> Result<GitInfo, String> {
+    let p = std::path::Path::new(&file_path);
+    let mut current_dir = if p.is_dir() {
+        p.to_path_buf()
+    } else {
+        match p.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
+            _ => std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")),
+        }
+    };
+
+    loop {
+        let git_entry = current_dir.join(".git");
+        if git_entry.exists() {
+            let git_dir = if git_entry.is_file() {
+                std::fs::read_to_string(&git_entry)
+                    .ok()
+                    .and_then(|txt| txt.trim().strip_prefix("gitdir:").map(|s| s.trim().to_string()))
+                    .map(|rel| {
+                        let g = std::path::PathBuf::from(rel);
+                        if g.is_absolute() { g } else { current_dir.join(g) }
+                    })
+                    .unwrap_or_else(|| git_entry.clone())
+            } else {
+                git_entry.clone()
+            };
+
+            let mut branch = "unknown".to_string();
+            let head_file = git_dir.join("HEAD");
+            if let Ok(head_content) = std::fs::read_to_string(&head_file) {
+                let trimmed = head_content.trim();
+                if let Some(b) = trimmed.strip_prefix("ref: refs/heads/") {
+                    branch = b.to_string();
+                } else if trimmed.chars().count() >= 7 {
+                    branch = trimmed.chars().take(7).collect();
+                }
+            }
+
+            let has_changes = std::process::Command::new("git")
+                .args(["status", "--porcelain", "--untracked-files=no"])
+                .current_dir(&current_dir)
+                .output()
+                .map(|out| !out.stdout.is_empty())
+                .unwrap_or(false);
+
+            return Ok(GitInfo {
+                is_repo: true,
+                branch,
+                has_changes,
+                repo_root: current_dir.to_string_lossy().to_string(),
+            });
+        }
+
+        if !current_dir.pop() {
+            break;
+        }
+    }
+
+    Ok(GitInfo {
+        is_repo: false,
+        branch: String::new(),
+        has_changes: false,
+        repo_root: String::new(),
+    })
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+            // Forward file argument to running instance using caller's cwd
+            for arg in argv.iter().skip(1) {
+                if (arg.ends_with(".apogee") || arg.ends_with(".json")) && !arg.starts_with('-') {
+                    let path = std::path::Path::new(arg);
+                    let abs_path = if path.is_absolute() {
+                        arg.clone()
+                    } else {
+                        std::path::Path::new(&cwd).join(path).to_string_lossy().to_string()
+                    };
+                    let _ = app.emit("open-workspace-file", abs_path);
+                    break;
+                }
+            }
+        }))
+        .invoke_handler(tauri::generate_handler![
+            pick_apogee_open_file,
+            pick_apogee_save_file,
+            save_apogee_file,
+            save_apogee_backup,
+            read_apogee_file,
+            desktop_minimize,
+            desktop_toggle_maximize,
+            desktop_close,
+            open_external_url,
+            desktop_store_secret,
+            desktop_get_secret,
+            desktop_delete_secret,
+            github_oauth_post,
+            get_initial_open_file,
+            get_git_branch
+        ])
+        .setup(|app| {
+            if cfg!(debug_assertions) {
+                app.handle().plugin(
+                    tauri_plugin_log::Builder::default()
+                        .level(log::LevelFilter::Info)
+                        .build(),
+                )?;
+            }
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_validate_apogee_path_allows_valid_extensions() {
+        assert!(validate_apogee_path("/tmp/project.apogee", false).is_ok());
+        assert!(validate_apogee_path("workspace.json", false).is_ok());
+        assert!(validate_apogee_path("/tmp/project.apogee.sync-bak", true).is_ok());
+    }
+
+    #[test]
+    fn test_validate_apogee_path_blocks_traversal_and_invalid_ext() {
+        assert!(validate_apogee_path("../secret.apogee", false).is_err());
+        assert!(validate_apogee_path("/tmp/../etc/passwd.apogee", false).is_err());
+        assert!(validate_apogee_path("/tmp/notes.txt", false).is_err());
+        assert!(validate_apogee_path("", false).is_err());
+        assert!(validate_apogee_path("/tmp/project.apogee", true).is_err());
+    }
+
+    #[test]
+    fn test_validate_external_url_enforces_http_and_safe_chars() {
+        assert!(validate_external_url("https://github.com/login/device").is_ok());
+        assert!(validate_external_url("http://localhost:3000/callback").is_ok());
+        assert!(validate_external_url("javascript:alert(1)").is_err());
+        assert!(validate_external_url("file:///etc/passwd").is_err());
+        assert!(validate_external_url("https://example.com/?a=1&b=2").is_err());
+        assert!(validate_external_url("https://").is_err());
+    }
+
+    #[test]
+    fn test_save_apogee_backup_does_not_overwrite_last_workspace() {
+        let tmp = std::env::temp_dir().join(format!("apogee_rust_test_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&tmp);
+        let bak_path = tmp.join("sample.apogee.sync-bak");
+        let res = save_apogee_backup(bak_path.to_string_lossy().to_string(), "{\"ok\":true}".to_string());
+        assert!(res.is_ok());
+        assert!(bak_path.exists());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+}

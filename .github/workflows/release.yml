@@ -46,14 +46,26 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci || npm install
 
+      - name: Build Standalone Offline Bundle (apogee.html)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: npm run build
+
       - name: Build Tauri Desktop Apps
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          projectPath: apps/desktop
           tagName: ${{ github.ref_name }}
           releaseName: 'Apogee ${{ github.ref_name }}'
-          releaseBody: 'Official cross-platform desktop release of Apogee for Windows, macOS, and Linux.'
+          releaseBody: 'Official cross-platform desktop release and standalone offline bundle of Apogee for Windows, macOS, and Linux.'
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Attach Standalone Offline Web Bundle (apogee.html)
+        if: matrix.platform == 'ubuntu-22.04'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            apps/desktop/apogee.html

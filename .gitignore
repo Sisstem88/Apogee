@@ -3,13 +3,15 @@ node_modules/
 
 # Build Outputs
 dist/
+apps/*/dist/
+apogee.html
+apps/*/apogee.html
 
 # Tauri / Rust Build Artifacts
 src-tauri/target/
 src-tauri/gen/schemas/
-
-# Historical Backups
-archive/
+apps/*/src-tauri/target/
+apps/*/src-tauri/gen/schemas/
 
 # OS and Temporary Files
 .DS_Store
@@ -24,9 +26,6 @@ yarn-error.log*
 .idea/
 *.swp
 *.swo
-
-# Internal Audits & Reports
-Readme and bugs/
 
 # Local Environment Variables
 .env

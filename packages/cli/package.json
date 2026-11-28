@@ -1,0 +1,13 @@
+{
+  "name": "@apogee/cli",
+  "version": "1.1.0",
+  "description": "High-speed terminal companion and git commit hook integration for Apogee workspaces",
+  "repository": "https://github.com/AnxAnd/Apogee",
+  "private": true,
+  "bin": {
+    "apogee": "bin/apogee-cli.cjs"
+  },
+  "scripts": {
+    "test": "node ../../apps/desktop/test/test-cli.cjs"
+  }
+}
