@@ -25,19 +25,10 @@ Linear Kanban boards and flat task lists treat every task with identical weight,
 
 ## What's Inside
 
-Apogee is organised around four integrated workflows:
-
-1. **Spatial Canvas & Core Accretion**
-   Anchor milestones as Cores and track tasks across concentric priority rings. Dependency chains render as bezier cords and gravity wells, and checklists orbit each task as toggleable subtask **moons**.
-
-2. **Quick Add & Radial Controls**
-   Double-click anywhere on the canvas to launch tasks straight into orbit, press `Space` (or right-click) for the 6-way Radial Context HUD, or hit `Ctrl + K` for the Command Palette.
-
-3. **Flat List View & Spec Studio**
-   Press `L` to toggle cleanly between the 2D orbital map and a filterable table grid, or expand the split-pane GitHub Flavored Markdown Spec Studio (`Alt + Enter`) and promote `- [ ]` checklists directly into moons.
-
-4. **Telemetry, Git Sync & 16 Themes**
-   Track sprint velocity, burndown, cumulative flow, and Risk Radar; sync teams via deterministic 3-way AST merge or optional GitHub integration; and customise palettes live with 16 built-in cosmic, sensory-safe, and adaptive light/dark themes plus `colors.toml` import.
+* **Launch** — Create milestone Cores and send tasks into Active, Up Next, or Backlog orbits using reusable blueprints and canvas quick-add.
+* **Radar** — Search across your workspace and isolate Active, Blocked, or Urgent work right on the orbital canvas.
+* **Telemetry** — Review sprint velocity, Cumulative Flow, Crew capacity, Daily Briefings, and completed milestones in the Archive Vault.
+* **Control** — Customise themes, completion styles, `.apogee` file backups, workflow statuses, optional Gemini AI assistance, and Git/GitHub team sync.
 
 ---
 
@@ -47,7 +38,7 @@ Apogee is organised around four integrated workflows:
 | :--- | :--- |
 | **Native Desktop (Tauri v2)** | Frameless desktop app with OS keyring secrets, native file dialogues, and external Git branch checks. |
 | **Standalone Offline HTML (`apogee.html`)** | Self-contained single-file web bundle with all fonts, styles, and libraries inlined for offline browsers. |
-| **Project File (`.apogee`)** | Deterministic canonical JSON storing cores, tasks, moons, specs, sprints, and themes (`Ctrl+S` / `Cmd+S`). |
+| **Project File (`.apogee`)** | Deterministic canonical JSON storing cores, tasks, moons, specs, sprints, and themes. |
 | **Companion CLI (`apogee`)** | High-speed terminal commands (`status`, `add`, `focus`, `done`) and Git `commit-msg` hook automation. |
 
 ---
