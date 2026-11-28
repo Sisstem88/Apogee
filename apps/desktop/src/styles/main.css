@@ -631,7 +631,8 @@
         .sidebar-section-body {
             transition: opacity 0.2s ease;
         }
-        .sidebar-section-body.hidden {
+        .sidebar-section-body.hidden,
+        #cdn-warning-banner.hidden {
             display: none !important;
         }
 
