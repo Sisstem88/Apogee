@@ -34,15 +34,24 @@ async function runBugFixesTestSuite() {
     // Browser runtime checks in Headless Chromium
     console.log("\nStep 2: Launching Headless Chromium for runtime verification of BUG-01 through BUG-15...");
     const port = 9345;
-    const chrome = spawn(resolveChromeExecutable(), [
+    const chromePath = resolveChromeExecutable();
+    let stderrBuf = '';
+    const chrome = spawn(chromePath, [
         '--headless=new',
         `--remote-debugging-port=${port}`,
         '--no-sandbox',
         '--disable-gpu',
         '--disable-dev-shm-usage',
+        '--no-first-run',
+        '--no-default-browser-check',
         '--user-data-dir=/tmp/chrome-bugfixes-profile-' + Date.now(),
         'about:blank'
-    ]);
+    ], { stdio: ['ignore', 'ignore', 'pipe'] });
+    if (chrome.stderr) {
+        chrome.stderr.on('data', chunk => {
+            if (stderrBuf.length < 2000) stderrBuf += chunk.toString();
+        });
+    }
 
     function cleanup() {
         try { chrome.kill(); } catch (e) {}
@@ -51,8 +60,8 @@ async function runBugFixesTestSuite() {
     process.on('SIGINT', cleanup);
 
     let wsEndpoint = null;
-    for (let i = 0; i < 30; i++) {
-        await new Promise(r => setTimeout(r, 200));
+    for (let i = 0; i < 80; i++) {
+        await new Promise(r => setTimeout(r, 250));
         try {
             const res = await fetch(`http://127.0.0.1:${port}/json/version`);
             const data = await res.json();
@@ -62,7 +71,7 @@ async function runBugFixesTestSuite() {
     }
 
     if (!wsEndpoint) {
-        console.error("❌ Failed to connect to Chromium CDP endpoint.");
+        console.error(`❌ Failed to connect to Chromium CDP endpoint (${chromePath}): ${stderrBuf.trim()}`);
         cleanup();
         process.exit(1);
     }

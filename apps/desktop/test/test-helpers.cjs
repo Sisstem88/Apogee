@@ -148,16 +148,24 @@ function createSampleWorkspace(workspaceName = 'Default') {
 
 async function launchHeadlessCdp({ port, profilePrefix = 'apogee-cdp', extraFlags = [] }) {
     const chromePath = resolveChromeExecutable();
+    let stderrBuf = '';
     const chrome = spawn(chromePath, [
         '--headless=new',
         `--remote-debugging-port=${port}`,
         '--no-sandbox',
         '--disable-gpu',
         '--disable-dev-shm-usage',
+        '--no-first-run',
+        '--no-default-browser-check',
         `--user-data-dir=/tmp/${profilePrefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         ...extraFlags,
         'about:blank'
-    ]);
+    ], { stdio: ['ignore', 'ignore', 'pipe'] });
+    if (chrome.stderr) {
+        chrome.stderr.on('data', chunk => {
+            if (stderrBuf.length < 2000) stderrBuf += chunk.toString();
+        });
+    }
 
     let closed = false;
     function cleanup() {
@@ -170,8 +178,8 @@ async function launchHeadlessCdp({ port, profilePrefix = 'apogee-cdp', extraFlag
     process.on('SIGINT', cleanup);
 
     let wsEndpoint = null;
-    for (let i = 0; i < 40; i++) {
-        await new Promise(r => setTimeout(r, 150));
+    for (let i = 0; i < 80; i++) {
+        await new Promise(r => setTimeout(r, 250));
         try {
             const res = await fetch(`http://127.0.0.1:${port}/json/version`);
             const data = await res.json();
@@ -182,7 +190,7 @@ async function launchHeadlessCdp({ port, profilePrefix = 'apogee-cdp', extraFlag
 
     if (!wsEndpoint) {
         cleanup();
-        throw new Error(`Failed to connect to headless Chromium CDP endpoint on port ${port}`);
+        throw new Error(`Failed to connect to headless Chromium CDP endpoint (${chromePath}) on port ${port}${stderrBuf ? ': ' + stderrBuf.trim() : ''}`);
     }
 
     const listRes = await fetch(`http://127.0.0.1:${port}/json/list`);

@@ -10,15 +10,23 @@ async function run() {
     const backupJson = createSampleWorkspace('Default');
 
     // 2. Launch Chromium cleanly via shared path resolver
-    const chrome = spawn(resolveChromeExecutable(), [
+    const chromePath = resolveChromeExecutable();
+    let stderrBuf = '';
+    const chrome = spawn(chromePath, [
         '--headless=new',
         '--remote-debugging-port=9333',
         '--no-sandbox',
         '--disable-gpu',
         '--disable-dev-shm-usage', '--allow-file-access-from-files', '--disable-web-security',
+        '--no-first-run', '--no-default-browser-check',
         '--user-data-dir=/tmp/chrome-test-profile-' + Date.now(),
         'about:blank'
-    ]);
+    ], { stdio: ['ignore', 'ignore', 'pipe'] });
+    if (chrome.stderr) {
+        chrome.stderr.on('data', chunk => {
+            if (stderrBuf.length < 2000) stderrBuf += chunk.toString();
+        });
+    }
 
     let closed = false;
     function cleanup() {
@@ -32,8 +40,8 @@ async function run() {
 
     // Wait for CDP port
     let wsEndpoint = null;
-    for (let i = 0; i < 30; i++) {
-        await new Promise(r => setTimeout(r, 200));
+    for (let i = 0; i < 80; i++) {
+        await new Promise(r => setTimeout(r, 250));
         try {
             const res = await fetch('http://127.0.0.1:9333/json/version');
             const data = await res.json();
@@ -43,7 +51,7 @@ async function run() {
     }
 
     if (!wsEndpoint) {
-        console.error("❌ Failed to connect to Chromium CDP endpoint.");
+        console.error(`❌ Failed to connect to Chromium CDP endpoint (${chromePath}): ${stderrBuf.trim()}`);
         cleanup();
         process.exit(1);
     }
