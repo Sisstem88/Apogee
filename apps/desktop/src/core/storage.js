@@ -1173,6 +1173,9 @@ function idbTxPromise(tx) {
                 } else {
                     if (!savedPath) {
                         createInitialData();
+                    } else if (invoker && typeof showToast === 'function') {
+                        const fname = savedPath.split(/[\\/]/).pop() || savedPath;
+                        showToast(`Could not load linked file "${fname}". Check that the file still exists.`, "fa-triangle-exclamation", "text-amber-400");
                     }
                     state.cores.forEach(c => {
                         if (c.x !== undefined && c.x !== null && !isNaN(c.x)) {
@@ -1180,10 +1183,19 @@ function idbTxPromise(tx) {
                             c.fy = c.y;
                         }
                     });
-                    updateStatus(true);
+                    updateStatus(!(savedPath && invoker));
                 }
             } catch (err) {
                 console.error("Storage Error:", err);
+                try {
+                    const rawCorrupt = localStorage.getItem(storageKey);
+                    if (rawCorrupt) {
+                        localStorage.setItem(`apogee_corrupt_backup_${name}_${Date.now()}`, rawCorrupt);
+                    }
+                } catch (bkErr) {}
+                if (typeof showToast === 'function') {
+                    showToast("Workspace storage was corrupted; preserved a recovery copy in local storage.", "fa-triangle-exclamation", "text-amber-400");
+                }
                 if (!savedPath) createInitialData();
                 updateStatus(false);
             }

@@ -74,7 +74,7 @@ export async function verifyGitHubToken(token) {
         throw new Error("GitHub token cannot be empty");
     }
     const cleanToken = token.trim();
-    const res = await fetch("https://api.github.com/user", {
+    const res = await fetchWithTimeout("https://api.github.com/user", {
         headers: {
             "Accept": "application/vnd.github+json",
             "Authorization": `Bearer ${cleanToken}`,

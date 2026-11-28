@@ -6,6 +6,7 @@
 import { state } from "../core/state.js";
 import { escapeHtml, showToast } from "../core/utils.js";
 import { orbitRadii } from "../core/constants.js";
+import { saveExportAsset } from "../core/native-file.js";
 
         /* --- MISSION TELEMETRY & REPORTING SUITE --- */
         let currentDashTab = 'mission';
@@ -793,7 +794,7 @@ import { orbitRadii } from "../core/constants.js";
             }
         }
 
-        function exportChartPNG() {
+        async function exportChartPNG() {
             let canvas = null;
             if (currentDashTab === 'velocity') canvas = document.getElementById('velocityTierChart');
             else if (currentDashTab === 'crew') canvas = document.getElementById('crewCategoryChart');
@@ -801,11 +802,19 @@ import { orbitRadii } from "../core/constants.js";
                 showToast("Switch to Orbital Flow or Crew tab to export chart", "fa-info-circle", "text-sky-400");
                 return;
             }
-            const link = document.createElement('a');
-            link.download = `Apogee_${currentDashTab}_${new Date().toISOString().split('T')[0]}.png`;
-            link.href = canvas.toDataURL('image/png', 1.0);
-            link.click();
-            showToast("Chart PNG Exported", "fa-image", "text-emerald-400");
+            const dataUrl = canvas.toDataURL('image/png', 1.0);
+            const b64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+            await saveExportAsset({
+                filename: `Apogee_${currentDashTab}_${new Date().toISOString().split('T')[0]}.png`,
+                content: b64,
+                isBase64: true,
+                mimeType: 'image/png',
+                filterName: 'PNG Image (*.png)',
+                extensions: ['png'],
+                toastMsg: 'Chart PNG Exported',
+                toastIcon: 'fa-image',
+                toastColor: 'text-emerald-400'
+            });
         }
 
         function csvCell(val) {
@@ -814,7 +823,7 @@ import { orbitRadii } from "../core/constants.js";
             return `"${s.replace(/"/g, '""')}"`;
         }
 
-        function exportToCSV() {
+        async function exportToCSV() {
             let csv = "Type,Title,Category,Status,Phase,Owner,Stakeholder,Value,Unit,Spent/Saved,OEi Score,Moons,Created,End Date,Review Date,Description\n";
             [...state.cores.map(c=>({ ...c, isType: 'Core', phase: 'Center' })), ...state.tasks.map(t=>({ ...t, isType: t.type || 'Task' }))].forEach(i => {
                 const moonStr = (i.moons && i.moons.length > 0) ? `${i.moons.filter(m => m.completed).length}/${i.moons.length} Done` : '';
@@ -825,17 +834,17 @@ import { orbitRadii } from "../core/constants.js";
                 ];
                 csv += row.join(",") + "\n";
             });
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = `Apogee_Export_${new Date().toISOString().split('T')[0]}.csv`;
-            link.style.visibility = 'hidden';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            showToast("CSV Exported", "fa-file-excel", "text-emerald-400");
+            await saveExportAsset({
+                filename: `Apogee_Export_${new Date().toISOString().split('T')[0]}.csv`,
+                content: csv,
+                isBase64: false,
+                mimeType: 'text/csv;charset=utf-8;',
+                filterName: 'CSV Spreadsheet (*.csv)',
+                extensions: ['csv'],
+                toastMsg: 'CSV Exported',
+                toastIcon: 'fa-file-excel',
+                toastColor: 'text-emerald-400'
+            });
         }
 
         let currentVaultTab = 'cores';
@@ -1052,16 +1061,19 @@ import { orbitRadii } from "../core/constants.js";
         }
         function closeBackup() { document.getElementById('backup-modal').classList.add('hidden'); }
 
-        function exportBackupJSON() {
+        async function exportBackupJSON() {
             const backupData = JSON.stringify(state, null, 2);
-            const blob = new Blob([backupData], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Apogee_Backup_${new Date().toISOString().split('T')[0]}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast("JSON Backup Exported", "fa-download", "text-emerald-400");
+            await saveExportAsset({
+                filename: `Apogee_Backup_${new Date().toISOString().split('T')[0]}.json`,
+                content: backupData,
+                isBase64: false,
+                mimeType: 'application/json',
+                filterName: 'JSON Backup (*.json)',
+                extensions: ['json'],
+                toastMsg: 'JSON Backup Exported',
+                toastIcon: 'fa-download',
+                toastColor: 'text-emerald-400'
+            });
         }
 
         function exportBackupMarkdown() {
@@ -1147,14 +1159,18 @@ import { orbitRadii } from "../core/constants.js";
                 zip.file(`${safeName}.md`, md);
             });
 
-            zip.generateAsync({type:"blob"}).then(function(content) {
-                const url = URL.createObjectURL(content);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Apogee_Markdown_Export_${new Date().toISOString().split('T')[0]}.zip`;
-                a.click();
-                URL.revokeObjectURL(url);
-                showToast("Markdown Zip Exported", "fa-file-zipper", "text-sky-400");
+            zip.generateAsync({ type: "base64" }).then(async function(base64Content) {
+                await saveExportAsset({
+                    filename: `Apogee_Markdown_Export_${new Date().toISOString().split('T')[0]}.zip`,
+                    content: base64Content,
+                    isBase64: true,
+                    mimeType: 'application/zip',
+                    filterName: 'Markdown Archive (*.zip)',
+                    extensions: ['zip'],
+                    toastMsg: 'Markdown Zip Exported',
+                    toastIcon: 'fa-file-zipper',
+                    toastColor: 'text-sky-400'
+                });
             });
         }
 

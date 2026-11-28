@@ -6,7 +6,7 @@
 
 **A fast, private spatial task planner that runs locally on your desktop — offline and free.**
 
-[Releases](https://github.com/AnxAnd/Apogee/releases) &middot; [Architecture](docs/ARCHITECTURE.md) &middot; [Contributing](CONTRIBUTING.md)
+[Releases](https://github.com/AnxAnd/Apogee/releases) &middot; [Changelog](CHANGELOG.md) &middot; [Architecture](docs/ARCHITECTURE.md) &middot; [Contributing](CONTRIBUTING.md) &middot; [Security](SECURITY.md)
 
 </div>
 
@@ -61,7 +61,7 @@ Pre-built installers for **macOS** (`.dmg`), **Windows** (`.exe` / `.msi`), **Li
 ## Build From Source
 
 ### Requirements
-* **Node.js** 20+ and **npm**
+* **Node.js** 22+ and **npm**
 * **Rust** 1.77+ (`rustup default stable`)
 
 ### Setup & Run
@@ -76,6 +76,9 @@ npm run desktop
 
 # Or run the Vite browser dev server (http://localhost:1420)
 npm run dev
+
+# Or use the companion CLI on a workspace file
+npm run cli -- status --file /path/to/workspace.apogee
 ```
 
 ### Tests & Build
@@ -84,7 +87,10 @@ npm run dev
 # Build offline bundle + run Rust unit tests + all 9 Node/Chromium suites
 npm test
 
-# Build standalone dist/index.html & apps/desktop/apogee.html
+# Run companion CLI tests
+npm run test:cli
+
+# Build apps/desktop/dist/index.html & standalone apps/desktop/apogee.html
 npm run build
 ```
 
@@ -92,11 +98,15 @@ npm run build
 
 ## More Documentation
 
+* [Changelog](CHANGELOG.md)
 * [Architecture Overview](docs/ARCHITECTURE.md)
 * [Contributing Guide](CONTRIBUTING.md)
+* [Security Policy](SECURITY.md)
 
 ---
 
 ## Licence
+
+Released under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-or-later`).
 
 Copyright &copy; 2026 AnxAnd.

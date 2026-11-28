@@ -40,7 +40,13 @@ function generateApogeeHtmlPlugin() {
         }
         content = content.replace(/href="\.\/logo_mono_squircle-[^"]*\.png"/g, 'href="./logo_mono_squircle.png"');
         content = content.replace(/href="\.\/manifest-[^"]*\.json"/g, 'href="./manifest.json"');
-        fs.writeFileSync(apogeePath, content, 'utf-8');
+        const iconPath = path.resolve(__dirname, 'public/logo_mono_squircle.png');
+        let standaloneContent = content.replace(/\s*<link rel="manifest" href="\.\/manifest\.json"[^>]*>/g, '');
+        if (fs.existsSync(iconPath)) {
+          const iconDataUri = `data:image/png;base64,${fs.readFileSync(iconPath).toString('base64')}`;
+          standaloneContent = standaloneContent.replace(/href="\.\/logo_mono_squircle\.png"/g, `href="${iconDataUri}"`);
+        }
+        fs.writeFileSync(apogeePath, standaloneContent, 'utf-8');
         console.log('✓ Successfully generated standalone offline apogee.html from dist/index.html');
       }
     },

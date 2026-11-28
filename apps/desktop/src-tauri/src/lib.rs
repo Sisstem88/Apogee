@@ -1,5 +1,77 @@
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 use tauri_plugin_dialog::DialogExt;
 use tauri::{Manager, Emitter};
+
+static TMP_WRITE_SEQ: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Default)]
+struct PendingOpenFile(Mutex<Option<String>>);
+
+fn apogee_home_dir() -> Option<std::path::PathBuf> {
+    std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .or_else(|_| std::env::var("APPDATA"))
+        .ok()
+        .map(std::path::PathBuf::from)
+}
+
+/// Write `bytes` to `path` via a sibling temporary file + atomic rename.
+pub fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Failed to create directory {}: {}", parent.display(), e))?;
+        }
+    }
+    let seq = TMP_WRITE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("workspace");
+    let tmp_name = format!(".{}.tmp.{}.{}", file_name, std::process::id(), seq);
+    let tmp_path = path.with_file_name(tmp_name);
+
+    let write_res = (|| -> std::io::Result<()> {
+        let mut f = std::fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(&tmp_path)?;
+        f.write_all(bytes)?;
+        let _ = f.sync_all();
+        Ok(())
+    })();
+
+    if let Err(e) = write_res {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(format!("Failed to write file {}: {}", path.display(), e));
+    }
+
+    if let Err(e) = std::fs::rename(&tmp_path, path) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(format!("Failed to commit file {}: {}", path.display(), e));
+    }
+    Ok(())
+}
+
+fn is_protected_config_path(path: &std::path::Path) -> bool {
+    let norm = path.to_string_lossy().replace('\\', "/").to_ascii_lowercase();
+    if norm.ends_with("/.config/apogee/secrets.json") || norm.ends_with("/.config/apogee/last_workspace.path") {
+        return true;
+    }
+    if let Ok(sec) = secrets_fallback_file() {
+        if path == sec {
+            return true;
+        }
+        if let (Ok(c_path), Ok(c_sec)) = (std::fs::canonicalize(path), std::fs::canonicalize(&sec)) {
+            if c_path == c_sec {
+                return true;
+            }
+        }
+    }
+    false
+}
 
 #[tauri::command]
 async fn pick_apogee_open_file(app: tauri::AppHandle) -> Result<Option<String>, String> {
@@ -55,6 +127,9 @@ fn validate_apogee_path(raw: &str, expect_sync_bak: bool) -> Result<std::path::P
             return Err("Parent directory traversal ('..') is not permitted".to_string());
         }
     }
+    if is_protected_config_path(path) {
+        return Err("Access to internal Apogee credentials is not permitted".to_string());
+    }
     let lower = trimmed.to_ascii_lowercase();
     if expect_sync_bak {
         if !(lower.ends_with(".apogee.sync-bak") || lower.ends_with(".json.sync-bak")) {
@@ -64,6 +139,68 @@ fn validate_apogee_path(raw: &str, expect_sync_bak: bool) -> Result<std::path::P
         return Err("Only .apogee and .json workspace files are allowed".to_string());
     }
     Ok(path.to_path_buf())
+}
+
+fn validate_export_path(raw: &str) -> Result<std::path::PathBuf, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("Export path cannot be empty".to_string());
+    }
+    if trimmed.contains('\0') {
+        return Err("Invalid null byte in export path".to_string());
+    }
+    let path = std::path::Path::new(trimmed);
+    for comp in path.components() {
+        if matches!(comp, std::path::Component::ParentDir) {
+            return Err("Parent directory traversal ('..') is not permitted".to_string());
+        }
+    }
+    if is_protected_config_path(path) {
+        return Err("Access to internal Apogee credentials is not permitted".to_string());
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if !(lower.ends_with(".csv") || lower.ends_with(".png") || lower.ends_with(".json") || lower.ends_with(".zip")) {
+        return Err("Export path must end with .csv, .png, .json, or .zip".to_string());
+    }
+    Ok(path.to_path_buf())
+}
+
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+    let cleaned: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    if cleaned.len() % 4 != 0 {
+        return Err("Invalid base64 payload length".to_string());
+    }
+    let mut out = Vec::with_capacity(cleaned.len() / 4 * 3);
+    for chunk in cleaned.chunks_exact(4) {
+        let mut vals = [0u8; 4];
+        let mut pad = 0usize;
+        for (idx, &b) in chunk.iter().enumerate() {
+            if b == b'=' {
+                if idx < 2 || (idx == 2 && chunk[3] != b'=') {
+                    return Err("Invalid base64 padding".to_string());
+                }
+                pad += 1;
+                vals[idx] = 0;
+            } else {
+                vals[idx] = match b {
+                    b'A'..=b'Z' => b - b'A',
+                    b'a'..=b'z' => b - b'a' + 26,
+                    b'0'..=b'9' => b - b'0' + 52,
+                    b'+' => 62,
+                    b'/' => 63,
+                    _ => return Err("Invalid base64 character".to_string()),
+                };
+            }
+        }
+        out.push((vals[0] << 2) | (vals[1] >> 4));
+        if pad < 2 {
+            out.push((vals[1] << 4) | (vals[2] >> 2));
+        }
+        if pad == 0 {
+            out.push((vals[2] << 6) | vals[3]);
+        }
+    }
+    Ok(out)
 }
 
 fn validate_external_url(raw: &str) -> Result<String, String> {
@@ -89,12 +226,7 @@ fn validate_external_url(raw: &str) -> Result<String, String> {
 #[tauri::command]
 fn save_apogee_file(path: String, content: String) -> Result<(), String> {
     let valid_path = validate_apogee_path(&path, false)?;
-    if let Some(parent) = valid_path.parent() {
-        if !parent.as_os_str().is_empty() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-    }
-    std::fs::write(&valid_path, &content).map_err(|e| format!("Failed to write file {}: {}", valid_path.display(), e))?;
+    write_file_atomic(&valid_path, content.as_bytes())?;
     record_last_workspace(&valid_path.to_string_lossy());
     Ok(())
 }
@@ -102,13 +234,61 @@ fn save_apogee_file(path: String, content: String) -> Result<(), String> {
 #[tauri::command]
 fn save_apogee_backup(path: String, content: String) -> Result<(), String> {
     let valid_path = validate_apogee_path(&path, true)?;
-    if let Some(parent) = valid_path.parent() {
-        if !parent.as_os_str().is_empty() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-    }
-    std::fs::write(&valid_path, &content).map_err(|e| format!("Failed to write backup {}: {}", valid_path.display(), e))?;
+    write_file_atomic(&valid_path, content.as_bytes())?;
     Ok(())
+}
+
+#[tauri::command]
+async fn pick_export_save_file(
+    app: tauri::AppHandle,
+    default_name: Option<String>,
+    filter_name: Option<String>,
+    extensions: Vec<String>,
+) -> Result<Option<String>, String> {
+    let allowed: Vec<String> = extensions
+        .into_iter()
+        .map(|s| s.trim().trim_start_matches('.').to_ascii_lowercase())
+        .filter(|s| matches!(s.as_str(), "csv" | "png" | "json" | "zip"))
+        .collect();
+    if allowed.is_empty() {
+        return Err("No supported export extension provided".to_string());
+    }
+    let ext_refs: Vec<&str> = allowed.iter().map(|s| s.as_str()).collect();
+    let label = filter_name.unwrap_or_else(|| "Export File".to_string());
+
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let mut builder = app.dialog().file().add_filter(label, &ext_refs);
+    if let Some(name) = default_name {
+        builder = builder.set_file_name(name);
+    }
+    builder.save_file(move |file_path| {
+        let path = file_path.and_then(|p| p.into_path().ok().map(|pb| pb.to_string_lossy().to_string()));
+        let _ = tx.send(path);
+    });
+    rx.await.map_err(|e| format!("Dialog communication error: {}", e))
+}
+
+#[tauri::command]
+fn save_export_file(path: String, content: String, is_base64: Option<bool>) -> Result<(), String> {
+    let valid_path = validate_export_path(&path)?;
+    if is_base64.unwrap_or(false) {
+        let decoded = decode_base64(&content)?;
+        write_file_atomic(&valid_path, &decoded)
+    } else {
+        write_file_atomic(&valid_path, content.as_bytes())
+    }
+}
+
+#[tauri::command]
+fn get_default_workspace_dir() -> Option<String> {
+    let home = apogee_home_dir()?;
+    let docs = home.join("Documents");
+    let target = if docs.is_dir() {
+        docs.join("Apogee")
+    } else {
+        home.join("Apogee")
+    };
+    Some(target.to_string_lossy().to_string())
 }
 
 #[tauri::command]
@@ -351,7 +531,12 @@ fn github_oauth_post(endpoint: String, payload: String) -> Result<String, String
 }
 
 #[tauri::command]
-fn get_initial_open_file() -> Option<String> {
+fn get_initial_open_file(state: tauri::State<PendingOpenFile>) -> Option<String> {
+    if let Ok(mut pending) = state.0.lock() {
+        if let Some(p) = pending.take() {
+            return Some(p);
+        }
+    }
     for arg in std::env::args().skip(1) {
         if (arg.ends_with(".apogee") || arg.ends_with(".json")) && !arg.starts_with('-') {
             let path = std::path::Path::new(&arg);
@@ -443,7 +628,8 @@ fn get_git_branch(file_path: String) -> Result<GitInfo, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
+        .manage(PendingOpenFile::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
             if let Some(window) = app.get_webview_window("main") {
@@ -470,6 +656,9 @@ pub fn run() {
             pick_apogee_save_file,
             save_apogee_file,
             save_apogee_backup,
+            pick_export_save_file,
+            save_export_file,
+            get_default_workspace_dir,
             read_apogee_file,
             desktop_minimize,
             desktop_toggle_maximize,
@@ -492,8 +681,30 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    #[allow(unused_variables)]
+    app.run(|app_handle, event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = event {
+            for url in urls {
+                if let Ok(pb) = url.to_file_path() {
+                    let s = pb.to_string_lossy().to_string();
+                    let lower = s.to_ascii_lowercase();
+                    if lower.ends_with(".apogee") || lower.ends_with(".json") {
+                        if let Some(pending) = app_handle.try_state::<PendingOpenFile>() {
+                            if let Ok(mut guard) = pending.0.lock() {
+                                *guard = Some(s.clone());
+                            }
+                        }
+                        let _ = app_handle.emit("open-workspace-file", s);
+                        break;
+                    }
+                }
+            }
+        }
+    });
 }
 
 #[cfg(test)]
@@ -535,5 +746,34 @@ mod tests {
         assert!(res.is_ok());
         assert!(bak_path.exists());
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_validate_apogee_path_blocks_internal_secrets() {
+        assert!(validate_apogee_path("/home/user/.config/apogee/secrets.json", false).is_err());
+        assert!(validate_apogee_path("/home/user/.config/apogee/last_workspace.path", false).is_err());
+    }
+
+    #[test]
+    fn test_write_file_atomic_replaces_existing_file_safely() {
+        let tmp = std::env::temp_dir().join(format!("apogee_atomic_test_{}", std::process::id()));
+        let target = tmp.join("workspace.apogee");
+        assert!(write_file_atomic(&target, b"{\"v\":1}").is_ok());
+        assert!(write_file_atomic(&target, b"{\"v\":2}").is_ok());
+        let read_back = std::fs::read_to_string(&target).unwrap();
+        assert_eq!(read_back, "{\"v\":2}");
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_validate_export_path_and_base64_decode() {
+        assert!(validate_export_path("/tmp/report.csv").is_ok());
+        assert!(validate_export_path("/tmp/chart.png").is_ok());
+        assert!(validate_export_path("/tmp/backup.zip").is_ok());
+        assert!(validate_export_path("/tmp/../chart.png").is_err());
+        assert!(validate_export_path("/tmp/script.sh").is_err());
+        let decoded = decode_base64("SGVsbG8h").unwrap();
+        assert_eq!(decoded, b"Hello!");
+        assert!(decode_base64("not_valid_b64!").is_err());
     }
 }

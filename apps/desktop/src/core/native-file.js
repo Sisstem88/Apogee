@@ -414,6 +414,62 @@ function getDefaultWorkspaceDirectory() {
             showToast(`Exported "${safeName}" to Downloads`, "fa-download", "text-emerald-400");
         }
 
+        async function saveExportAsset({
+            filename,
+            content,
+            isBase64 = false,
+            mimeType = 'application/octet-stream',
+            filterName = 'Export File',
+            extensions = ['txt'],
+            toastMsg = 'Export completed',
+            toastIcon = 'fa-download',
+            toastColor = 'text-emerald-400'
+        }) {
+            const invoker = getTauriInvoker();
+            if (invoker) {
+                try {
+                    const selected = await invoker('pick_export_save_file', {
+                        defaultName: filename,
+                        filterName,
+                        extensions
+                    });
+                    if (!selected) return false;
+                    const primaryExt = extensions[0] ? `.${extensions[0]}` : '';
+                    const lower = selected.toLowerCase();
+                    const hasValidExt = extensions.some(ext => lower.endsWith(`.${ext.toLowerCase()}`));
+                    const targetPath = hasValidExt ? selected : `${selected}${primaryExt}`;
+                    await invoker('save_export_file', { path: targetPath, content, isBase64 });
+                    showToast(toastMsg, toastIcon, toastColor);
+                    return true;
+                } catch (err) {
+                    console.error('Desktop export failed:', err);
+                    showToast(`Export failed: ${err.message || err}`, 'fa-triangle-exclamation', 'text-red-400');
+                    return false;
+                }
+            }
+
+            let blob;
+            if (isBase64) {
+                const binary = atob(content);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                blob = new Blob([bytes], { type: mimeType });
+            } else {
+                blob = new Blob([content], { type: mimeType });
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast(toastMsg, toastIcon, toastColor);
+            return true;
+        }
+
         async function openApogeeFileAction() {
             const invoker = getTauriInvoker();
 
@@ -1017,6 +1073,16 @@ function getDefaultWorkspaceDirectory() {
             if (_desktopIntegrationInitialized) return;
             if (isDesktop) _desktopIntegrationInitialized = true;
             let initialPathLoaded = false;
+            const invoker = getTauriInvoker();
+
+            if (isDesktop && invoker && typeof window !== 'undefined' && !window.__APOGEE_DEFAULT_DIR__) {
+                try {
+                    const defaultDir = await invoker('get_default_workspace_dir');
+                    if (defaultDir) window.__APOGEE_DEFAULT_DIR__ = defaultDir;
+                } catch (e) {
+                    console.warn("Could not hydrate default workspace dir:", e);
+                }
+            }
 
             if (isDesktop && window.ApogeeDesktop) {
                 try {
@@ -1068,10 +1134,6 @@ function getDefaultWorkspaceDirectory() {
                 if (winControls) {
                     winControls.classList.remove('hidden');
                     winControls.classList.add('flex');
-                }
-                const topDrag = document.getElementById('tauri-top-drag-strip');
-                if (topDrag) {
-                    topDrag.classList.remove('hidden');
                 }
 
                 // Auto-sync canvas when window gains focus if disk file was updated (e.g. by git pull, git checkout, or apogee CLI)
@@ -1138,10 +1200,12 @@ if (typeof window !== "undefined") {
     window.desktopCloseWindow = desktopCloseWindow;
     window.updateDesktopWindowTitle = updateDesktopWindowTitle;
     window.getDefaultWorkspaceDirectory = getDefaultWorkspaceDirectory;
+    window.saveExportAsset = saveExportAsset;
 }
 
 export {
     getDefaultWorkspaceDirectory,
+    saveExportAsset,
     quickSaveApogee,
     saveApogeeFileAsAction,
     openApogeeFileAction,

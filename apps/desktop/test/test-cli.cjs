@@ -17,6 +17,13 @@ function runCliTest() {
     }
 
     try {
+        // Test 0: --version resolves cleanly from packages/cli/package.json
+        const verOut = execSync(`node "${cliPath}" --version`, { encoding: 'utf8' });
+        if (!verOut.includes('apogee v1.1.0')) {
+            throw new Error(`Unexpected CLI --version output: ${verOut}`);
+        }
+        console.log("✅ PASS: 'apogee --version' reports v1.1.0 from @apogee/cli manifest!");
+
         // Test 1: Status command
         console.log("Testing 'apogee status'...");
         const statusOutput = runCmd('status');
@@ -27,7 +34,7 @@ function runCliTest() {
 
         // Test 2: Add command into Focus orbit with --tags
         console.log("Testing 'apogee add' into Focus orbit...");
-        const addOutput = runCmd('add "CLI Deployed Satellite" --core "Destiny Game" --orbit focus --tags "cli,release" --desc "Autonomous test task"');
+        const addOutput = runCmd('add "CLI Deployed Satellite" --core "Destiny Game" --orbit focus --tags=cli,Release --desc "Autonomous test task"');
         if (!addOutput.includes("Launched satellite") || !addOutput.includes("CLI Deployed Satellite")) {
             throw new Error("'apogee add' output missing confirmation.");
         }
@@ -37,8 +44,8 @@ function runCliTest() {
         if (!addedTask || addedTask.phase !== 'inner' || addedTask.status !== 'In Progress') {
             throw new Error("Task was not properly added to state in Focus (inner) orbit!");
         }
-        if (!Array.isArray(addedTask.tags) || !addedTask.tags.includes('cli') || !addedTask.tags.includes('release')) {
-            throw new Error("CLI --tags flag was not persisted onto added task!");
+        if (!Array.isArray(addedTask.tags) || !addedTask.tags.includes('cli') || !addedTask.tags.includes('Release')) {
+            throw new Error("CLI --tags= flag was not persisted with case preserved onto added task!");
         }
         console.log(`✅ PASS: 'apogee add' created satellite [${addedTask.id}] in Focus orbit with tags!`);
 

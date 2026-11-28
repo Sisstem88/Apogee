@@ -6,7 +6,7 @@ Thank you for contributing to Apogee! This guide covers local environment setup,
 
 ## Prerequisites
 
-1. **Node.js**: v20 LTS or newer (`node -v`) and `npm`
+1. **Node.js**: v22 LTS or newer (`node -v`) and `npm`
 2. **Rust Toolchain**: Stable `1.77+` with `cargo` (`rustc --version`) for desktop builds & native CLI tests
 3. **Chromium / Chrome**: Installed locally for headless CDP UI/E2E test suites (override with `CHROME_PATH=/path/to/browser` if needed)
 4. **Linux System Libraries** (for Tauri v2 desktop compilation):
@@ -39,7 +39,7 @@ npm install
    npm run desktop
    # Launches the frameless native desktop application
    ```
-### 3. Single-File Offline Bundle (`apps/desktop/apogee.html`)
+3. **Single-File Offline Bundle (`apps/desktop/apogee.html`)**:
    ```bash
    npm run build
    # Emits apps/desktop/dist/index.html and apps/desktop/apogee.html

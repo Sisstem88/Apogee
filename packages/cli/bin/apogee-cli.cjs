@@ -90,7 +90,16 @@ function readWorkspace(filePath) {
  */
 function writeWorkspace(filePath, data) {
     data.savedAt = new Date().toISOString();
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+    const dir = path.dirname(filePath);
+    if (dir && !fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const tmpPath = path.join(dir, `.${path.basename(filePath)}.tmp.${process.pid}.${Date.now()}`);
+    try {
+        fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+        fs.renameSync(tmpPath, filePath);
+    } catch (err) {
+        try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (e) {}
+        throw err;
+    }
 
     // Also update last_workspace.path
     try {
@@ -526,7 +535,7 @@ function main(argv = process.argv.slice(2)) {
     if (command === '--version' || command === '-V' || command === 'version') {
         let ver = '1.1.0';
         try {
-            ver = JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')).version || ver;
+            ver = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8')).version || ver;
         } catch (e) {}
         console.log(`apogee v${ver} (Celestial CLI)`);
         process.exit(0);
@@ -562,11 +571,16 @@ function main(argv = process.argv.slice(2)) {
         case 'add': {
             const title = cleanArgs[1];
             const options = {};
+            const keyMap = { '--core': 'core', '--orbit': 'orbit', '--desc': 'desc', '--tags': 'tags', '--type': 'type', '--due': 'dueDate' };
             for (let i = 2; i < cleanArgs.length; i++) {
-                if (cleanArgs[i] === '--core' && cleanArgs[i + 1]) options.core = cleanArgs[++i];
-                else if (cleanArgs[i] === '--orbit' && cleanArgs[i + 1]) options.orbit = cleanArgs[++i];
-                else if (cleanArgs[i] === '--desc' && cleanArgs[i + 1]) options.desc = cleanArgs[++i];
-                else if (cleanArgs[i] === '--tags' && cleanArgs[i + 1]) options.tags = cleanArgs[++i];
+                const arg = cleanArgs[i];
+                const eqIdx = arg.indexOf('=');
+                if (eqIdx > 0) {
+                    const key = keyMap[arg.slice(0, eqIdx)];
+                    if (key) options[key] = arg.slice(eqIdx + 1);
+                } else if (keyMap[arg] && i + 1 < cleanArgs.length) {
+                    options[keyMap[arg]] = cleanArgs[++i];
+                }
             }
             cmdAdd(filePath, title, options);
             break;

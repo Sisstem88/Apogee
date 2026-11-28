@@ -186,7 +186,7 @@ fn write_workspace(path: &Path, mut val: Value) -> Result<(), String> {
         });
     }
     let serialized = serde_json::to_string_pretty(&val).map_err(|e| e.to_string())?;
-    fs::write(path, serialized).map_err(|e| format!("Failed to write {}: {}", path.display(), e))?;
+    app_lib::write_file_atomic(path, serialized.as_bytes())?;
 
     // Record last workspace
     if let Some(home) = home_dir() {
@@ -530,7 +530,7 @@ fn cmd_add(path: &Path, title_opt: Option<&str>, flags: &[&str]) {
         };
         let parse_tags = |raw: &str| -> Vec<Value> {
             raw.split(',')
-                .map(|s| s.trim().to_lowercase())
+                .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
                 .map(Value::String)
                 .collect()
@@ -629,8 +629,14 @@ fn cmd_add(path: &Path, title_opt: Option<&str>, flags: &[&str]) {
         "moons": []
     });
 
+    if !data.get("state").and_then(|s| s.get("tasks")).map(|t| t.is_array()).unwrap_or(false) {
+        data["state"]["tasks"] = serde_json::json!([]);
+    }
     if let Some(tasks_arr) = data.get_mut("state").and_then(|s| s.get_mut("tasks")).and_then(|t| t.as_array_mut()) {
         tasks_arr.push(new_task);
+    } else {
+        eprintln!("\x1b[31mError: Workspace state.tasks is invalid.\x1b[0m");
+        exit(1);
     }
 
     if let Err(e) = write_workspace(path, data) {
@@ -706,14 +712,17 @@ fn cmd_hook_parse(path: &Path, msg_or_file: &str) {
     let mut modified = false;
 
     // Pattern 1: [apogee:close:<id>] or [apogee:done:<id>] or [apogee:resolve:<id>]
-    let mut search_str = text.as_str();
-    while let Some(start) = search_str.find("[apogee:") {
-        let after = &search_str[start + 8..];
-        if let Some(end) = after.find(']') {
+    let lower_text = text.to_ascii_lowercase();
+    let mut offset = 0usize;
+    while let Some(rel_start) = lower_text[offset..].find("[apogee:") {
+        let start = offset + rel_start;
+        let after = &text[start + 8..];
+        let lower_after = &lower_text[start + 8..];
+        if let Some(end) = lower_after.find(']') {
             let directive = &after[..end];
             if let Some(colon) = directive.find(':') {
-                let action = &directive[..colon];
-                let tid = &directive[colon + 1..];
+                let action = directive[..colon].trim().to_ascii_lowercase();
+                let tid = directive[colon + 1..].trim();
                 if action == "close" || action == "done" || action == "resolve" {
                     if let Some(tasks_arr) = data.get_mut("state").and_then(|s| s.get_mut("tasks")).and_then(|t| t.as_array_mut()) {
                         if let Some(idx) = find_task_index(tasks_arr, tid) {
@@ -766,7 +775,7 @@ fn cmd_hook_parse(path: &Path, msg_or_file: &str) {
                     }
                 }
             }
-            search_str = &after[end + 1..];
+            offset = start + 8 + end + 1;
         } else {
             break;
         }
@@ -786,6 +795,9 @@ fn cmd_hook_parse(path: &Path, msg_or_file: &str) {
                             task["status"] = Value::String("Completed".into());
                             let now = iso_now();
                             task["lastTouchedAt"] = Value::String(now.clone());
+                            if !task.get("updates").map(|u| u.is_array()).unwrap_or(false) {
+                                task["updates"] = serde_json::json!([]);
+                            }
                             if let Some(updates) = task.get_mut("updates").and_then(|u| u.as_array_mut()) {
                                 updates.push(serde_json::json!({
                                     "date": now,
@@ -829,6 +841,7 @@ fn print_help() {
   --core <name|id>             Assign to specific core (defaults to active core)
   --orbit <focus|next|backlog> Orbit ring placement (default: focus)
   --desc "<description>"       Satellite specification or details
+  --tags <tag1,tag2>           Comma-separated tags
 
 [1mGLOBAL OPTIONS:[0m
   -f, --file <path>            Explicit path to .apogee workspace file

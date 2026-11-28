@@ -44,10 +44,12 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
 
       - name: Install frontend dependencies
-        run: npm ci || npm install
+        run: npm ci
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 
       - name: Build Standalone Offline Bundle (apogee.html)
-        if: matrix.platform == 'ubuntu-22.04'
         run: npm run build
 
       - name: Build Tauri Desktop Apps
@@ -56,16 +58,18 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: apps/desktop
-          tagName: ${{ github.ref_name }}
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           releaseName: 'Apogee ${{ github.ref_name }}'
           releaseBody: 'Official cross-platform desktop release and standalone offline bundle of Apogee for Windows, macOS, and Linux.'
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
 
       - name: Attach Standalone Offline Web Bundle (apogee.html)
-        if: matrix.platform == 'ubuntu-22.04'
+        if: matrix.platform == 'ubuntu-22.04' && startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          draft: true
+          tag_name: ${{ github.ref_name }}
           files: |
             apps/desktop/apogee.html
