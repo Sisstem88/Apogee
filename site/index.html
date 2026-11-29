@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apogee — Open-Source Software | SISSTEM88</title>
+  <meta name="description" content="Orbital task and project management that keeps your priorities in focus—offline, local-first, and free." />
+  <link rel="icon" type="image/png" href="./favicon.png" />
+
+  <!-- Google Fonts: Space Grotesk (700), Inter (400, 500), JetBrains Mono (500) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ===================================================================== */
+    /* 1. DESIGN TOKENS & RESET (@sisstem88 Swiss-Grid Architectural System) */
+    /* ===================================================================== */
+    :root {
+      --bg-canvas: #F5F6F7;
+      --text-ink: #111315;
+      --text-slate: #5A5E66;
+      --border-hairline: #DCDFE4;
+      --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-canvas);
+      color: var(--text-ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background-color: var(--text-ink);
+      color: #FFFFFF;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--text-ink);
+      outline-offset: 4px;
+    }
+
+    /* ===================================================================== */
+    /* 2. LAYOUT SHELL & HEADER                                              */
+    /* ===================================================================== */
+    .page-shell {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 clamp(24px, 5vw, 48px);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .site-header {
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 0;
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-ink);
+    }
+
+    .header-link {
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-slate);
+      padding: 6px 2px;
+      transition: color 0.15s ease;
+    }
+
+    .header-link:hover {
+      color: var(--text-ink);
+    }
+
+    /* ===================================================================== */
+    /* 3. BALANCED ASYMMETRIC HERO SECTION                                   */
+    /* ===================================================================== */
+    .hero-section {
+      padding: clamp(64px, 9vw, 108px) 0;
+      display: grid;
+      grid-template-columns: 140px minmax(0, 1fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .hero-icon-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+
+    /* 3D Exploded Isometric App Icon */
+    .apogee-iso-stage {
+      perspective: 800px;
+      width: 84px;
+      height: 84px;
+      border-radius: 19px;
+      overflow: visible;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .apogee-iso-stack {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotateX(0deg) rotateZ(0deg);
+      overflow: visible;
+    }
+
+    .apogee-iso-layer {
+      position: absolute;
+      inset: 0;
+      width: 84px;
+      height: 84px;
+      pointer-events: none;
+      transform-style: preserve-3d;
+      transition:
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateZ(0px);
+    }
+
+    .apogee-iso-axis {
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    @media (hover: hover) {
+      .apogee-iso-stage:hover .apogee-iso-stack {
+        transform: rotateX(52deg) rotateZ(-36deg) translateY(-4px);
+      }
+      .apogee-iso-stage:hover .apogee-layer-base {
+        transform: translateZ(0px);
+        filter: drop-shadow(0 18px 22px rgba(17, 19, 21, 0.22));
+      }
+      .apogee-iso-stage:hover .apogee-layer-1 {
+        transform: translateZ(18px);
+        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
+      }
+      .apogee-iso-stage:hover .apogee-layer-2 {
+        transform: translateZ(36px);
+        filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.38));
+      }
+      .apogee-iso-stage:hover .apogee-layer-3 {
+        transform: translateZ(54px);
+        filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.42));
+      }
+      .apogee-iso-stage:hover .apogee-layer-4 {
+        transform: translateZ(72px);
+        filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.45));
+      }
+      .apogee-iso-stage:hover .apogee-iso-axis {
+        opacity: 1;
+      }
+    }
+
+    .apogee-iso-stage.is-exploded .apogee-iso-stack,
+    .apogee-iso-stage:focus-visible .apogee-iso-stack {
+      transform: rotateX(52deg) rotateZ(-36deg) translateY(-4px);
+    }
+    .apogee-iso-stage.is-exploded .apogee-layer-base,
+    .apogee-iso-stage:focus-visible .apogee-layer-base {
+      transform: translateZ(0px);
+      filter: drop-shadow(0 18px 22px rgba(17, 19, 21, 0.22));
+    }
+    .apogee-iso-stage.is-exploded .apogee-layer-1,
+    .apogee-iso-stage:focus-visible .apogee-layer-1 {
+      transform: translateZ(18px);
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
+    }
+    .apogee-iso-stage.is-exploded .apogee-layer-2,
+    .apogee-iso-stage:focus-visible .apogee-layer-2 {
+      transform: translateZ(36px);
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.38));
+    }
+    .apogee-iso-stage.is-exploded .apogee-layer-3,
+    .apogee-iso-stage:focus-visible .apogee-layer-3 {
+      transform: translateZ(54px);
+      filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.42));
+    }
+    .apogee-iso-stage.is-exploded .apogee-layer-4,
+    .apogee-iso-stage:focus-visible .apogee-layer-4 {
+      transform: translateZ(72px);
+      filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.45));
+    }
+    .apogee-iso-stage.is-exploded .apogee-iso-axis,
+    .apogee-iso-stage:focus-visible .apogee-iso-axis {
+      opacity: 1;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-slate);
+      margin-bottom: 14px;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(2.5rem, 5vw, 3.75rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--text-ink);
+      margin-bottom: 18px;
+    }
+
+    .hero-description {
+      font-family: var(--font-sans);
+      font-size: clamp(1rem, 1.4vw, 1.125rem);
+      font-weight: 400;
+      line-height: 1.65;
+      color: var(--text-slate);
+      max-width: 52ch;
+      margin-bottom: 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .download-primary-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 28px;
+      background-color: var(--text-ink);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: 2px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #272B30;
+    }
+
+    .os-package-meta {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--text-slate);
+    }
+
+    .os-selector-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      color: var(--text-slate);
+    }
+
+    .os-option-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 6px 2px;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-slate);
+      cursor: pointer;
+      border-bottom: 1.5px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .os-option-btn:hover {
+      color: var(--text-ink);
+    }
+
+    .os-option-btn[aria-pressed="true"] {
+      color: var(--text-ink);
+      border-bottom-color: var(--text-ink);
+    }
+
+    .os-sep {
+      color: var(--border-hairline);
+      user-select: none;
+    }
+
+    .secondary-link {
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--text-slate);
+      padding: 6px 2px;
+      transition: color 0.15s ease;
+    }
+
+    .secondary-link:hover {
+      color: var(--text-ink);
+    }
+
+    /* ===================================================================== */
+    /* 4. VERTICAL LIST SWISS-GRID PILLARS SECTION                           */
+    /* ===================================================================== */
+    .pillars-section {
+      width: 100%;
+      border-top: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pillar-row {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 28px;
+      align-items: flex-start;
+      padding: 36px 0;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .pillar-row:last-child {
+      border-bottom: none;
+    }
+
+    .pillar-icon-wrap {
+      width: 64px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      padding-top: 2px;
+    }
+
+    .pillar-icon {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .pillar-content {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .pillar-heading {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.875rem;
+      line-height: 1.3;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-ink);
+      margin-bottom: 10px;
+    }
+
+    .pillar-heading .pillar-num {
+      font-family: var(--font-mono);
+      font-weight: 500;
+    }
+
+    .pillar-body {
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 400;
+      line-height: 1.65;
+      color: var(--text-slate);
+      max-width: 58ch;
+    }
+
+    /* Stabilise character widths during cipher scramble decode */
+    [data-cipher] {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ===================================================================== */
+    /* 5. MINIMAL FOOTER                                                     */
+    /* ===================================================================== */
+    .site-footer {
+      padding: 28px 0;
+      margin-top: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 0;
+    }
+
+    .footer-wordmark {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.6875rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-ink);
+    }
+
+    .footer-meta {
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      color: var(--text-slate);
+    }
+
+    /* ===================================================================== */
+    /* 6. RESPONSIVE BREAKPOINTS & REDUCED MOTION                            */
+    /* ===================================================================== */
+    @media (max-width: 720px) {
+      .hero-section {
+        grid-template-columns: 1fr;
+        gap: 32px;
+        align-items: flex-start;
+      }
+
+      .hero-icon-col {
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .pillar-row {
+        grid-template-columns: 1fr;
+        gap: 18px;
+        padding: 32px 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .apogee-iso-stack,
+      .apogee-iso-layer,
+      .apogee-iso-axis {
+        transition: none !important;
+        transform: none !important;
+        filter: none !important;
+      }
+      .apogee-iso-axis {
+        opacity: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+
+    <!-- ===================================================================== -->
+    <!-- 1. MINIMAL TOP HEADER                                                 -->
+    <!-- ===================================================================== -->
+    <header class="site-header">
+      <a href="https://github.com/Sisstem88"
+         target="_blank"
+         rel="noopener noreferrer"
+         aria-label="SISSTEM88 on GitHub"
+         class="brand-lockup">
+        <!-- Flat Monochrome 2x2 SS88 Geometric Monogram -->
+        <svg viewBox="0 0 28 28" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12.2 3.5H5.8C4.8 3.5 4 4.3 4 5.3V6.9C4 7.9 4.8 8.7 5.8 8.7H10.4C11.4 8.7 12.2 9.5 12.2 10.5V11.2C12.2 12.2 11.4 13 10.4 13H4" stroke="#111315" stroke-width="2.2" stroke-linecap="square" />
+          <path d="M24 3.5H17.6C16.6 3.5 15.8 4.3 15.8 5.3V6.9C15.8 7.9 16.6 8.7 17.6 8.7H22.2C23.2 8.7 24 9.5 24 10.5V11.2C24 12.2 23.2 13 22.2 13H15.8" stroke="#111315" stroke-width="2.2" stroke-linecap="square" />
+          <rect x="4.2" y="15.8" width="7.8" height="4.2" rx="1.6" stroke="#111315" stroke-width="2.1" />
+          <rect x="4.2" y="20" width="7.8" height="4.5" rx="1.7" stroke="#111315" stroke-width="2.1" />
+          <rect x="16" y="15.8" width="7.8" height="4.2" rx="1.6" stroke="#111315" stroke-width="2.1" />
+          <rect x="16" y="20" width="7.8" height="4.5" rx="1.7" stroke="#111315" stroke-width="2.1" />
+        </svg>
+        <span class="brand-wordmark">SISSTEM88</span>
+      </a>
+
+      <a href="https://github.com/Sisstem88/Apogee"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="header-link">
+        GitHub &#8599;
+      </a>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- 2. BALANCED TWO-COLUMN ASYMMETRIC HERO SECTION                        -->
+    <!-- ===================================================================== -->
+    <main>
+      <section aria-labelledby="hero-title" class="hero-section">
+
+        <!-- Left Column: Exploded Isometric App Icon -->
+        <div class="hero-icon-col">
+          <div id="apogee-iso-trigger"
+               class="apogee-iso-stage"
+               role="button"
+               tabindex="0"
+               aria-pressed="false"
+               aria-label="Apogee application icon — hover or tap to inspect orbital layers in exploded isometric view">
+            <div class="apogee-iso-stack">
+
+              <!-- Base Layer (Z = 0px): Obsidian Rounded Squircle Tile & Radial Glow -->
+              <svg viewBox="0 0 84 84" width="84" height="84" fill="none" xmlns="http://www.w3.org/2000/svg" class="apogee-iso-layer apogee-layer-base" aria-hidden="true">
+                <defs>
+                  <radialGradient id="apogee-mono-glow" cx="50%" cy="50%" r="44%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16" />
+                    <stop offset="65%" stop-color="#969BA3" stop-opacity="0.05" />
+                    <stop offset="100%" stop-color="#18191B" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <rect x="1.5" y="1.5" width="81" height="81" rx="19" fill="#18191B" stroke="#2D3035" stroke-width="1.25" />
+                <circle cx="42" cy="42" r="32" fill="url(#apogee-mono-glow)" />
+                <g class="apogee-iso-axis" stroke="#6E7278" stroke-width="0.75" stroke-opacity="0.55">
+                  <line x1="42" y1="9" x2="42" y2="12" />
+                  <line x1="42" y1="72" x2="42" y2="75" />
+                  <line x1="9" y1="42" x2="12" y2="42" />
+                  <line x1="72" y1="42" x2="75" y2="42" />
+                </g>
+              </svg>
+
+              <!-- Layer 1 (Z = 18px): Outer Dashed Orbital Ring -->
+              <svg viewBox="0 0 84 84" width="84" height="84" fill="none" xmlns="http://www.w3.org/2000/svg" class="apogee-iso-layer apogee-layer-1" aria-hidden="true">
+                <circle cx="42" cy="42" r="26.5" stroke="#6E7278" stroke-width="4.0" stroke-dasharray="142 24" stroke-dashoffset="18" stroke-linecap="round" />
+              </svg>
+
+              <!-- Layer 2 (Z = 36px): Middle Dashed Orbital Ring -->
+              <svg viewBox="0 0 84 84" width="84" height="84" fill="none" xmlns="http://www.w3.org/2000/svg" class="apogee-iso-layer apogee-layer-2" aria-hidden="true">
+                <circle cx="42" cy="42" r="18.5" stroke="#969BA3" stroke-width="4.2" stroke-dasharray="96 20" stroke-dashoffset="-22" stroke-linecap="round" />
+              </svg>
+
+              <!-- Layer 3 (Z = 54px): Inner Solid Core Ring + Satellite Task Node -->
+              <svg viewBox="0 0 84 84" width="84" height="84" fill="none" xmlns="http://www.w3.org/2000/svg" class="apogee-iso-layer apogee-layer-3" aria-hidden="true">
+                <circle cx="42" cy="42" r="10.8" stroke="#B4B9C1" stroke-width="4.4" />
+                <circle cx="62" cy="24" r="2.7" fill="#969BA3" />
+              </svg>
+
+              <!-- Layer 4 (Z = 72px): Central Milestone Core Dot -->
+              <svg viewBox="0 0 84 84" width="84" height="84" fill="none" xmlns="http://www.w3.org/2000/svg" class="apogee-iso-layer apogee-layer-4" aria-hidden="true">
+                <circle cx="42" cy="42" r="4.2" fill="#B4B9C1" />
+              </svg>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Eyebrow, Cipher Title, Copy & OS-Aware Download Selector -->
+        <div>
+          <p class="hero-eyebrow">OPEN-SOURCE</p>
+
+          <h1 id="hero-title"
+              data-cipher="Apogee"
+              data-cipher-duration="620"
+              tabindex="0"
+              class="hero-title">
+            Apogee
+          </h1>
+
+          <p class="hero-description">
+            Orbital task and project management that keeps your priorities in focus&mdash;offline, local-first, and free.
+          </p>
+
+          <div class="hero-actions">
+            <div class="download-primary-row">
+              <a id="primary-download-btn"
+                 href="https://github.com/Sisstem88/Apogee/releases/latest"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="btn-primary">
+                Download for Linux
+              </a>
+              <span id="os-package-meta" class="os-package-meta" aria-live="polite">
+                .AppImage / .deb / .rpm &middot; x86_64
+              </span>
+            </div>
+
+            <div class="os-selector-row" role="group" aria-label="Select operating system platform">
+              <button type="button" class="os-option-btn" data-os="macos" aria-pressed="false">macOS</button>
+              <span class="os-sep" aria-hidden="true">&middot;</span>
+              <button type="button" class="os-option-btn" data-os="windows" aria-pressed="false">Windows</button>
+              <span class="os-sep" aria-hidden="true">&middot;</span>
+              <button type="button" class="os-option-btn" data-os="linux" aria-pressed="true">Linux</button>
+              <span class="os-sep" aria-hidden="true">&middot;</span>
+              <a href="https://github.com/Sisstem88/Apogee/releases/latest"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="secondary-link">
+                Standalone Web (apogee.html) &#8599;
+              </a>
+              <span class="os-sep" aria-hidden="true">&middot;</span>
+              <a href="https://github.com/Sisstem88/Apogee/releases"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="secondary-link">
+                All Releases &#8599;
+              </a>
+              <span class="os-sep" aria-hidden="true">&middot;</span>
+              <a href="https://github.com/Sisstem88/Apogee"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="secondary-link">
+                Source &#8599;
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 3. VERTICAL LIST SWISS-GRID PILLARS SECTION                         -->
+      <!-- =================================================================== -->
+      <section aria-label="Core Principles" class="pillars-section">
+
+        <!-- Row 01: Proximity is Priority -->
+        <article class="pillar-row">
+          <div class="pillar-icon-wrap">
+            <svg viewBox="0 0 40 40" width="40" height="40" fill="none" xmlns="http://www.w3.org/2000/svg" class="pillar-icon" aria-hidden="true">
+              <circle cx="20" cy="20" r="18" stroke="#111315" stroke-width="1.5" />
+              <circle cx="20" cy="20" r="12.75" stroke="#111315" stroke-width="1.5" />
+              <circle cx="20" cy="20" r="7.5" stroke="#111315" stroke-width="1.5" />
+              <circle cx="20" cy="20" r="3" fill="#111315" />
+              <circle cx="25.3" cy="14.7" r="2.1" fill="#111315" />
+            </svg>
+          </div>
+
+          <div class="pillar-content">
+            <h2 data-cipher="01 — PROXIMITY IS PRIORITY"
+                data-cipher-duration="680"
+                tabindex="0"
+                class="pillar-heading">
+              <span class="pillar-num">01 &mdash;</span> PROXIMITY IS PRIORITY
+            </h2>
+
+            <p class="pillar-body">
+              Tasks orbit your milestone Cores across three distance rings. The closer a task sits to the centre, the higher its priority.
+            </p>
+          </div>
+        </article>
+
+        <!-- Row 02: Accessible Design -->
+        <article class="pillar-row">
+          <div class="pillar-icon-wrap">
+            <svg viewBox="0 0 40 40" width="40" height="40" fill="none" xmlns="http://www.w3.org/2000/svg" class="pillar-icon" aria-hidden="true">
+              <defs>
+                <pattern id="apogee-accessible-hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <line x1="0" y1="0" x2="0" y2="4.5" stroke="#111315" stroke-width="1.5" />
+                </pattern>
+              </defs>
+              <rect x="0.75" y="0.75" width="19.25" height="19.25" fill="#111315" />
+              <rect x="20" y="0.75" width="19.25" height="19.25" fill="#969BA3" />
+              <rect x="0.75" y="20" width="19.25" height="19.25" fill="#F5F6F7" />
+              <rect x="20" y="20" width="19.25" height="19.25" fill="url(#apogee-accessible-hatch)" />
+              <rect x="0.75" y="0.75" width="38.5" height="38.5" stroke="#111315" stroke-width="1.5" />
+              <line x1="20" y1="0.75" x2="20" y2="39.25" stroke="#111315" stroke-width="1.5" />
+              <line x1="0.75" y1="20" x2="39.25" y2="20" stroke="#111315" stroke-width="1.5" />
+            </svg>
+          </div>
+
+          <div class="pillar-content">
+            <h2 data-cipher="02 — ACCESSIBLE DESIGN"
+                data-cipher-duration="680"
+                tabindex="0"
+                class="pillar-heading">
+              <span class="pillar-num">02 &mdash;</span> ACCESSIBLE DESIGN
+            </h2>
+
+            <p class="pillar-body">
+              A calm, clutter-free workspace with customisable colourblind-safe palettes and keyboard-first controls.
+            </p>
+          </div>
+        </article>
+
+        <!-- Row 03: Local-First Storage -->
+        <article class="pillar-row">
+          <div class="pillar-icon-wrap">
+            <svg viewBox="0 0 48 36" width="48" height="36" fill="none" xmlns="http://www.w3.org/2000/svg" class="pillar-icon" aria-hidden="true">
+              <rect x="3" y="2" width="42" height="26.5" rx="2" stroke="#111315" stroke-width="1.5" />
+              <line x1="24" y1="28.5" x2="24" y2="34" stroke="#111315" stroke-width="1.5" />
+              <line x1="14.5" y1="34" x2="33.5" y2="34" stroke="#111315" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M20.5 14.75V12C20.5 10.07 22.07 8.5 24 8.5C25.93 8.5 27.5 10.07 27.5 12V14.75" stroke="#111315" stroke-width="1.5" stroke-linecap="round" />
+              <rect x="18.25" y="14.75" width="11.5" height="9" rx="1.25" fill="#111315" />
+              <circle cx="24" cy="19.25" r="1.2" fill="#F5F6F7" />
+            </svg>
+          </div>
+
+          <div class="pillar-content">
+            <h2 data-cipher="03 — LOCAL-FIRST STORAGE"
+                data-cipher-duration="680"
+                tabindex="0"
+                class="pillar-heading">
+              <span class="pillar-num">03 &mdash;</span> LOCAL-FIRST STORAGE
+            </h2>
+
+            <p class="pillar-body">
+              All projects and tasks live directly on your device. It works offline with zero accounts or cloud sync.
+            </p>
+          </div>
+        </article>
+
+      </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 4. MINIMAL FOOTER                                                     -->
+    <!-- ===================================================================== -->
+    <footer class="site-footer">
+      <a href="https://github.com/Sisstem88"
+         target="_blank"
+         rel="noopener noreferrer"
+         class="footer-brand">
+        <svg viewBox="0 0 28 28" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12.2 3.5H5.8C4.8 3.5 4 4.3 4 5.3V6.9C4 7.9 4.8 8.7 5.8 8.7H10.4C11.4 8.7 12.2 9.5 12.2 10.5V11.2C12.2 12.2 11.4 13 10.4 13H4" stroke="#111315" stroke-width="2.4" stroke-linecap="square" />
+          <path d="M24 3.5H17.6C16.6 3.5 15.8 4.3 15.8 5.3V6.9C15.8 7.9 16.6 8.7 17.6 8.7H22.2C23.2 8.7 24 9.5 24 10.5V11.2C24 12.2 23.2 13 22.2 13H15.8" stroke="#111315" stroke-width="2.4" stroke-linecap="square" />
+          <rect x="4.2" y="15.8" width="7.8" height="4.2" rx="1.6" stroke="#111315" stroke-width="2.2" />
+          <rect x="4.2" y="20" width="7.8" height="4.5" rx="1.7" stroke="#111315" stroke-width="2.2" />
+          <rect x="16" y="15.8" width="7.8" height="4.2" rx="1.6" stroke="#111315" stroke-width="2.2" />
+          <rect x="16" y="20" width="7.8" height="4.5" rx="1.7" stroke="#111315" stroke-width="2.2" />
+        </svg>
+        <span class="footer-wordmark">SISSTEM88</span>
+      </a>
+
+      <p class="footer-meta">
+        GPLv3 Open Source &middot; Built by SISSTEM88
+      </p>
+    </footer>
+
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- INTERACTIVE MOTION & OS DOWNLOAD SELECTOR                               -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      // =====================================================================
+      // 1. OS / DISTRO DOWNLOAD SELECTOR & AUTO-DETECTION
+      // =====================================================================
+      const PLATFORM_CONFIG = {
+        macos: {
+          label: 'Download for macOS',
+          meta: '.dmg \u00B7 Apple Silicon & Intel',
+          href: 'https://github.com/Sisstem88/Apogee/releases/latest',
+        },
+        windows: {
+          label: 'Download for Windows',
+          meta: '.msi / .exe \u00B7 x64',
+          href: 'https://github.com/Sisstem88/Apogee/releases/latest',
+        },
+        linux: {
+          label: 'Download for Linux',
+          meta: '.AppImage / .deb / .rpm \u00B7 x86_64',
+          href: 'https://github.com/Sisstem88/Apogee/releases/latest',
+        },
+      };
+
+      const primaryDownloadBtn = document.getElementById('primary-download-btn');
+      const osPackageMeta = document.getElementById('os-package-meta');
+      const osOptionBtns = document.querySelectorAll('.os-option-btn[data-os]');
+
+      function detectPlatform() {
+        const ua = (navigator.userAgent || '').toLowerCase();
+        const platform = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '').toLowerCase();
+
+        if (platform.includes('mac') || ua.includes('mac os') || ua.includes('macintosh')) {
+          return 'macos';
+        }
+        if (platform.includes('win') || ua.includes('windows')) {
+          return 'windows';
+        }
+        return 'linux';
+      }
+
+      function selectPlatform(osKey) {
+        const config = PLATFORM_CONFIG[osKey] || PLATFORM_CONFIG.linux;
+
+        if (primaryDownloadBtn) {
+          primaryDownloadBtn.textContent = config.label;
+          primaryDownloadBtn.setAttribute('href', config.href);
+        }
+
+        if (osPackageMeta) {
+          osPackageMeta.textContent = config.meta;
+        }
+
+        osOptionBtns.forEach((btn) => {
+          const isSelected = btn.dataset.os === osKey;
+          btn.setAttribute('aria-pressed', String(isSelected));
+        });
+      }
+
+      osOptionBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectPlatform(btn.dataset.os);
+        });
+      });
+
+      selectPlatform(detectPlatform());
+
+      // =====================================================================
+      // 2. HERO ICON EXPLODED ISOMETRIC TAP / KEYBOARD TOGGLE
+      // =====================================================================
+      const isoTrigger = document.getElementById('apogee-iso-trigger');
+
+      if (isoTrigger) {
+        function toggleExploded(forceState) {
+          if (prefersReducedMotion.matches) return;
+          const nextState =
+            typeof forceState === 'boolean'
+              ? forceState
+              : !isoTrigger.classList.contains('is-exploded');
+          isoTrigger.classList.toggle('is-exploded', nextState);
+          isoTrigger.setAttribute('aria-pressed', String(nextState));
+        }
+
+        isoTrigger.addEventListener('click', () => {
+          toggleExploded();
+        });
+
+        isoTrigger.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleExploded();
+          } else if (e.key === 'Escape') {
+            toggleExploded(false);
+          }
+        });
+      }
+
+      // =====================================================================
+      // 3. SCRAMBLE / CIPHER TEXT DECODE ON HEADINGS
+      // =====================================================================
+      const CIPHER_GLYPHS = '0123456789ABCDEF/\\|+-=#*';
+      const cipherHeadings = document.querySelectorAll('[data-cipher]');
+
+      function collectTextNodes(root) {
+        const nodes = [];
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        let current;
+        while ((current = walker.nextNode())) {
+          if (current.nodeValue && current.nodeValue.trim().length > 0) {
+            nodes.push({
+              node: current,
+              original: current.nodeValue,
+            });
+          }
+        }
+        return nodes;
+      }
+
+      function decodeHeading(el) {
+        if (prefersReducedMotion.matches) return;
+
+        if (el._cipherFrameId) {
+          cancelAnimationFrame(el._cipherFrameId);
+        }
+
+        if (!el._cipherSegments) {
+          el._cipherSegments = collectTextNodes(el);
+        }
+
+        const segments = el._cipherSegments;
+        const totalChars = segments.reduce((sum, seg) => sum + seg.original.length, 0);
+        const duration = Number(el.dataset.cipherDuration) || 650;
+        const startTime = performance.now();
+
+        function step(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 2.2);
+          const resolvedCount = Math.floor(eased * totalChars);
+
+          let globalIndex = 0;
+          for (let s = 0; s < segments.length; s++) {
+            const { node, original } = segments[s];
+            let output = '';
+
+            for (let i = 0; i < original.length; i++) {
+              const ch = original[i];
+              if (/\s/.test(ch) || ch === '\u2014' || globalIndex < resolvedCount || progress >= 1) {
+                output += ch;
+              } else {
+                const glyphIdx = Math.floor(Math.random() * CIPHER_GLYPHS.length);
+                output += CIPHER_GLYPHS[glyphIdx];
+              }
+              globalIndex++;
+            }
+
+            node.nodeValue = output;
+          }
+
+          if (progress < 1) {
+            el._cipherFrameId = requestAnimationFrame(step);
+          } else {
+            el._cipherFrameId = null;
+          }
+        }
+
+        el._cipherFrameId = requestAnimationFrame(step);
+      }
+
+      cipherHeadings.forEach((heading) => {
+        heading.addEventListener('mouseenter', () => decodeHeading(heading));
+        heading.addEventListener('focus', () => decodeHeading(heading));
+      });
+
+      if ('IntersectionObserver' in window) {
+        const cipherObserver = new IntersectionObserver(
+          (entries, observer) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                decodeHeading(entry.target);
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.25 }
+        );
+
+        cipherHeadings.forEach((heading) => cipherObserver.observe(heading));
+      } else {
+        cipherHeadings.forEach((heading) => decodeHeading(heading));
+      }
+    })();
+  </script>
+</body>
+</html>

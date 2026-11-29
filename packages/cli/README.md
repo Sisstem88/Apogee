@@ -1,6 +1,6 @@
 # `@apogee/cli`
 
-High-speed terminal companion and Git commit hook integration for [Apogee](https://github.com/AnxAnd/Apogee) `.apogee` workspaces.
+High-speed terminal companion and Git commit hook integration for [Apogee](https://github.com/Sisstem88/Apogee) `.apogee` workspaces.
 
 ## Requirements
 

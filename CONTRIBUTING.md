@@ -22,7 +22,7 @@ Thank you for contributing to Apogee! This guide covers local environment setup,
 ## Getting Started
 
 ```bash
-git clone https://github.com/AnxAnd/Apogee.git
+git clone https://github.com/Sisstem88/Apogee.git
 cd Apogee
 npm install
 ```
@@ -82,10 +82,11 @@ Apogee/
 │       └── test/                # Automated Node & Headless Chromium CDP test suites
 ├── packages/
 │   └── cli/                     # Standalone Node companion CLI (`apogee`) & git hooks
+├── site/                        # Static GitHub Pages landing site (`index.html`, `favicon.png`)
 ├── assets/                      # Brand icons & SVG logos
 ├── docs/                        # Developer architecture documentation
 ├── scripts/                     # Local launch helpers (launch-app.sh)
-└── .github/workflows/           # CI verification (ci.yml) & release builds (release.yml)
+└── .github/workflows/           # CI verification (ci.yml), releases (release.yml) & Pages (pages.yml)
 ```
 
 ---

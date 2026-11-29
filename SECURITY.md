@@ -25,7 +25,7 @@ Apogee runs locally with no telemetry or mandatory cloud backend:
 If you discover a security issue in Apogee (such as path traversal, XSS in spec/markdown rendering, insecure token handling, or IPC bypasses):
 
 1. **Do not open a public GitHub issue** with exploit details before a fix is available.
-2. Report privately via [GitHub Security Advisories](https://github.com/AnxAnd/Apogee/security/advisories/new) on `AnxAnd/Apogee`.
+2. Report privately via [GitHub Security Advisories](https://github.com/Sisstem88/Apogee/security/advisories/new) on `Sisstem88/Apogee`.
 3. Include the affected component, reproduction steps or proof of concept, and potential impact.
 
 We aim to acknowledge reports within 72 hours and coordinate a fix and release advisory promptly.

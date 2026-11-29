@@ -6,7 +6,7 @@
 
 **A fast, private spatial task planner that runs locally on your desktop — offline and free.**
 
-[Releases](https://github.com/AnxAnd/Apogee/releases) &middot; [Changelog](CHANGELOG.md) &middot; [Architecture](docs/ARCHITECTURE.md) &middot; [Contributing](CONTRIBUTING.md) &middot; [Security](SECURITY.md)
+[Releases](https://github.com/Sisstem88/Apogee/releases) &middot; [Changelog](CHANGELOG.md) &middot; [Architecture](docs/ARCHITECTURE.md) &middot; [Contributing](CONTRIBUTING.md) &middot; [Security](SECURITY.md)
 
 </div>
 
@@ -45,7 +45,7 @@ Linear Kanban boards and flat task lists treat every task with identical weight,
 
 ## Download & Install
 
-Pre-built installers for **macOS** (`.dmg`), **Windows** (`.exe` / `.msi`), **Linux** (`.deb` / `.AppImage`), and the standalone **`apogee.html`** offline bundle are available on [GitHub Releases](https://github.com/AnxAnd/Apogee/releases).
+Pre-built installers for **macOS** (`.dmg`), **Windows** (`.exe` / `.msi`), **Linux** (`.deb` / `.AppImage` / `.rpm`), and the standalone **`apogee.html`** offline bundle are available on [GitHub Releases](https://github.com/Sisstem88/Apogee/releases).
 
 ---
 
@@ -58,7 +58,7 @@ Pre-built installers for **macOS** (`.dmg`), **Windows** (`.exe` / `.msi`), **Li
 ### Setup & Run
 
 ```bash
-git clone https://github.com/AnxAnd/Apogee.git
+git clone https://github.com/Sisstem88/Apogee.git
 cd Apogee
 npm install
 
@@ -100,4 +100,4 @@ npm run build
 
 Released under the [GNU General Public License v3.0](LICENSE) (`GPL-3.0-or-later`).
 
-Copyright &copy; 2026 AnxAnd.
+Copyright &copy; 2026 SISSTEM88.

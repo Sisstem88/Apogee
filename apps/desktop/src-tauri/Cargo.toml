@@ -2,9 +2,9 @@
 name = "apogee"
 version = "1.1.0"
 description = "Celestial task orchestration and orbital sprint canvas"
-authors = ["AnxAnd"]
+authors = ["SISSTEM88"]
 license = "GPL-3.0-or-later"
-repository = "https://github.com/AnxAnd/Apogee"
+repository = "https://github.com/Sisstem88/Apogee"
 edition = "2021"
 rust-version = "1.77.2"
 
