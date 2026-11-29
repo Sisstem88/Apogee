@@ -46,11 +46,11 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Run Rust unit tests
-        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
-
       - name: Build Standalone Offline Bundle (apogee.html)
         run: npm run build
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 
       - name: Build Tauri Desktop Apps
         uses: tauri-apps/tauri-action@v0
