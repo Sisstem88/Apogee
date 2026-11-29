@@ -1,16 +1,16 @@
 const path = require('path');
-const { getApogeeHtmlUrl, launchHeadlessCdp } = require('./test-helpers.cjs');
+const { getApogeeHtmlUrl, launchHeadlessCdp, waitForAppReady, waitForCondition } = require('./test-helpers.cjs');
 
 async function runAccretionTestSuite() {
     console.log("🌌 Running Apogee Core Accretion & Corona Test Suite...");
 
     const session = await launchHeadlessCdp({ port: 9338, profilePrefix: 'chrome-accretion-profile' });
-    const { cleanup, send, consoleErrors, runtimeExceptions } = session;
+    const { cleanup, evalScript, send, consoleErrors, runtimeExceptions } = session;
 
     const apogeeUrl = getApogeeHtmlUrl();
     console.log(`Loading application: ${apogeeUrl}`);
     await send('Page.navigate', { url: apogeeUrl });
-    await new Promise(r => setTimeout(r, 1500));
+    await waitForAppReady(evalScript);
 
     // Test Step 1: Check functions are present on window
     console.log("Step 1: Checking global engine helpers on window...");
@@ -29,12 +29,12 @@ async function runAccretionTestSuite() {
     console.log("✅ PASS: getCoreIterations, absorbTaskIntoCore, and ejectTaskFromCore are ready on window!");
 
     // Test Step 2: Initialize clean test workspace with a Core and 2 Tasks
-    console.log("Step 2: Creating Core 'Destiny Sun' and 2 Satellites in workspace...");
+    console.log("Step 2: Creating Core 'Atlas Core' and 2 Satellites in workspace...");
     await send('Runtime.evaluate', {
         expression: `(() => {
             window.state.cores = [{
                 id: 'core-test-1',
-                title: 'Destiny Sun',
+                title: 'Atlas Core',
                 category: 'Engineering',
                 status: 'In Progress',
                 currentIteration: 1
@@ -66,7 +66,7 @@ async function runAccretionTestSuite() {
             window.restartSimulation(0.1);
         })()`
     });
-    await new Promise(r => setTimeout(r, 600));
+    await waitForCondition(evalScript, `Boolean(document.querySelector('#g-core-test-1 .core-corona-container'))`);
 
     // Test Step 3: Check initial iteration & gauge
     console.log("Step 3: Checking initial Core metrics (0% complete, no Corona)...");
@@ -75,7 +75,8 @@ async function runAccretionTestSuite() {
             const core = window.state.cores[0];
             const iter = window.getCoreIterations(core, window.state.tasks);
             const activeOrbiterCount = window.activeTasks.length;
-            const coronaVisible = document.querySelector('#g-core-test-1 .core-corona-container')?.style.display !== 'none';
+            const coronaEl = document.querySelector('#g-core-test-1 .core-corona-container');
+            const coronaVisible = coronaEl ? coronaEl.style.display !== 'none' : false;
             return { iter, activeOrbiterCount, coronaVisible };
         })())`,
         returnByValue: true

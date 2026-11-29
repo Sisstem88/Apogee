@@ -37,11 +37,11 @@ Object.defineProperty(globalThis, 'localStorage', {
     console.log("Step 1: Testing real UTF-8 Base64 Encoding and Decoding...");
     const sampleWorkspaceJson = JSON.stringify({
         apogeeSignature: "APOGEE_WORKSPACE",
-        workspaceName: "Destiny Game",
+        workspaceName: "Product Roadmap",
         version: "1.0.0",
         state: {
             cores: [{ id: "core-1", title: "Combat Mechanics 🌌" }],
-            tasks: [{ id: "task-1", title: "Weapon Loot Table ✨", owner: "James" }]
+            tasks: [{ id: "task-1", title: "Workflow Engine ✨", owner: "Alex" }]
         }
     }, null, 2);
 
@@ -53,9 +53,9 @@ Object.defineProperty(globalThis, 'localStorage', {
     // --- 2. TEST PER-WORKSPACE REPOSITORY MAPPING ---
     console.log("Step 2: Testing real Per-Workspace GitHub Repository Mapping...");
     localStorage.clear();
-    setWorkspaceRepoConfig("Destiny Game", {
-        owner: "BungieDevs",
-        repo: "destiny-2d",
+    setWorkspaceRepoConfig("Product Roadmap", {
+        owner: "AcmeCorp",
+        repo: "product-roadmap",
         branch: "main",
         path: ".apogee/workspace.json"
     });
@@ -66,9 +66,9 @@ Object.defineProperty(globalThis, 'localStorage', {
         path: "roadmap.apogee"
     });
 
-    const destinyCfg = getWorkspaceRepoConfig("Destiny Game");
-    assert.strictEqual(destinyCfg.owner, "BungieDevs");
-    assert.strictEqual(destinyCfg.repo, "destiny-2d");
+    const roadmapCfg = getWorkspaceRepoConfig("Product Roadmap");
+    assert.strictEqual(roadmapCfg.owner, "AcmeCorp");
+    assert.strictEqual(roadmapCfg.repo, "product-roadmap");
 
     const testCfg = getWorkspaceRepoConfig("Test Workspace");
     assert.strictEqual(testCfg.owner, "QA-Team");
@@ -80,28 +80,28 @@ Object.defineProperty(globalThis, 'localStorage', {
     // --- 3. TEST 3-WAY ORBITAL MERGE ON INCOMING TEAM COMMITS ---
     console.log("Step 3: Testing real 3-Way Orbital Merge with Team Member Attribution...");
     const baseState = {
-        cores: [{ id: "core-1", title: "Combat Engine" }],
-        tasks: [{ id: "task-1", title: "Pistol Recoil", owner: "James", phase: "inner" }]
+        cores: [{ id: "core-1", title: "Core Engine" }],
+        tasks: [{ id: "task-1", title: "Auth Tokens", owner: "Alex", phase: "inner" }]
     };
     const ourPayload = {
-        workspaceName: "Destiny Game",
-        lastPushedBy: { name: "James", login: "james18" },
+        workspaceName: "Product Roadmap",
+        lastPushedBy: { name: "Alex", login: "alex-dev" },
         state: {
-            cores: [{ id: "core-1", title: "Combat Engine" }],
+            cores: [{ id: "core-1", title: "Core Engine" }],
             tasks: [
-                { id: "task-1", title: "Pistol Recoil", owner: "James", phase: "inner" },
-                { id: "task-2", title: "Rocket Launcher Physics", owner: "James", phase: "middle" }
+                { id: "task-1", title: "Auth Tokens", owner: "Alex", phase: "inner" },
+                { id: "task-2", title: "Sync Engine", owner: "Alex", phase: "middle" }
             ]
         }
     };
     const theirPayload = {
-        workspaceName: "Destiny Game",
+        workspaceName: "Product Roadmap",
         lastPushedBy: { name: "Sarah", login: "sarah_art" },
         state: {
-            cores: [{ id: "core-1", title: "Combat Engine" }],
+            cores: [{ id: "core-1", title: "Core Engine" }],
             tasks: [
-                { id: "task-1", title: "Pistol Recoil", owner: "James", phase: "inner" },
-                { id: "task-3", title: "Boss Sprite Animations", owner: "Sarah", phase: "outer" }
+                { id: "task-1", title: "Auth Tokens", owner: "Alex", phase: "inner" },
+                { id: "task-3", title: "UI Polish", owner: "Sarah", phase: "outer" }
             ]
         }
     };
@@ -117,7 +117,7 @@ Object.defineProperty(globalThis, 'localStorage', {
     assert.ok(mergedTaskIds.includes("task-1"), "Local task-1 must be retained");
     assert.ok(mergedTaskIds.includes("task-2"), "Local task-2 must be preserved");
     assert.ok(mergedTaskIds.includes("task-3"), "Remote task-3 must be incorporated");
-    console.log("✅ PASS: 3-Way merge smoothly united James's and Sarah's concurrent work without collisions!");
+    console.log("✅ PASS: 3-Way merge smoothly united Alex's and Sarah's concurrent work without collisions!");
 
     // --- 4. TEST URL SAFETY & PLATFORM SEPARATION ---
     console.log("Step 4: Testing External URL Guard & Standalone PWA Separation...");

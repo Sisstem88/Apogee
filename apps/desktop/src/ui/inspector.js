@@ -301,8 +301,19 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
                     throw new Error("Invalid API response format");
                 }
             } catch (err) {
-                console.error("AI Moon Breakdown Error:", err);
-                showToast(`Failed to generate moons: ${err.message}`, "fa-triangle-exclamation", "text-red-400");
+                console.error("AI Moon Breakdown Error, using local breakdown:", err);
+                const fallbackMoons = typeof window.generateChecklistMoonsLocally === 'function' ? window.generateChecklistMoonsLocally(task.title, task.desc) : null;
+                if (Array.isArray(fallbackMoons) && fallbackMoons.length > 0) {
+                    if (!task.moons) task.moons = [];
+                    fallbackMoons.forEach(title => task.moons.push({ id: 'moon-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4), title, completed: false }));
+                    saveWorkspace();
+                    renderMoonsList(task);
+                    restartSimulation();
+                    if (isListView) renderListView();
+                    showToast(`Offline/AI fallback added ${fallbackMoons.length} checklist moons`, "fa-moon", "text-amber-400");
+                } else {
+                    showToast(`Failed to generate moons: ${err.message}`, "fa-triangle-exclamation", "text-red-400");
+                }
             } finally {
                 btn.disabled = false;
                 btn.classList.remove('opacity-50');
@@ -560,13 +571,13 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
             if (type === 'task') {
                 if (valOf('inspect-git-branch').trim() !== (item.gitBranch || '')) return true;
                 if (valOf('inspect-git-commit').trim() !== (item.gitCommit || '')) return true;
-                const phaseEl = document.getElementById('inspect-task-phase');
+                const phaseEl = document.getElementById('inspect-phase');
                 if (phaseEl && phaseEl.value !== (item.phase || 'outer')) return true;
                 const taskTypeEl = document.getElementById('inspect-task-type');
                 if (taskTypeEl && taskTypeEl.value !== (item.type || 'Task')) return true;
-                if (String(valOf('inspect-oei-time')) !== String(item.oeiTime || 1)) return true;
-                if (String(valOf('inspect-oei-comp')) !== String(item.oeiComp || 1)) return true;
-                if (String(valOf('inspect-oei-coord')) !== String(item.oeiCoord || 1)) return true;
+                if (String(valOf('oei-time')) !== String(item.oeiTime || 1)) return true;
+                if (String(valOf('oei-comp')) !== String(item.oeiComp || 1)) return true;
+                if (String(valOf('oei-coord')) !== String(item.oeiCoord || 1)) return true;
                 const selectedCores = Array.from(document.querySelectorAll('.inspect-core-check:checked')).map(cb => cb.value).sort();
                 const existingCores = (Array.isArray(item.coreIds) ? [...item.coreIds] : []).sort();
                 if (JSON.stringify(selectedCores) !== JSON.stringify(existingCores)) return true;
@@ -574,7 +585,7 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
                 const existingDeps = (Array.isArray(item.dependsOn) ? [...item.dependsOn] : []).sort();
                 if (JSON.stringify(activeDeps) !== JSON.stringify(existingDeps)) return true;
             } else {
-                const linked = Array.from(document.querySelectorAll('.inspect-linked-check:checked')).map(cb => cb.value).sort();
+                const linked = Array.from(document.querySelectorAll('.inspect-core-link-check:checked')).map(cb => cb.value).sort();
                 const existingLinked = (Array.isArray(item.linkedCores) ? [...item.linkedCores] : []).sort();
                 if (JSON.stringify(linked) !== JSON.stringify(existingLinked)) return true;
             }
@@ -603,6 +614,18 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
             const type = document.getElementById('inspect-type').value;
             const item = type === 'task' ? state.tasks.find(t => t.id === id) : state.cores.find(c => c.id === id);
             if (!item) return;
+
+            let selectedCoreIds = null;
+            let newDependsOn = null;
+            if (type === 'task') {
+                selectedCoreIds = Array.from(document.querySelectorAll('.inspect-core-check:checked')).map(cb => cb.value);
+                if (selectedCoreIds.length === 0) { showToast("Task needs a core.", "fa-warning", "text-red-400"); return; }
+                newDependsOn = Array.from(activeInspectDependencies);
+                if (wouldCreateCycle(item.id, newDependsOn)) {
+                    showToast("Cannot save: Adding these prerequisites creates a dependency cycle.", "fa-ban", "text-red-400");
+                    return;
+                }
+            }
 
             const preSaveBlocked = new Map(state.tasks.map(t => [t.id, isTaskBlocked(t)]));
 
@@ -650,15 +673,7 @@ Example: ["Set up database migration", "Write REST endpoints", "Add unit tests",
                 item.oeiCoord = parseInt(document.getElementById('oei-coord').value);
                 const oeiData = calculateOEI();
                 item.oeiFib = oeiData.fib;
-                
-                item.coreIds = Array.from(document.querySelectorAll('.inspect-core-check:checked')).map(cb => cb.value);
-                if (item.coreIds.length === 0) { showToast("Task needs a core.", "fa-warning", "text-red-400"); return; }
-
-                const newDependsOn = Array.from(activeInspectDependencies);
-                if (wouldCreateCycle(item.id, newDependsOn)) {
-                    showToast("Cannot save: Adding these prerequisites creates a dependency cycle.", "fa-ban", "text-red-400");
-                    return;
-                }
+                item.coreIds = selectedCoreIds;
                 item.dependsOn = newDependsOn;
 
                 item.tags = Array.from(document.querySelectorAll('#inspect-tags-container .inspect-tag-badge'))

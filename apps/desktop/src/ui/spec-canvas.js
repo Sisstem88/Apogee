@@ -368,7 +368,7 @@ export function parseInlineMarkdown(text) {
 
     safe = safe.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
         const cleanUrl = url.trim();
-        if (/^(https?:\/\/|file:\/\/\/|#)/i.test(cleanUrl) && !/[\s"'<>]/.test(cleanUrl)) {
+        if (/^(https?:\/\/|#)/i.test(cleanUrl) && !/[\s"'<>]/.test(cleanUrl)) {
             return stash(`<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="text-sky-400 hover:text-sky-300 underline underline-offset-2 inline-flex items-center gap-1">${label} <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>`);
         }
         return label;

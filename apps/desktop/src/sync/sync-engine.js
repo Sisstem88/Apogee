@@ -159,7 +159,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
                         });
                     }
 
-                    parsedCsvTasks = tasks;
+                    window.parsedCsvTasks = tasks;
                     document.getElementById('csv-file-label').textContent = `${file.name} (${tasks.length} tasks)`;
                     const btn = document.getElementById('btn-execute-csv');
                     btn.disabled = false;
@@ -192,6 +192,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
         }
 
         function executeCsvImport() {
+            const parsedCsvTasks = window.parsedCsvTasks;
             if (!parsedCsvTasks || parsedCsvTasks.length === 0) return;
 
             let targetCore = state.cores[0];
@@ -241,7 +242,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
             if (isListView) renderListView();
             closeBackup();
             showToast(`Imported ${parsedCsvTasks.length} tasks from CSV into "${targetCore.title}"!`, "fa-check-circle", "text-emerald-400");
-            parsedCsvTasks = null;
+            window.parsedCsvTasks = null;
         }
 
 

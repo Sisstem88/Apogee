@@ -1947,7 +1947,7 @@ function getActiveClusters() {
             'backup-modal', 'ai-settings-modal', 'command-palette-modal',
             'sprint-modal', 'theme-studio-modal', 'briefing-modal',
             'delete-confirm-modal', 'celestial-prompt-modal',
-            'github-settings-modal', 'restore-confirm-modal',
+            'github-settings-modal',
             'oei-help-modal', 'value-help-modal', 'git-conflict-modal'
         ];
 
@@ -2610,8 +2610,29 @@ function getActiveClusters() {
                             throw new Error("Invalid API response");
                         }
                     } catch (err) {
-                        console.error("AI Generation Error:", err);
-                        showToast(`AI task generation failed: ${err.message}`, "fa-triangle-exclamation", "text-red-400");
+                        console.error("AI Generation Error, falling back to local kickoff tasks:", err);
+                        const fallbackTasks = (typeof window.generateKickoffTasksLocally === 'function') ? window.generateKickoffTasksLocally(title, category, desc) : [];
+                        if (fallbackTasks.length > 0) {
+                            fallbackTasks.forEach((t, idx) => {
+                                state.tasks.push({
+                                    id: 'task-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).substr(2, 4),
+                                    title: t.title || 'Kickoff Task',
+                                    category,
+                                    desc: t.desc || 'Auto-generated kickoff task.',
+                                    phase: t.phase || 'outer',
+                                    type: t.type || 'Task',
+                                    coreIds: [newCoreId],
+                                    dependsOn: [],
+                                    status: 'Not Started',
+                                    createdAt: new Date().toISOString(),
+                                    updates: [],
+                                    moons: []
+                                });
+                            });
+                            showToast(`AI offline fallback added ${fallbackTasks.length} kickoff tasks!`, "fa-wand-magic-sparkles", "text-amber-400");
+                        } else {
+                            showToast(`AI task generation failed: ${err.message}`, "fa-triangle-exclamation", "text-red-400");
+                        }
                     } finally {
                         btn.innerHTML = originalBtnHtml;
                         btn.disabled = false;
@@ -2907,11 +2928,10 @@ function getActiveClusters() {
 
                     const modalList = [
                         { id: 'git-conflict-modal', close: () => { if (typeof window.closeGitConflictModal === 'function') window.closeGitConflictModal(); else document.getElementById('git-conflict-modal')?.classList.add('hidden'); } },
-                        { id: 'delete-confirm-modal', close: () => { if (typeof window.closeDeleteModal === 'function') window.closeDeleteModal(); else document.getElementById('delete-confirm-modal')?.classList.add('hidden'); } },
-                        { id: 'restore-confirm-modal', close: () => { if (typeof window.closeRestoreModal === 'function') window.closeRestoreModal(); else document.getElementById('restore-confirm-modal')?.classList.add('hidden'); } },
+                        { id: 'delete-confirm-modal', close: () => { if (typeof window.cancelDelete === 'function') window.cancelDelete(); else document.getElementById('delete-confirm-modal')?.classList.add('hidden'); } },
                         { id: 'celestial-prompt-modal', close: () => { if (typeof closeCelestialPrompt === 'function') closeCelestialPrompt(false); } },
-                        { id: 'oei-help-modal', close: () => { if (typeof window.closeOeiHelpModal === 'function') window.closeOeiHelpModal(); else document.getElementById('oei-help-modal')?.classList.add('hidden'); } },
-                        { id: 'value-help-modal', close: () => { if (typeof window.closeValueHelpModal === 'function') window.closeValueHelpModal(); else document.getElementById('value-help-modal')?.classList.add('hidden'); } },
+                        { id: 'oei-help-modal', close: () => { if (typeof window.closeOeiHelp === 'function') window.closeOeiHelp(); else document.getElementById('oei-help-modal')?.classList.add('hidden'); } },
+                        { id: 'value-help-modal', close: () => { if (typeof window.closeValueHelp === 'function') window.closeValueHelp(); else document.getElementById('value-help-modal')?.classList.add('hidden'); } },
                         { id: 'github-settings-modal', close: () => { if (typeof window.closeGitHubSettingsModal === 'function') window.closeGitHubSettingsModal(); else document.getElementById('github-settings-modal')?.classList.add('hidden'); } },
                         { id: 'workflow-settings-modal', close: closeWorkflowSettings },
                         { id: 'sprint-modal', close: closeSprintModal },

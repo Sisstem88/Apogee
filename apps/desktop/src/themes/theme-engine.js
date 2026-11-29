@@ -166,8 +166,8 @@ export function applyTheme(themeId, shouldSave = true) {
     if (typeof window.velocityTierChartInstance !== 'undefined' && window.velocityTierChartInstance && typeof window.renderOrbitalFlowTab === 'function') {
         window.renderOrbitalFlowTab();
     }
-    if (typeof window.crewCategoryChartInstance !== 'undefined' && window.crewCategoryChartInstance && typeof window.renderCrewTab === 'function') {
-        window.renderCrewTab();
+    if (typeof window.crewCategoryChartInstance !== 'undefined' && window.crewCategoryChartInstance && typeof window.renderCrewConstellationTab === 'function') {
+        window.renderCrewConstellationTab();
     }
     if (typeof window.sprintBurndownChartInstance !== 'undefined' && window.sprintBurndownChartInstance && typeof window.renderSprintBurndownChart === 'function') {
         window.renderSprintBurndownChart();

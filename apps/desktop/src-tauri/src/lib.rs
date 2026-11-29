@@ -55,10 +55,17 @@ pub fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<(), Str
     Ok(())
 }
 
+const MAX_WORKSPACE_BYTES: usize = 50 * 1024 * 1024; // 50 MiB limit for workspace & export payloads
+
 fn is_protected_config_path(path: &std::path::Path) -> bool {
-    let norm = path.to_string_lossy().replace('\\', "/").to_ascii_lowercase();
-    if norm.ends_with("/.config/apogee/secrets.json") || norm.ends_with("/.config/apogee/last_workspace.path") {
-        return true;
+    let comps: Vec<String> = path
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_ascii_lowercase())
+        .collect();
+    for w in comps.windows(3) {
+        if w[0] == ".config" && w[1] == "apogee" && (w[2] == "secrets.json" || w[2] == "last_workspace.path") {
+            return true;
+        }
     }
     if let Ok(sec) = secrets_fallback_file() {
         if path == sec {
@@ -270,11 +277,20 @@ async fn pick_export_save_file(
 
 #[tauri::command]
 fn save_export_file(path: String, content: String, is_base64: Option<bool>) -> Result<(), String> {
+    if content.len() > (MAX_WORKSPACE_BYTES * 4 / 3) + 16 {
+        return Err("Export payload exceeds maximum size limit".to_string());
+    }
     let valid_path = validate_export_path(&path)?;
     if is_base64.unwrap_or(false) {
         let decoded = decode_base64(&content)?;
+        if decoded.len() > MAX_WORKSPACE_BYTES {
+            return Err("Export binary exceeds maximum size limit".to_string());
+        }
         write_file_atomic(&valid_path, &decoded)
     } else {
+        if content.len() > MAX_WORKSPACE_BYTES {
+            return Err("Export payload exceeds maximum size limit".to_string());
+        }
         write_file_atomic(&valid_path, content.as_bytes())
     }
 }
@@ -294,6 +310,11 @@ fn get_default_workspace_dir() -> Option<String> {
 #[tauri::command]
 fn read_apogee_file(path: String) -> Result<String, String> {
     let valid_path = validate_apogee_path(&path, false)?;
+    if let Ok(meta) = std::fs::metadata(&valid_path) {
+        if meta.len() > MAX_WORKSPACE_BYTES as u64 {
+            return Err(format!("File {} exceeds maximum 50 MiB limit", valid_path.display()));
+        }
+    }
     let content = std::fs::read_to_string(&valid_path).map_err(|e| format!("Failed to read file {}: {}", valid_path.display(), e))?;
     record_last_workspace(&valid_path.to_string_lossy());
     Ok(content)
@@ -502,32 +523,50 @@ fn desktop_delete_secret(key: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn github_oauth_post(endpoint: String, payload: String) -> Result<String, String> {
+async fn github_oauth_post(endpoint: String, payload: String) -> Result<String, String> {
+    if payload.len() > 16_384 {
+        return Err("OAuth payload exceeds maximum allowed size".to_string());
+    }
+    let parsed: serde_json::Value = serde_json::from_str(&payload).map_err(|_| "Invalid OAuth JSON payload".to_string())?;
+    if !parsed.is_object() {
+        return Err("OAuth payload must be a JSON object".to_string());
+    }
     let url = match endpoint.as_str() {
         "device_code" => "https://github.com/login/device/code",
         "access_token" => "https://github.com/login/oauth/access_token",
         _ => return Err("Unsupported OAuth endpoint".to_string()),
     };
-    let output = std::process::Command::new("curl")
-        .args([
-            "-sS",
-            "--fail-with-body",
-            "--proto", "=https",
-            "--max-time", "15",
-            "-H", "Accept: application/json",
-            "-H", "Content-Type: application/json",
-            "--data-raw", &payload,
-            url,
-        ])
-        .output()
-        .map_err(|e| format!("Failed to invoke curl for GitHub OAuth: {}", e))?;
+    tokio::task::spawn_blocking(move || {
+        let output = std::process::Command::new("curl")
+            .args([
+                "-sS",
+                "-w", "\n%{http_code}",
+                "--proto", "=https",
+                "--max-time", "15",
+                "-H", "Accept: application/json",
+                "-H", "Content-Type: application/json",
+                "--data-raw", &payload,
+                url,
+            ])
+            .output()
+            .map_err(|e| format!("Failed to invoke curl for GitHub OAuth: {}", e))?;
 
-    let body = String::from_utf8_lossy(&output.stdout).to_string();
-    if !output.status.success() && body.trim().is_empty() {
-        let err = String::from_utf8_lossy(&output.stderr).to_string();
-        return Err(format!("GitHub OAuth request failed: {}", err.trim()));
-    }
-    Ok(body)
+        let raw = String::from_utf8_lossy(&output.stdout).to_string();
+        if !output.status.success() && raw.trim().is_empty() {
+            let err = String::from_utf8_lossy(&output.stderr).to_string();
+            return Err(format!("GitHub OAuth request failed: {}", err.trim()));
+        }
+        if let Some((body_part, code_part)) = raw.rsplit_once('\n') {
+            let code: u16 = code_part.trim().parse().unwrap_or(0);
+            if code >= 200 && code < 300 {
+                return Ok(body_part.to_string());
+            }
+            return Err(format!("GitHub OAuth HTTP {}: {}", code, body_part.trim().chars().take(240).collect::<String>()));
+        }
+        Ok(raw)
+    })
+    .await
+    .map_err(|e| format!("OAuth task error: {}", e))?
 }
 
 #[tauri::command]
@@ -560,8 +599,14 @@ pub struct GitInfo {
 }
 
 #[tauri::command]
-fn get_git_branch(file_path: String) -> Result<GitInfo, String> {
-    let p = std::path::Path::new(&file_path);
+async fn get_git_branch(file_path: String) -> Result<GitInfo, String> {
+    tokio::task::spawn_blocking(move || get_git_branch_sync(&file_path))
+        .await
+        .map_err(|e| format!("Git branch task error: {}", e))?
+}
+
+fn get_git_branch_sync(file_path: &str) -> Result<GitInfo, String> {
+    let p = std::path::Path::new(file_path);
     let mut current_dir = if p.is_dir() {
         p.to_path_buf()
     } else {

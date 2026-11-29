@@ -1,6 +1,6 @@
 const os = require('os');
 const path = require('path');
-const { createSampleWorkspace, getApogeeHtmlUrl, launchHeadlessCdp } = require('./test-helpers.cjs');
+const { createSampleWorkspace, getApogeeHtmlUrl, launchHeadlessCdp, waitForAppReady } = require('./test-helpers.cjs');
 
 async function testDesktopLink() {
     console.log("🚀 Testing Desktop Linked File Auto-Hydration & Core Creation...");
@@ -40,19 +40,19 @@ async function testDesktopLink() {
     });
 
     await send('Page.navigate', { url: getApogeeHtmlUrl() });
-    await new Promise(r => setTimeout(r, 2000));
+    await waitForAppReady(evalScript);
 
     console.log("Checking loaded cores...");
     const coreCount = await evalScript("window.state.cores.length");
     const firstCore = await evalScript("window.state.cores[0]?.title");
     console.log(`Cores loaded: ${coreCount}, first: "${firstCore}"`);
 
-    if (coreCount < 1 || firstCore !== 'Destiny Game') {
-        console.error("❌ FAILED: Destiny Game was not loaded from linked file!");
+    if (coreCount < 1 || firstCore !== 'Product Roadmap') {
+        console.error("❌ FAILED: Product Roadmap was not loaded from linked file!");
         cleanup();
         process.exit(1);
     }
-    console.log("✅ PASS: Destiny Game auto-loaded from linked file on boot!");
+    console.log("✅ PASS: Product Roadmap auto-loaded from linked file on boot!");
 
     console.log("Testing core creation...");
     await evalScript(`

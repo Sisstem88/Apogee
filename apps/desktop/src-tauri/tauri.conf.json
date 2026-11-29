@@ -46,7 +46,7 @@
       }
     ],
     "shortDescription": "Celestial task orchestration and orbital sprint canvas",
-    "longDescription": "Apogee is a gravitational project and sprint orchestration platform modeled as celestial physics.",
+    "longDescription": "Apogee is a gravitational project and sprint orchestration platform modelled on orbital physics.",
     "targets": "all",
     "icon": [
       "icons/32x32.png",

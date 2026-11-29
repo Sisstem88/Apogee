@@ -254,7 +254,7 @@ import { saveExportAsset } from "../core/native-file.js";
                     coreTasks.forEach(item => {
                         let statusColor = item.status === 'Completed' ? 'text-emerald-400' : (item.status === 'Blocked' ? 'text-rose-400' : (item.status === 'In Progress' ? 'text-sky-400' : 'text-slate-300'));
                         let valueStr = item.valAmount ? `<span class="tabular-nums">${escapeHtml(item.valAmount)} ${escapeHtml(item.valUnit)}</span> <span class="text-[10px] ${item.valType === 'Saved' ? 'text-emerald-400' : 'text-rose-400'} uppercase ml-1">(${escapeHtml(item.valType)})</span>` : '--';
-                        let oeiStr = item.oeiFib ? `<span class="font-bold text-sky-300">${item.oeiFib} pts</span> <span class="text-[10px] text-slate-500">(T:${item.oeiTime||1} C:${item.oeiComp||1} X:${item.oeiCoord||1})</span>` : '--';
+                        let oeiStr = item.oeiFib ? `<span class="font-bold text-sky-300">${Number(item.oeiFib) || escapeHtml(item.oeiFib)} pts</span> <span class="text-[10px] text-slate-500">(T:${Number(item.oeiTime) || 1} C:${Number(item.oeiComp) || 1} X:${Number(item.oeiCoord) || 1})</span>` : '--';
                         let phaseBadge = item.phase === 'inner' ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-sky-950 text-sky-400 border border-sky-800">Inner</span>` : (item.phase === 'middle' ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-950 text-amber-400 border border-amber-800">Middle</span>` : `<span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400 border border-slate-700">Outer</span>`);
 
                         let moonCell = '';
@@ -775,7 +775,7 @@ import { saveExportAsset } from "../core/native-file.js";
                     <div class="p-2 bg-slate-900/80 border border-slate-700/70 rounded-lg flex items-center justify-between text-xs">
                         <div class="truncate mr-2">
                             <div class="font-semibold text-slate-200 truncate">${escapeHtml(t.title)}</div>
-                            <div class="text-[10px] text-slate-500">${escapeHtml(t.category || 'General')} • ${t.oeiFib || 1} pts</div>
+                            <div class="text-[10px] text-slate-500">${escapeHtml(t.category || 'General')} • ${Number(t.oeiFib) || 1} pts</div>
                         </div>
                         <button type="button" data-task-id="${escapeHtml(t.id)}" class="crew-claim-btn text-xs px-2 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded shrink-0 font-bold">Claim</button>
                     </div>
@@ -889,7 +889,7 @@ import { saveExportAsset } from "../core/native-file.js";
                         </div>
                         <div class="text-xs text-slate-400 truncate mt-1 flex items-center gap-1.5">
                             <i class="fa-solid fa-anchor text-[10px] text-sky-400"></i> ${escapeHtml(coreTitle)}
-                            ${t.oeiFib ? `<span class="text-slate-500">• ${t.oeiFib} pts</span>` : ''}
+                            ${t.oeiFib ? `<span class="text-slate-500">• ${Number(t.oeiFib) || escapeHtml(t.oeiFib)} pts</span>` : ''}
                         </div>
                     </button>
                 `;
@@ -1086,24 +1086,25 @@ import { saveExportAsset } from "../core/native-file.js";
             const usedFilenames = new Set();
             
             state.cores.forEach(core => {
+                const yamlQuote = (v) => String(v ?? '').replace(/[\r\n]+/g, ' ').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
                 const linkedNames = (core.linkedCores || [])
                     .map(id => state.cores.find(c => c.id === id)?.title)
                     .filter(Boolean)
-                    .map(name => `\n  - "[[${name}]]"`)
+                    .map(name => `\n  - "[[${yamlQuote(name)}]]"`)
                     .join('');
 
-                const safeCoreTitle = (core.title || 'Untitled Core').replace(/"/g, '\\"');
+                const safeCoreTitle = yamlQuote(core.title || 'Untitled Core');
                 let md = `---\n`;
                 md += `title: "${safeCoreTitle}"\n`;
                 md += `aliases:\n  - "${safeCoreTitle}"\n`;
-                md += `category: "${(core.category || '').replace(/"/g, '\\"')}"\n`;
-                md += `status: "${(core.status || '').replace(/"/g, '\\"')}"\n`;
-                md += `owner: "${(core.owner || '').replace(/"/g, '\\"')}"\n`;
-                md += `stakeholder: "${(core.stakeholder || '').replace(/"/g, '\\"')}"\n`;
-                md += `createdAt: "${core.createdAt || ''}"\n`;
-                md += `endDate: "${core.endDate || ''}"\n`;
-                if(core.valAmount) md += `value: "${core.valAmount} ${core.valUnit} (${core.valType})"\n`;
-                if(linkedNames) md += `links:${linkedNames}\n`;
+                md += `category: "${yamlQuote(core.category || '')}"\n`;
+                md += `status: "${yamlQuote(core.status || '')}"\n`;
+                md += `owner: "${yamlQuote(core.owner || '')}"\n`;
+                md += `stakeholder: "${yamlQuote(core.stakeholder || '')}"\n`;
+                md += `createdAt: "${yamlQuote(core.createdAt || '')}"\n`;
+                md += `endDate: "${yamlQuote(core.endDate || '')}"\n`;
+                if (core.valAmount) md += `value: "${yamlQuote(`${core.valAmount} ${core.valUnit || ''} (${core.valType || ''})`)}"\n`;
+                if (linkedNames) md += `links:${linkedNames}\n`;
                 md += `---\n\n`;
                 
                 md += `# ${core.title}\n\n`;
@@ -1196,50 +1197,6 @@ import { saveExportAsset } from "../core/native-file.js";
             event.target.value = ''; 
         }
 
-        function cancelRestore() {
-            const modal = document.getElementById('restore-confirm-modal');
-            if (modal) modal.classList.add('hidden');
-            if (typeof window !== 'undefined') window.pendingRestoreData = null;
-        }
-
-        function executeRestore() {
-            const data = (typeof pendingRestoreData !== 'undefined' && pendingRestoreData) ? pendingRestoreData : (typeof window !== 'undefined' ? window.pendingRestoreData : null);
-            if (!data) return;
-            Object.keys(state).forEach(k => delete state[k]);
-            Object.assign(state, data);
-            if (typeof window !== "undefined") {
-                window.state = state;
-                window.pendingRestoreData = null;
-            }
-            
-            state.cores.forEach((c, i) => {
-                if (c.anchorAngle === undefined) {
-                    c.anchorAngle = state.cores.length > 1 ? (i / state.cores.length) * 2 * Math.PI : 0;
-                }
-            });
-
-            if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
-            else if (typeof saveWorkspace === 'function') saveWorkspace();
-
-            closeBackup();
-            cancelRestore();
-
-            if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
-            else if (typeof updateCoreUILists === 'function') updateCoreUILists();
-
-            if (typeof window.restartSimulation === 'function') window.restartSimulation();
-            else if (typeof restartSimulation === 'function') restartSimulation();
-
-            if (typeof window.isListView !== 'undefined' && window.isListView && typeof window.renderListView === 'function') {
-                window.renderListView();
-            }
-            showToast("Workspace fully restored!", "fa-check-circle", "text-emerald-400");
-            setTimeout(() => {
-                if (typeof window.zoomToFit === 'function') window.zoomToFit();
-                else if (typeof zoomToFit === 'function') zoomToFit();
-            }, 100);
-        }
-
         function openOeiHelp() { document.getElementById('oei-help-modal').classList.remove('hidden'); }
         function closeOeiHelp() { document.getElementById('oei-help-modal').classList.add('hidden'); }
         
@@ -1272,8 +1229,6 @@ if (typeof window !== "undefined") {
     window.exportBackupJSON = exportBackupJSON;
     window.exportBackupMarkdown = exportBackupMarkdown;
     window.handleRestoreFileSelect = handleRestoreFileSelect;
-    window.cancelRestore = cancelRestore;
-    window.executeRestore = executeRestore;
     window.openOeiHelp = openOeiHelp;
     window.closeOeiHelp = closeOeiHelp;
     window.openValueHelp = openValueHelp;
@@ -1303,8 +1258,6 @@ export {
     exportBackupJSON,
     exportBackupMarkdown,
     handleRestoreFileSelect,
-    cancelRestore,
-    executeRestore,
     openOeiHelp,
     closeOeiHelp,
     openValueHelp,

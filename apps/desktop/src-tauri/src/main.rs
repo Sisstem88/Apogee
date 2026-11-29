@@ -3,6 +3,13 @@
 
 mod cli;
 
+fn is_file_open_arg(args: &[String]) -> bool {
+    args.iter().any(|a| {
+        let lower = a.to_ascii_lowercase();
+        (lower.ends_with(".apogee") || lower.ends_with(".json")) && !a.starts_with('-')
+    })
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() > 1 && cli::is_cli_subcommand(&args[1..]) {
@@ -16,6 +23,10 @@ fn main() {
         }
         cli::run(&args[1..]);
         return;
+    }
+    if args.len() > 1 && !is_file_open_arg(&args[1..]) && !args[1].starts_with("-psn_") {
+        eprintln!("Unknown command or option: \"{}\". Run \"apogee --help\" for usage.", args[1]);
+        std::process::exit(1);
     }
 
     #[cfg(target_os = "linux")]

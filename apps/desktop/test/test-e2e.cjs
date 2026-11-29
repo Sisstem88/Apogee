@@ -105,7 +105,7 @@ async function run() {
     await send('Page.enable');
     await send('Runtime.enable');
 
-    // Seed localStorage with user's Destiny Game backup before initial page load
+    // Seed localStorage with sample workspace before initial page load
     const seedScript = await send('Page.addScriptToEvaluateOnNewDocument', {
         source: `
             try {
@@ -164,7 +164,7 @@ async function run() {
         const firstCoreTitle = await evalScript(`window.state.cores[0]?.title`);
         testResults.push({
             name: `User Cores Loaded: count=${coreCount}, first="${firstCoreTitle}"`,
-            pass: coreCount >= 1 && firstCoreTitle === 'Destiny Game'
+            pass: coreCount >= 1 && firstCoreTitle === 'Product Roadmap'
         });
     } catch (e) {
         testResults.push({ name: 'User Cores Loaded', pass: false, error: e.message });
@@ -396,7 +396,7 @@ async function run() {
             
             const taskFound = window.state.tasks.some(t => t.title === 'Quick Add Satellite Test');
             const modalClosed = document.getElementById('canvas-quick-add').classList.contains('hidden');
-            modalOpen && targetInfoText.includes('Destiny Game') && taskFound && modalClosed;
+            modalOpen && targetInfoText.includes('Product Roadmap') && taskFound && modalClosed;
         `);
         testResults.push({
             name: `In-Canvas Quick-Add: Double click recognizes active core & launches satellite`,

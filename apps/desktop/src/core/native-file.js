@@ -296,10 +296,7 @@ function getDefaultWorkspaceDirectory() {
                 if (currentPath) {
                     await saveToApogeeFilePath(currentPath);
                 } else {
-                    const safeName = (wsName.replace(/[^a-zA-Z0-9_-]/g, '_') || 'workspace') + '.apogee';
-                    const baseDir = getDefaultWorkspaceDirectory();
-                    const targetPath = `${baseDir}/${safeName}`;
-                    await saveToApogeeFilePath(targetPath);
+                    await saveApogeeFileAsAction();
                 }
                 return;
             }
@@ -704,6 +701,14 @@ function getDefaultWorkspaceDirectory() {
                     updateDiskSyncUIWithFilePath(filePath);
                     updateDesktopWindowTitle(filePath);
                     if (typeof updateGitBadge === 'function') updateGitBadge(filePath);
+                } else {
+                    const wsName = getActiveWorkspaceName();
+                    setActiveFilePath(null);
+                    setActiveFileHandle(null);
+                    setWorkspaceFilePathEntry(wsName, null);
+                    localStorage.removeItem('apogee_file_path_' + wsName);
+                    updateDiskSyncUI(null);
+                    updateDesktopWindowTitle(null);
                 }
 
                 // Persist loaded data directly to localStorage and IndexedDB (do not invoke saveWorkspace to prevent immediate disk autosave loop)

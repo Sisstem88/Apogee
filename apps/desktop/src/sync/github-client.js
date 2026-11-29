@@ -5,6 +5,7 @@
  */
 
 import { getCachedSecret, setSecretValue, getTauriInvoker, fetchWithTimeout } from "../bridge/platform.js";
+import { redactSecrets } from "../core/utils.js";
 
 export function utf8ToBase64(str) {
     try {
@@ -137,7 +138,7 @@ export function setWorkspaceRepoConfig(workspaceName, config) {
     } catch (e) {}
 }
 
-function validateRepoSlug(owner, repo) {
+export function validateRepoSlug(owner, repo) {
     const o = String(owner || '').trim();
     const r = String(repo || '').trim();
     if (!/^[A-Za-z0-9_.-]+$/.test(o) || !/^[A-Za-z0-9_.-]+$/.test(r)) {
@@ -234,7 +235,7 @@ export async function commitRemoteFile({ owner, repo, path, content, message, br
             const errJson = await res.json();
             errDetail = errJson.message || "";
         } catch (e) {}
-        throw new Error(`GitHub commit failed (${res.status}): ${errDetail || res.statusText}`);
+        throw new Error(redactSecrets(`GitHub commit failed (${res.status}): ${errDetail || res.statusText}`));
     }
 
     const result = await res.json();

@@ -140,7 +140,7 @@ export function renderListView() {
     const tasksTable = document.getElementById('list-view-tasks');
     if (tasksTable) {
         tasksTable.innerHTML = displayTasks.map(t => {
-            let oeiStr = t.oeiFib ? `<span class="font-bold text-blue-300">${t.oeiFib} pts</span>` : '--';
+            let oeiStr = t.oeiFib ? `<span class="font-bold text-blue-300">${Number(t.oeiFib) || escapeHtml(t.oeiFib)} pts</span>` : '--';
             const urgency = typeof window.getUrgencyClass === 'function' ? window.getUrgencyClass(t) : '';
             let badges = '';
             

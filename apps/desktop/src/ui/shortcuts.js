@@ -162,7 +162,7 @@ export function isAnyModalOpen() {
         'briefing-modal', 'ai-settings-modal', 'backup-modal',
         'vault-modal', 'workspace-manager-modal', 'theme-studio-modal',
         'delete-confirm-modal', 'celestial-prompt-modal',
-        'github-settings-modal', 'restore-confirm-modal',
+        'github-settings-modal',
         'oei-help-modal', 'value-help-modal', 'git-conflict-modal'
     ];
     for (const id of modalIds) {

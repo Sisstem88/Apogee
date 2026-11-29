@@ -5,7 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Apogee — Open-Source Software | SISSTEM88</title>
   <meta name="description" content="Orbital task and project management that keeps your priorities in focus—offline, local-first, and free." />
+  <meta name="theme-color" content="#F5F6F7" />
+  <link rel="canonical" href="https://sisstem88.github.io/Apogee/" />
   <link rel="icon" type="image/png" href="./favicon.png" />
+
+  <!-- Open Graph & Twitter Card -->
+  <meta property="og:title" content="Apogee — Open-Source Spatial Task Planner" />
+  <meta property="og:description" content="Orbital task and project management that keeps your priorities in focus—offline, local-first, and free." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sisstem88.github.io/Apogee/" />
+  <meta property="og:image" content="https://sisstem88.github.io/Apogee/favicon.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Apogee — Open-Source Spatial Task Planner" />
+  <meta name="twitter:description" content="Orbital task and project management that keeps your priorities in focus—offline, local-first, and free." />
+  <meta name="twitter:image" content="https://sisstem88.github.io/Apogee/favicon.png" />
 
   <!-- Google Fonts: Space Grotesk (700), Inter (400, 500), JetBrains Mono (500) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -605,7 +618,7 @@
           <h1 id="hero-title"
               data-cipher="Apogee"
               data-cipher-duration="620"
-              tabindex="0"
+              aria-label="Apogee"
               class="hero-title">
             Apogee
           </h1>
@@ -681,7 +694,7 @@
           <div class="pillar-content">
             <h2 data-cipher="01 — PROXIMITY IS PRIORITY"
                 data-cipher-duration="680"
-                tabindex="0"
+                aria-label="01 — PROXIMITY IS PRIORITY"
                 class="pillar-heading">
               <span class="pillar-num">01 &mdash;</span> PROXIMITY IS PRIORITY
             </h2>
@@ -714,7 +727,7 @@
           <div class="pillar-content">
             <h2 data-cipher="02 — ACCESSIBLE DESIGN"
                 data-cipher-duration="680"
-                tabindex="0"
+                aria-label="02 — ACCESSIBLE DESIGN"
                 class="pillar-heading">
               <span class="pillar-num">02 &mdash;</span> ACCESSIBLE DESIGN
             </h2>
@@ -741,7 +754,7 @@
           <div class="pillar-content">
             <h2 data-cipher="03 — LOCAL-FIRST STORAGE"
                 data-cipher-duration="680"
-                tabindex="0"
+                aria-label="03 — LOCAL-FIRST STORAGE"
                 class="pillar-heading">
               <span class="pillar-num">03 &mdash;</span> LOCAL-FIRST STORAGE
             </h2>
@@ -860,6 +873,25 @@
       const isoTrigger = document.getElementById('apogee-iso-trigger');
 
       if (isoTrigger) {
+        function syncIsoMotionAccessibility() {
+          if (prefersReducedMotion.matches) {
+            isoTrigger.classList.remove('is-exploded');
+            isoTrigger.removeAttribute('role');
+            isoTrigger.removeAttribute('tabindex');
+            isoTrigger.removeAttribute('aria-pressed');
+          } else {
+            isoTrigger.setAttribute('role', 'button');
+            isoTrigger.setAttribute('tabindex', '0');
+            if (!isoTrigger.hasAttribute('aria-pressed')) {
+              isoTrigger.setAttribute('aria-pressed', 'false');
+            }
+          }
+        }
+        syncIsoMotionAccessibility();
+        if (typeof prefersReducedMotion.addEventListener === 'function') {
+          prefersReducedMotion.addEventListener('change', syncIsoMotionAccessibility);
+        }
+
         function toggleExploded(forceState) {
           if (prefersReducedMotion.matches) return;
           const nextState =
@@ -958,7 +990,6 @@
 
       cipherHeadings.forEach((heading) => {
         heading.addEventListener('mouseenter', () => decodeHeading(heading));
-        heading.addEventListener('focus', () => decodeHeading(heading));
       });
 
       if ('IntersectionObserver' in window) {

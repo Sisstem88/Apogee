@@ -71,8 +71,8 @@ function createSampleWorkspace(workspaceName = 'Default') {
             },
             cores: [
                 {
-                    id: 'core-destiny-1',
-                    title: 'Destiny Game',
+                    id: 'core-roadmap-1',
+                    title: 'Product Roadmap',
                     category: 'Engineering',
                     status: 'In Progress',
                     currentIteration: 1,
@@ -92,7 +92,7 @@ function createSampleWorkspace(workspaceName = 'Default') {
                     oeiComp: 2,
                     oeiCoord: 1,
                     oeiFib: 5,
-                    coreIds: ['core-destiny-1'],
+                    coreIds: ['core-roadmap-1'],
                     dependsOn: [],
                     moons: [
                         { id: 'moon-1', title: 'Render radial actions', completed: true },
@@ -115,7 +115,7 @@ function createSampleWorkspace(workspaceName = 'Default') {
                     oeiComp: 1,
                     oeiCoord: 1,
                     oeiFib: 3,
-                    coreIds: ['core-destiny-1'],
+                    coreIds: ['core-roadmap-1'],
                     dependsOn: ['task-focus-1'],
                     moons: [],
                     tags: ['telemetry'],
@@ -134,7 +134,7 @@ function createSampleWorkspace(workspaceName = 'Default') {
                     oeiComp: 1,
                     oeiCoord: 1,
                     oeiFib: 2,
-                    coreIds: ['core-destiny-1'],
+                    coreIds: ['core-roadmap-1'],
                     dependsOn: [],
                     moons: [],
                     tags: ['backlog'],
@@ -250,9 +250,31 @@ async function launchHeadlessCdp({ port, profilePrefix = 'apogee-cdp', extraFlag
     };
 }
 
+async function waitForCondition(evalScript, predicateExpr, timeoutMs = 10000, pollMs = 100) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+        try {
+            const ok = await evalScript(`Boolean(${predicateExpr})`);
+            if (ok) return true;
+        } catch (e) {}
+        await new Promise(r => setTimeout(r, pollMs));
+    }
+    throw new Error(`Timed out after ${timeoutMs}ms waiting for: ${predicateExpr}`);
+}
+
+async function waitForAppReady(evalScript, timeoutMs = 12000) {
+    return waitForCondition(
+        evalScript,
+        'window.isFirstLoad === false && window.state && Array.isArray(window.state.cores) && document.getElementById("apogee-topbar")',
+        timeoutMs
+    );
+}
+
 module.exports = {
     resolveChromeExecutable,
     getApogeeHtmlUrl,
     createSampleWorkspace,
-    launchHeadlessCdp
+    launchHeadlessCdp,
+    waitForCondition,
+    waitForAppReady
 };

@@ -13,7 +13,7 @@
     "desktop": "tauri dev",
     "build:desktop": "tauri build",
     "tauri": "tauri",
-    "test:rust": "cargo test --offline --manifest-path src-tauri/Cargo.toml",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test": "npm run build && npm run test:rust && node test/test-bug-fixes.cjs && node test/test-git-sync.cjs && node test/test-github-team-sync.cjs && node test/test-inspector-rich-spec.cjs && node test/test-cli.cjs && node test/test-desktop-link.cjs && node test/test-core-accretion.cjs && node test/test-workspace-isolation.cjs && node test/test-e2e.cjs"
   },
   "dependencies": {

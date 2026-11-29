@@ -35,7 +35,6 @@ const colors = {
  * 2. .apogee/workspace.json in current repository
  * 3. Any *.apogee file in current working directory
  * 4. ~/.config/apogee/last_workspace.path
- * 5. Fallback: ~/Backuptest.apogee
  */
 function findWorkspaceFile(explicitFile) {
     if (explicitFile) {
@@ -63,10 +62,6 @@ function findWorkspaceFile(explicitFile) {
             if (savedPath && fs.existsSync(savedPath)) return savedPath;
         }
     } catch (e) {}
-
-    // 5. Check ~/Backuptest.apogee
-    const backupFallback = path.join(os.homedir(), 'Backuptest.apogee');
-    if (fs.existsSync(backupFallback)) return backupFallback;
 
     throw new Error('No Apogee workspace found. Provide one with --file <path.apogee> or run inside a directory with an .apogee file.');
 }
@@ -157,12 +152,13 @@ function cmdStatus(filePath) {
     const cores = data.state.cores || [];
     const tasks = data.state.tasks || [];
 
-    const activeCores = cores.filter(c => c.status !== 'Completed');
+    const activeCores = cores.filter(c => c.status !== 'Completed' && c.status !== 'Archived');
     const focusTasks = tasks.filter(t => (t.phase === 'inner' || t.status === 'In Progress') && t.status !== 'Completed' && t.status !== 'Archived');
     const nextTasks = tasks.filter(t => t.phase === 'middle' && t.status !== 'Completed' && t.status !== 'Archived' && !focusTasks.includes(t));
     const backlogTasks = tasks.filter(t => (t.phase === 'outer' || (!t.phase && t.status === 'Not Started')) && t.status !== 'Completed' && t.status !== 'Archived' && !focusTasks.includes(t) && !nextTasks.includes(t));
     const completedTasks = tasks.filter(t => t.status === 'Completed');
-    const blockedTasks = tasks.filter(t => t.status === 'Blocked' || (Array.isArray(t.dependsOn) && t.dependsOn.length > 0 && t.status !== 'Completed'));
+    const completedIds = new Set(completedTasks.map(t => t.id));
+    const blockedTasks = tasks.filter(t => t.status === 'Blocked' || (Array.isArray(t.dependsOn) && t.dependsOn.some(depId => !completedIds.has(depId)) && t.status !== 'Completed' && t.status !== 'Archived'));
 
     console.log(`\n${colors.brightCyan}${colors.bold}🌌 APOGEE CELESTIAL ENGINE${colors.reset} ${colors.dim}— Workspace: "${data.workspaceName || 'Default'}"${colors.reset}`);
     console.log(`${colors.dim}📁 ${filePath} (Saved: ${data.savedAt ? new Date(data.savedAt).toLocaleString() : 'N/A'})${colors.reset}\n`);
@@ -313,7 +309,11 @@ function cmdAdd(filePath, title, options = {}) {
     if (options.core) {
         const query = options.core.toLowerCase();
         const found = cores.find(c => (c.id && c.id.toLowerCase() === query) || (c.title && c.title.toLowerCase().includes(query)));
-        if (found) targetCore = found;
+        if (!found) {
+            console.error(`${colors.red}Error: No core found matching "${options.core}".${colors.reset}`);
+            process.exit(1);
+        }
+        targetCore = found;
     }
 
     let phase = 'inner';
@@ -443,8 +443,8 @@ function cmdHookParse(filePath, commitMsgOrFile) {
         }
     }
 
-    // Pattern 3: fixes #123, closes #123, resolves #123
-    const ghMatches = [...text.matchAll(/(?:fixes|closes|resolves|fix|close)\s+#?([a-zA-Z0-9_-]+)/gi)];
+    // Pattern 3: fixes #123, closes #123, resolves #123 (requires explicit # prefix)
+    const ghMatches = [...text.matchAll(/(?:fixes|closes|resolves|fix|close)\s+#([a-zA-Z0-9_-]+)/gi)];
     for (const match of ghMatches) {
         const query = match[1].trim();
         const task = findTask(data.state.tasks, query);
@@ -488,6 +488,8 @@ ${colors.bold}ADD FLAGS:${colors.reset}
   --orbit <focus|next|backlog> Orbit ring placement (default: focus)
   --desc "<description>"       Satellite specification or details
   --tags <tag1,tag2>           Comma-separated tags
+  --type <Task|Bug|Feature>    Task classification (default: Task)
+  --due <YYYY-MM-DD>           Target due date
 
 ${colors.bold}GLOBAL OPTIONS:${colors.reset}
   -f, --file <path>            Explicit path to .apogee workspace file
@@ -498,7 +500,7 @@ ${colors.bold}EXAMPLES:${colors.reset}
   apogee status
   apogee done task-1788602187670
   apogee focus task-1788602187670
-  apogee add "Refactor auth middleware" --core "Destiny Game" --orbit focus
+  apogee add "Refactor auth middleware" --core "Product Roadmap" --orbit focus
   apogee hook install
   git commit -m "feat(auth): renew tokens [apogee:close:task-123]"
 `);

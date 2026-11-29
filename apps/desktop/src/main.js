@@ -31,7 +31,6 @@ if (typeof window !== 'undefined') {
     window.pendingDeleteId = null;
     window.pendingDeleteType = null;
     window.pendingDeleteOrphans = [];
-    window.pendingRestoreData = null;
     window.isFirstLoad = true;
     window.activeCores = [];
     window.activeTasks = [];

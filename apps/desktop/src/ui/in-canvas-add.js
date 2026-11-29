@@ -65,7 +65,7 @@ let currentQuickAddData = null;
             phaseSelect.value = targetPhase;
 
             if (templateSelect) {
-                templateSelect.innerHTML = '<option value="">No Blueprint</option>' + (state.taskTemplates || []).map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+                templateSelect.innerHTML = '<option value="">No Blueprint</option>' + (state.taskTemplates || []).map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
                 templateSelect.value = '';
                 templateSelect.onchange = function() {
                     const tmplId = this.value;

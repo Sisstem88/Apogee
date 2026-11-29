@@ -27,14 +27,14 @@ function runCliTest() {
         // Test 1: Status command
         console.log("Testing 'apogee status'...");
         const statusOutput = runCmd('status');
-        if (!statusOutput.includes("APOGEE CELESTIAL ENGINE") || !statusOutput.includes("Destiny Game")) {
+        if (!statusOutput.includes("APOGEE CELESTIAL ENGINE") || !statusOutput.includes("Product Roadmap")) {
             throw new Error("'apogee status' did not output expected core or engine title.");
         }
         console.log("✅ PASS: 'apogee status' accurately displayed workspace & cores!");
 
         // Test 2: Add command into Focus orbit with --tags
         console.log("Testing 'apogee add' into Focus orbit...");
-        const addOutput = runCmd('add "CLI Deployed Satellite" --core "Destiny Game" --orbit focus --tags=cli,Release --desc "Autonomous test task"');
+        const addOutput = runCmd('add "CLI Deployed Satellite" --core "Product Roadmap" --orbit focus --tags=cli,Release --desc "Autonomous test task"');
         if (!addOutput.includes("Launched satellite") || !addOutput.includes("CLI Deployed Satellite")) {
             throw new Error("'apogee add' output missing confirmation.");
         }

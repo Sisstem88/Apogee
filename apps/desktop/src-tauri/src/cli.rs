@@ -285,7 +285,13 @@ fn cmd_status(path: &Path) {
     let cores = data.get("state").and_then(|s| s.get("cores")).and_then(|c| c.as_array()).unwrap_or(&empty_vec);
     let tasks = data.get("state").and_then(|s| s.get("tasks")).and_then(|t| t.as_array()).unwrap_or(&empty_vec);
 
-    let active_cores: Vec<&Value> = cores.iter().filter(|c| c.get("status").and_then(|s| s.as_str()) != Some("Completed")).collect();
+    let active_cores: Vec<&Value> = cores
+        .iter()
+        .filter(|c| {
+            let st = c.get("status").and_then(|s| s.as_str()).unwrap_or("");
+            st != "Completed" && st != "Archived"
+        })
+        .collect();
     let focus_tasks: Vec<&Value> = tasks.iter().filter(|t| {
         let status = t.get("status").and_then(|s| s.as_str()).unwrap_or("");
         let phase = t.get("phase").and_then(|p| p.as_str()).unwrap_or("");
@@ -513,6 +519,8 @@ fn cmd_add(path: &Path, title_opt: Option<&str>, flags: &[&str]) {
     let mut core_query = None;
     let mut orbit_choice = "inner";
     let mut desc = "";
+    let mut task_type = "Task";
+    let mut due_date = "";
     let mut tags: Vec<Value> = Vec::new();
 
     let mut i = 0;
@@ -560,6 +568,18 @@ fn cmd_add(path: &Path, title_opt: Option<&str>, flags: &[&str]) {
         } else if arg == "--tags" && i + 1 < flags.len() {
             tags = parse_tags(flags[i + 1]);
             i += 2;
+        } else if let Some(val) = arg.strip_prefix("--type=") {
+            task_type = val;
+            i += 1;
+        } else if arg == "--type" && i + 1 < flags.len() {
+            task_type = flags[i + 1];
+            i += 2;
+        } else if let Some(val) = arg.strip_prefix("--due=") {
+            due_date = val;
+            i += 1;
+        } else if arg == "--due" && i + 1 < flags.len() {
+            due_date = flags[i + 1];
+            i += 2;
         } else {
             i += 1;
         }
@@ -582,11 +602,17 @@ fn cmd_add(path: &Path, title_opt: Option<&str>, flags: &[&str]) {
 
     let target_core = if let Some(query) = core_query {
         let q = query.to_lowercase();
-        cores.iter().find(|c| {
+        match cores.iter().find(|c| {
             let id = c.get("id").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
             let ctitle = c.get("title").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
             id == q || ctitle.contains(&q)
-        }).unwrap_or(&cores[0])
+        }) {
+            Some(c) => c,
+            None => {
+                eprintln!("\x1b[31mError: No core found matching \"{}\".\x1b[0m", query);
+                exit(1);
+            }
+        }
     } else {
         &cores[0]
     };
@@ -608,7 +634,7 @@ fn cmd_add(path: &Path, title_opt: Option<&str>, flags: &[&str]) {
         "category": core_cat,
         "desc": desc,
         "phase": orbit_choice,
-        "type": "Task",
+        "type": task_type,
         "coreIds": [core_id],
         "dependsOn": [],
         "tags": tags,
@@ -618,7 +644,7 @@ fn cmd_add(path: &Path, title_opt: Option<&str>, flags: &[&str]) {
         "createdAt": now,
         "lastTouchedAt": now,
         "archivedAt": null,
-        "endDate": "",
+        "endDate": due_date,
         "reviewDate": "",
         "updates": [
             {
@@ -781,11 +807,13 @@ fn cmd_hook_parse(path: &Path, msg_or_file: &str) {
         }
     }
 
-    // Pattern 2: fixes #123, closes #123, resolves #123
+    // Pattern 2: fixes #123, closes #123, resolves #123 (requires explicit # prefix)
     let words: Vec<&str> = text.split_whitespace().collect();
     for window in words.windows(2) {
         let trigger = window[0].to_lowercase();
-        if trigger == "fixes" || trigger == "closes" || trigger == "resolves" || trigger == "fix" || trigger == "close" {
+        if (trigger == "fixes" || trigger == "closes" || trigger == "resolves" || trigger == "fix" || trigger == "close")
+            && window[1].starts_with('#')
+        {
             let tid = window[1].trim_start_matches('#').trim_matches(|c: char| !c.is_alphanumeric() && c != '-' && c != '_');
             if !tid.is_empty() {
                 if let Some(tasks_arr) = data.get_mut("state").and_then(|s| s.get_mut("tasks")).and_then(|t| t.as_array_mut()) {
@@ -842,6 +870,8 @@ fn print_help() {
   --orbit <focus|next|backlog> Orbit ring placement (default: focus)
   --desc "<description>"       Satellite specification or details
   --tags <tag1,tag2>           Comma-separated tags
+  --type <Task|Bug|Feature>    Task classification (default: Task)
+  --due <YYYY-MM-DD>           Target due date
 
 [1mGLOBAL OPTIONS:[0m
   -f, --file <path>            Explicit path to .apogee workspace file
@@ -852,7 +882,7 @@ fn print_help() {
   apogee status
   apogee done task-1788602187670
   apogee focus task-1788602187670
-  apogee add "Refactor auth middleware" --core "Destiny Game" --orbit focus
+  apogee add "Refactor auth middleware" --core "Product Roadmap" --orbit focus
   apogee hook install
   git commit -m "feat(auth): renew tokens [apogee:close:task-123]"
 "#);

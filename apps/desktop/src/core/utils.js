@@ -13,6 +13,16 @@ export function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 
+/**
+ * Redacts GitHub tokens, Bearer headers, and Gemini keys from error messages or logs.
+ */
+export function redactSecrets(input) {
+    if (input == null) return '';
+    return String(input)
+        .replace(/\b(gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,}|AIza[0-9A-Za-z\-_]{16,})\b/g, '[REDACTED]')
+        .replace(/(Bearer\s+)[A-Za-z0-9\-._~+/]+=*/gi, '$1[REDACTED]');
+}
+
 export function hexToRgba(hex, alpha = 1) {
     if (!hex || typeof hex !== 'string') return `rgba(56, 189, 248, ${alpha})`;
     if (hex.startsWith('rgba') || hex.startsWith('rgb')) return hex;

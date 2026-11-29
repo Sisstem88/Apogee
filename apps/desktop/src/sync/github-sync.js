@@ -6,7 +6,7 @@
  */
 
 import { state } from "../core/state.js";
-import { showToast, escapeHtml } from "../core/utils.js";
+import { showToast, escapeHtml, redactSecrets } from "../core/utils.js";
 import { getApogeePayload, saveToApogeeFilePath } from "../core/native-file.js";
 import { openExternalUrl, isSafeHttpUrl } from "../bridge/platform.js";
 import { isAppOffline } from "../ai/copilot.js";
@@ -19,6 +19,7 @@ import {
     verifyGitHubToken,
     getWorkspaceRepoConfig,
     setWorkspaceRepoConfig,
+    validateRepoSlug,
     fetchRemoteFile,
     commitRemoteFile,
     requestDeviceCode,
@@ -110,6 +111,9 @@ export function initGitHubSync() {
         const raw = localStorage.getItem('apogee_team_activity_history');
         if (raw) teamActivityHistory = JSON.parse(raw);
     } catch (e) {}
+
+    // 5. Flush any queued offline workspaces from prior sessions once connected
+    flushOfflineQueue();
 }
 
 function getCurrentWsName() {
@@ -312,6 +316,13 @@ export async function executeGitHubPush(workspaceName = null, isAuto = false) {
 
                 if (conflicts && conflicts.length > 0) {
                     applyMergedWorkspaceState(merged.state);
+                    if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
+                    if (remoteInfo.sha) {
+                        lastKnownRemoteShas.set(ws, remoteInfo.sha);
+                        if (typeof window.setGitHubSyncBaseline === 'function') {
+                            window.setGitHubSyncBaseline(ws, remoteObj, remoteInfo.sha);
+                        }
+                    }
                     openGitConflictModal(conflicts);
                     showToast(`Sync conflict on ${conflicts.length} satellite(s)`, "fa-code-merge", "text-amber-400");
                     updateGitHubSyncBadge('error', 'Conflict');
@@ -361,7 +372,7 @@ export async function executeGitHubPush(workspaceName = null, isAuto = false) {
             type: 'push',
             author: authorName,
             login: user?.login || 'you',
-            avatar: user?.avatar_url || '',
+            avatar: isSafeHttpUrl(user?.avatar_url) ? user.avatar_url : '',
             summary: `Pushed changes (${state.tasks.length} tasks in orbit)`,
             time: new Date().toISOString()
         });
@@ -372,10 +383,11 @@ export async function executeGitHubPush(workspaceName = null, isAuto = false) {
         }
         return true;
     } catch (err) {
-        console.error("GitHub push error:", err);
-        updateGitHubSyncBadge('error', err.message);
+        const safeMsg = redactSecrets(err?.message || String(err));
+        console.error("GitHub push error:", safeMsg);
+        updateGitHubSyncBadge('error', safeMsg);
         if (!isAuto || isGitHubNotificationsEnabled()) {
-            showToast(`GitHub Push Error: ${err.message}`, "fa-triangle-exclamation", "text-rose-400");
+            showToast(`GitHub Push Error: ${safeMsg}`, "fa-triangle-exclamation", "text-rose-400");
         }
         return false;
     } finally {
@@ -537,9 +549,10 @@ export async function executeGitHubPull(workspaceName = null, isAuto = false) {
         }
         return true;
     } catch (err) {
-        console.error("GitHub pull error:", err);
-        updateGitHubSyncBadge('error', err.message);
-        if (!isAuto || isGitHubNotificationsEnabled()) showToast(`GitHub Sync Error: ${err.message}`, "fa-triangle-exclamation", "text-rose-400");
+        const safeMsg = redactSecrets(err?.message || String(err));
+        console.error("GitHub pull error:", safeMsg);
+        updateGitHubSyncBadge('error', safeMsg);
+        if (!isAuto || isGitHubNotificationsEnabled()) showToast(`GitHub Sync Error: ${safeMsg}`, "fa-triangle-exclamation", "text-rose-400");
         return false;
     } finally {
         isPulling = false;
@@ -587,11 +600,78 @@ async function flushOfflineQueue() {
             showToast(`Flushing ${queue.length} offline queued workspace(s) to GitHub...`, "fa-rotate", "text-sky-400");
         }
         const remaining = [];
+        const token = getGitHubToken();
+        const user = getGitHubUser();
         for (const ws of queue) {
             let pushed = false;
             try {
                 if (ws === getCurrentWsName()) {
                     pushed = await executeGitHubPush(ws, true);
+                } else {
+                    const wsCfg = getWorkspaceRepoConfig(ws);
+                    if (!wsCfg || !token) {
+                        pushed = true; // Drop unlinked entries so dead queue items don't accumulate forever
+                    } else {
+                        const storageKey = typeof window.getWorkspaceStorageKey === 'function'
+                            ? window.getWorkspaceStorageKey(ws)
+                            : (ws === 'Default' ? 'orbitalWorkspace' : 'orbitalWorkspace_' + ws);
+                        const savedRaw = localStorage.getItem(storageKey);
+                        if (!savedRaw) {
+                            pushed = true;
+                        } else {
+                            const savedState = JSON.parse(savedRaw);
+                            const remoteInfo = await fetchRemoteFile(wsCfg.owner, wsCfg.repo, wsCfg.path, wsCfg.branch, token);
+                            let ourPayload = {
+                                apogeeSignature: "APOGEE_WORKSPACE",
+                                version: "1.0.0",
+                                workspaceName: ws,
+                                savedAt: new Date().toISOString(),
+                                state: savedState
+                            };
+                            const storedBaseline = typeof window.getGitHubSyncBaseline === 'function' ? window.getGitHubSyncBaseline(ws) : null;
+                            const lastSha = lastKnownRemoteShas.get(ws) || storedBaseline?.sha || null;
+                            let conflictFound = false;
+                            if (remoteInfo.exists && remoteInfo.sha && remoteInfo.sha !== lastSha && remoteInfo.content) {
+                                try {
+                                    const remoteObj = JSON.parse(remoteInfo.content);
+                                    if (remoteObj?.state) {
+                                        const mergeBase = storedBaseline?.basePayload || { state: { cores: [], tasks: [] } };
+                                        const { merged, conflicts } = orbitalThreeWayMerge({ base: mergeBase, ours: ourPayload, theirs: remoteObj });
+                                        if (conflicts && conflicts.length > 0) {
+                                            conflictFound = true;
+                                        } else {
+                                            ourPayload = merged;
+                                            localStorage.setItem(storageKey, JSON.stringify(merged.state));
+                                        }
+                                    }
+                                } catch (pe) {}
+                            }
+                            if (!conflictFound) {
+                                const authorName = user ? (user.name || user.login) : "Team Member";
+                                ourPayload.lastPushedBy = {
+                                    login: user?.login || "anonymous",
+                                    name: authorName,
+                                    avatar_url: isSafeHttpUrl(user?.avatar_url) ? user.avatar_url : "",
+                                    timestamp: new Date().toISOString()
+                                };
+                                const commitResult = await commitRemoteFile({
+                                    owner: wsCfg.owner,
+                                    repo: wsCfg.repo,
+                                    path: wsCfg.path,
+                                    content: canonicalJsonStringify(ourPayload),
+                                    message: `Apogee Sync: ${authorName} flushed offline updates for ${ws}`,
+                                    branch: wsCfg.branch,
+                                    sha: remoteInfo.sha || null,
+                                    token
+                                });
+                                if (commitResult.sha) {
+                                    lastKnownRemoteShas.set(ws, commitResult.sha);
+                                    window.setGitHubSyncBaseline?.(ws, ourPayload, commitResult.sha);
+                                }
+                                pushed = true;
+                            }
+                        }
+                    }
                 }
             } catch (e) {
                 pushed = false;
@@ -1057,7 +1137,13 @@ export async function saveWorkspaceGitHubBinding() {
 
     const parts = repoVal.split('/');
     if (parts.length !== 2 || !parts[0] || !parts[1]) {
-        showToast("Invalid repository format. Must be 'owner/repository' (e.g. acme/game-dev)", "fa-triangle-exclamation", "text-amber-400");
+        showToast("Invalid repository format. Must be 'owner/repository' (e.g. acme/product-roadmap)", "fa-triangle-exclamation", "text-amber-400");
+        return;
+    }
+    try {
+        validateRepoSlug(parts[0], parts[1]);
+    } catch (slugErr) {
+        showToast(slugErr.message || "Invalid GitHub repository owner or name.", "fa-triangle-exclamation", "text-amber-400");
         return;
     }
 
@@ -1111,4 +1197,5 @@ if (typeof window !== 'undefined') {
     window.isGitHubNotificationsEnabled = isGitHubNotificationsEnabled;
     window.setGitHubNotificationsEnabled = setGitHubNotificationsEnabled;
     window.cancelPendingGitHubPush = cancelPendingGitHubPush;
+    window.flushOfflineQueue = flushOfflineQueue;
 }

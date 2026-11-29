@@ -512,8 +512,8 @@ import { state } from "../core/state.js";
                     card: hexToRgba(safeSidebar, 0.6),
                     cardHeader: hexToRgba(safeSidebar, 0.85),
                     cardHeaderHover: safeSidebar,
-                    border: parsed.selection || hexToRgba(core, 0.25),
-                    borderHover: parsed.muted || hexToRgba(core, 0.5),
+                    border: parsed.selection ? colorToHex(parsed.selection, hexToRgba(core, 0.25)) : hexToRgba(core, 0.25),
+                    borderHover: parsed.muted ? colorToHex(parsed.muted, hexToRgba(core, 0.5)) : hexToRgba(core, 0.5),
                     accent,
                     taskStroke: inner,
                     desc: 'Imported from colors.toml'

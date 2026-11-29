@@ -103,6 +103,15 @@ async function testGeminiConnection() {
     const resultBox = document.getElementById('ai-test-result');
     const testBtn = document.getElementById('btn-test-ai');
 
+    if (isAppOffline()) {
+        if (resultBox) {
+            resultBox.className = 'text-xs p-3 rounded-lg border bg-amber-950/40 border-amber-700/60 text-amber-300';
+            resultBox.innerHTML = '<i class="fa-solid fa-satellite-dish mr-1.5"></i> Offline / Air-Gapped mode is active. Disable Offline Mode to test the Gemini API.';
+            resultBox.classList.remove('hidden');
+        }
+        return;
+    }
+
     const key = keyInput.value.trim();
     const model = modelSelect.value;
 
@@ -164,7 +173,7 @@ function updateCoreUILists() {
     const currentlyChecked = new Set(Array.from(addList.querySelectorAll('.form-core-check:checked')).map(cb => cb.value));
     addList.innerHTML = activeCoresLocal.map((c, i) => {
         const isChecked = currentlyChecked.size > 0 ? currentlyChecked.has(c.id) : (i === 0);
-        return `<label class="cursor-pointer"><input type="checkbox" class="form-core-check hidden peer" value="${c.id}" ${isChecked ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all shadow-sm">${escapeHtml(c.title)}</div></label>`;
+        return `<label class="cursor-pointer"><input type="checkbox" class="form-core-check hidden peer" value="${escapeHtml(c.id)}" ${isChecked ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all shadow-sm">${escapeHtml(c.title)}</div></label>`;
     }).join("");
 }
 
@@ -181,7 +190,7 @@ function updateWorkflowDropdowns() {
     document.getElementById('inspect-task-type').innerHTML = typeHtml;
     document.getElementById('inspect-progress-status').innerHTML = statHtml;
 
-    const tmplHtml = '<option value="">No Blueprint</option>' + (state.taskTemplates || []).map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+    const tmplHtml = '<option value="">No Blueprint</option>' + (state.taskTemplates || []).map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}</option>`).join('');
     const tmplSelect = document.getElementById('task-template-select');
     if (tmplSelect) tmplSelect.innerHTML = tmplHtml;
 
@@ -519,7 +528,7 @@ function openInspector(data, type) {
 
         const otherCores = state.cores.filter(c => c.id !== data.id && c.status !== 'Archived');
         const links = data.linkedCores || [];
-        document.getElementById('inspect-core-links-list').innerHTML = otherCores.map(c => `<label class="cursor-pointer"><input type="checkbox" class="inspect-core-link-check hidden peer" value="${c.id}" ${links.includes(c.id) ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all">${escapeHtml(c.title)}</div></label>`).join("");
+        document.getElementById('inspect-core-links-list').innerHTML = otherCores.map(c => `<label class="cursor-pointer"><input type="checkbox" class="inspect-core-link-check hidden peer" value="${escapeHtml(c.id)}" ${links.includes(c.id) ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all">${escapeHtml(c.title)}</div></label>`).join("");
         if (typeof updateSoloCoreButtonUI === 'function') {
             updateSoloCoreButtonUI(data.id);
         }
@@ -539,7 +548,7 @@ function renderCoreAccretionList(core) {
 
     badge.innerHTML = iterData.isCoreCompleted ?
         `<i class="fa-solid fa-sun mr-1 text-amber-400"></i> Corona Sealed (100%)` :
-        `<i class="fa-solid fa-arrows-rotate mr-1 text-sky-400"></i> Iteration ${iterData.currentIteration} (${Math.round(iterData.overallProgress * 100)}%)`;
+        `<i class="fa-solid fa-arrows-rotate mr-1 text-sky-400"></i> Iteration ${Number(iterData.currentIteration) || 1} (${Math.round(iterData.overallProgress * 100)}%)`;
 
     if (iterData.iterations.length === 0 || iterData.totalTasks === 0) {
         list.innerHTML = `<div class="text-[11px] text-slate-500 italic p-2 text-center bg-slate-900/50 rounded border border-slate-800">No orbiters assigned to this core yet.</div>`;
@@ -553,9 +562,9 @@ function renderCoreAccretionList(core) {
                     <div class="flex items-center justify-between text-xs mb-1.5">
                         <span class="font-bold flex items-center gap-1.5 ${it.isSealed ? 'text-amber-300' : 'text-sky-300'}">
                             <i class="fa-solid ${it.isSealed ? 'fa-circle-check text-amber-400' : 'fa-circle-notch fa-spin text-sky-400'}"></i>
-                            Iteration ${it.iteration}
+                            Iteration ${Number(it.iteration) || 1}
                         </span>
-                        <span class="text-[10px] tabular-nums text-slate-400">${it.completed}/${it.total} Absorbed (${Math.round(it.progress * 100)}%)</span>
+                        <span class="text-[10px] tabular-nums text-slate-400">${Number(it.completed) || 0}/${Number(it.total) || 0} Absorbed (${Math.round(it.progress * 100)}%)</span>
                     </div>`;
 
         if (it.tasks.length === 0) {
@@ -564,15 +573,16 @@ function renderCoreAccretionList(core) {
             html += `<div class="space-y-1.5 mt-2">`;
             it.tasks.forEach(t => {
                 const isAbsorbed = (t.status === 'Completed');
+                const pts = Number(t.oeiFib) || 1;
                 html += `<div class="flex items-center justify-between gap-2 p-1.5 rounded bg-slate-900/80 border border-slate-800 text-[11px]">
                             <div class="flex items-center gap-1.5 truncate">
                                 <i class="fa-solid ${isAbsorbed ? 'fa-circle-check text-emerald-400' : 'fa-circle-dot text-sky-400'} text-[10px]"></i>
                                 <span class="truncate ${isAbsorbed ? 'text-slate-300 line-through' : 'text-slate-200'}" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</span>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
-                                <span class="text-[9px] px-1.5 py-0.5 rounded tabular-nums font-medium bg-slate-800 text-slate-400">${t.oeiFib || 1}pt</span>
+                                <span class="text-[9px] px-1.5 py-0.5 rounded tabular-nums font-medium bg-slate-800 text-slate-400">${pts}pt</span>
                                 ${isAbsorbed ? `
-                                <button type="button" onclick="ejectTaskFromCore('${t.id}')" class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950/80 text-indigo-300 border border-indigo-600/50 hover:bg-indigo-900 hover:text-white transition-all cursor-pointer" title="Eject back into active orbit">
+                                <button type="button" data-eject-task-id="${escapeHtml(t.id)}" class="core-eject-btn px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950/80 text-indigo-300 border border-indigo-600/50 hover:bg-indigo-900 hover:text-white transition-all cursor-pointer" title="Eject back into active orbit">
                                     <i class="fa-solid fa-arrow-up-from-bracket mr-0.5"></i> Eject
                                 </button>` : `
                                 <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-sky-950 text-sky-300 border border-sky-600/40">In Orbit</span>
@@ -587,6 +597,14 @@ function renderCoreAccretionList(core) {
     });
 
     list.innerHTML = html;
+    if (!list._delegatedEjectClick) {
+        list._delegatedEjectClick = true;
+        list.addEventListener('click', (e) => {
+            const btn = e.target.closest('.core-eject-btn');
+            if (!btn) return;
+            ejectTaskFromCore(btn.dataset.ejectTaskId);
+        });
+    }
 }
 
 function ejectTaskFromCore(taskId) {
@@ -737,6 +755,9 @@ function setOfflineMode(enabled) {
         showToast("Air-Gapped / Offline Mode Active — Zero network calls, local heuristics active", "fa-satellite-dish", "text-amber-400");
     } else {
         showToast("Online Mode Active — Network connectivity re-enabled", "fa-wifi", "text-emerald-400");
+        if (typeof window !== 'undefined' && typeof window.flushOfflineQueue === 'function') {
+            window.flushOfflineQueue();
+        }
     }
 }
 

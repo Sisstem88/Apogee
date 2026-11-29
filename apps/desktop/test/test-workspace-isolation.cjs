@@ -1,6 +1,6 @@
 const os = require('os');
 const path = require('path');
-const { createSampleWorkspace, getApogeeHtmlUrl, launchHeadlessCdp } = require('./test-helpers.cjs');
+const { createSampleWorkspace, getApogeeHtmlUrl, launchHeadlessCdp, waitForAppReady } = require('./test-helpers.cjs');
 
 async function testWorkspaceIsolation() {
     console.log("🚀 Testing Multi-Workspace Switching & Disk File Isolation...");
@@ -51,7 +51,7 @@ async function testWorkspaceIsolation() {
     });
 
     await send('Page.navigate', { url: getApogeeHtmlUrl() });
-    await new Promise(r => setTimeout(r, 2000));
+    await waitForAppReady(evalScript);
 
     // 1. Verify boot on Apogee_Backup
     console.log("Step 1: Checking initial boot on Workspace 1 ('Apogee_Backup')...");
@@ -61,10 +61,10 @@ async function testWorkspaceIsolation() {
     const ws1Tasks = await evalScript("window.state.tasks.length");
     console.log(`Workspace: "${ws1Name}", Cores: ${ws1Cores} ("${ws1FirstCore}"), Tasks: ${ws1Tasks}`);
 
-    if (ws1Name !== 'Apogee_Backup' || ws1Cores !== 1 || ws1FirstCore !== 'Destiny Game') {
-        throw new Error(`Step 1 Failed: Expected Apogee_Backup with Destiny Game, got ${ws1Name} (${ws1FirstCore})`);
+    if (ws1Name !== 'Apogee_Backup' || ws1Cores !== 1 || ws1FirstCore !== 'Product Roadmap') {
+        throw new Error(`Step 1 Failed: Expected Apogee_Backup with Product Roadmap, got ${ws1Name} (${ws1FirstCore})`);
     }
-    console.log("✅ PASS: Workspace 1 loaded with Destiny Game!");
+    console.log("✅ PASS: Workspace 1 loaded with Product Roadmap!");
 
     // 2. Create Workspace 2 ("Test")
     console.log("Step 2: Creating Workspace 2 ('Test')...");
@@ -150,10 +150,10 @@ async function testWorkspaceIsolation() {
     const backToWs1Path = await evalScript("window.activeFilePath");
     console.log(`Workspace: "${backToWs1Name}", Cores: ${backToWs1Cores} ("${backToWs1FirstCore}"), Tasks: ${backToWs1Tasks}, File: ${backToWs1Path}`);
 
-    if (backToWs1Name !== 'Apogee_Backup' || backToWs1Cores !== 1 || backToWs1FirstCore !== 'Destiny Game' || backToWs1Tasks !== ws1Tasks) {
-        throw new Error(`Step 4 Failed: Expected Apogee_Backup with Destiny Game intact, got cores=${backToWs1Cores}, first="${backToWs1FirstCore}", tasks=${backToWs1Tasks} (expected ${ws1Tasks})`);
+    if (backToWs1Name !== 'Apogee_Backup' || backToWs1Cores !== 1 || backToWs1FirstCore !== 'Product Roadmap' || backToWs1Tasks !== ws1Tasks) {
+        throw new Error(`Step 4 Failed: Expected Apogee_Backup with Product Roadmap intact, got cores=${backToWs1Cores}, first="${backToWs1FirstCore}", tasks=${backToWs1Tasks} (expected ${ws1Tasks})`);
     }
-    console.log("✅ PASS: Switched back to Workspace 1! Destiny Game and all tasks 100% intact!");
+    console.log("✅ PASS: Switched back to Workspace 1! Product Roadmap and all tasks 100% intact!");
 
     // 5. Switch from Workspace 1 back to Workspace 2 ("Test")
     console.log("Step 5: Switching back to Workspace 2 ('Test')...");

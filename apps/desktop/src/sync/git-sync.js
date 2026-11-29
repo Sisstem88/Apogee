@@ -653,11 +653,11 @@ export function openGitConflictModal(conflicts) {
             <div class="grid grid-cols-2 gap-3 text-xs">
                 <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-700/80 space-y-1">
                     <span class="text-[10px] uppercase font-bold text-sky-400 tracking-wider">Your Version (Local)</span>
-                    <p class="text-slate-200 line-clamp-3 text-[11px]">${escapeHtml(String(c.ourValue || '(empty)'))}</p>
+                    <p class="text-slate-200 line-clamp-3 text-[11px]">${escapeHtml(String(c.ourValue ?? '(empty)'))}</p>
                 </div>
                 <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-700/80 space-y-1">
                     <span class="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">Incoming Version (Git)</span>
-                    <p class="text-slate-200 line-clamp-3 text-[11px]">${escapeHtml(String(c.theirValue || '(empty)'))}</p>
+                    <p class="text-slate-200 line-clamp-3 text-[11px]">${escapeHtml(String(c.theirValue ?? '(empty)'))}</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 pt-1">
