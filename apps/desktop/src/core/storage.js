@@ -73,7 +73,11 @@ function openApogeeDB() {
                 }
                 const curName = currentWorkspaceName || getCurrentWorkspaceName();
                 restoreWorkspaceFileHandle(curName);
-                idbGetSyncBaseline(curName);
+                try {
+                    await idbPreloadAllSyncBaselines();
+                } catch (be) {
+                    await idbGetSyncBaseline(curName);
+                }
                 updateStatus(true);
                 resolve(apogeeDB);
             };
@@ -240,6 +244,30 @@ function idbGetSyncBaseline(workspaceName) {
             req.onerror = () => resolve(syncBaselinesCache.get(workspaceName) || null);
         } catch (err) {
             resolve(syncBaselinesCache.get(workspaceName) || null);
+        }
+    });
+}
+
+function idbPreloadAllSyncBaselines() {
+    return new Promise((resolve) => {
+        if (!apogeeDB || !apogeeDB.objectStoreNames.contains('syncBaselines')) {
+            return resolve(false);
+        }
+        try {
+            const tx = apogeeDB.transaction('syncBaselines', 'readonly');
+            const req = tx.objectStore('syncBaselines').getAll();
+            req.onsuccess = () => {
+                const rows = Array.isArray(req.result) ? req.result : [];
+                rows.forEach((row) => {
+                    if (row && row.workspace) {
+                        syncBaselinesCache.set(row.workspace, row);
+                    }
+                });
+                resolve(true);
+            };
+            req.onerror = () => resolve(false);
+        } catch (err) {
+            resolve(false);
         }
     });
 }
@@ -1013,7 +1041,7 @@ async function loadWorkspace(workspaceName = null) {
     if (typeof restoreWorkspaceFileHandle === 'function') {
         restoreWorkspaceFileHandle(name);
     }
-    idbGetSyncBaseline(name);
+    try { await idbGetSyncBaseline(name); } catch (e) {}
 
     const invoker = typeof getTauriInvoker === 'function' ? getTauriInvoker() : (typeof window !== 'undefined' && window.getTauriInvoker ? window.getTauriInvoker() : null);
     const savedPath = invoker ? (localStorage.getItem('apogee_file_path_' + name) || getWorkspaceFilePathEntry(name) || null) : null;

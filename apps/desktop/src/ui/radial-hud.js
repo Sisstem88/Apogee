@@ -55,7 +55,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
                                     if (well.isWell) triggerWellCollapsePing(nodeData);
                                     const unblockedTasks = evaluateTaskUnblocking(preSaveBlocked);
                                     triggerUnblockPing(unblockedTasks);
-                                    showToast(well.isWell ? `Blocker Well dissolved! "${escapeHtml(nodeData.title)}" absorbed.` : `Task "${escapeHtml(nodeData.title)}" absorbed into core.`, well.isWell ? "fa-atom" : "fa-check", well.isWell ? "text-rose-400" : "text-emerald-400");
+                                    showToast(well.isWell ? `Blocker Well dissolved! "${nodeData.title}" absorbed.` : `Task "${nodeData.title}" absorbed into core.`, well.isWell ? "fa-atom" : "fa-check", well.isWell ? "text-rose-400" : "text-emerald-400");
                                     return;
                                 }
                                 nodeData.status = 'Completed';
@@ -66,7 +66,7 @@ import { escapeHtml, showToast } from "../core/utils.js";
                             const unblockedTasks = evaluateTaskUnblocking(preSaveBlocked);
                             saveWorkspace(); restartSimulation(); if (isListView) renderListView();
                             triggerUnblockPing(unblockedTasks);
-                            showToast(well.isWell && !isDone ? `Blocker Well dissolved! "${escapeHtml(nodeData.title)}" completed.` : `Task marked ${nodeData.status}`, well.isWell && !isDone ? "fa-atom" : "fa-check", well.isWell && !isDone ? "text-rose-400" : "text-emerald-400");
+                            showToast(well.isWell && !isDone ? `Blocker Well dissolved! "${nodeData.title}" completed.` : `Task marked ${nodeData.status}`, well.isWell && !isDone ? "fa-atom" : "fa-check", well.isWell && !isDone ? "text-rose-400" : "text-emerald-400");
                         }
                     },
                     {

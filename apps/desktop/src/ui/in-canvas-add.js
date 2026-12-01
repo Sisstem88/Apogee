@@ -174,7 +174,7 @@ let currentQuickAddData = null;
                     core.currentIteration = (core.currentIteration || 1) + 1;
                     core.status = 'In Progress';
                     newTask.iteration = core.currentIteration;
-                    showToast(`🌟 Core "${escapeHtml(core.title)}" reopened for Iteration ${core.currentIteration}!`, "fa-arrows-rotate", "text-sky-400");
+                    showToast(`🌟 Core "${core.title}" reopened for Iteration ${core.currentIteration}!`, "fa-arrows-rotate", "text-sky-400");
                 } else {
                     newTask.iteration = core.currentIteration || 1;
                 }

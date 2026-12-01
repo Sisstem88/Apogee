@@ -5,6 +5,7 @@
 
 import { state } from "../core/state.js";
 import { escapeHtml, showToast } from "../core/utils.js";
+import { isTaskBlocked } from "./blocker-wells.js";
 
         /* --- 6. CORE ISOLATION / SOLO MODE --- */
         let soloCoreId = null;
@@ -199,15 +200,6 @@ import { escapeHtml, showToast } from "../core/utils.js";
             if (diffDays < 0) return 'urgency-overdue';
             if (diffDays <= 3) return 'urgency-due-soon';
             return '';
-        }
-
-        function isTaskBlocked(task) {
-            if (!task || task.status === 'Completed' || task.status === 'Cancelled' || task.status === 'Archived') return false;
-            if (!task.dependsOn || task.dependsOn.length === 0) return false;
-            return task.dependsOn.some(depId => {
-                const dep = state.tasks.find(t => t.id === depId);
-                return dep && dep.status !== 'Completed' && dep.status !== 'Cancelled' && dep.status !== 'Archived';
-            });
         }
 
         function getCoreHealth(core) {
@@ -406,7 +398,6 @@ if (typeof window !== "undefined") {
     window.applySoloMasking = applySoloIsolation;
     window.getIconForType = getIconForType;
     window.getUrgencyClass = getUrgencyClass;
-    window.isTaskBlocked = isTaskBlocked;
     window.getCoreHealth = getCoreHealth;
     window.wouldCreateCycle = wouldCreateCycle;
     window.evaluateTaskUnblocking = evaluateTaskUnblocking;

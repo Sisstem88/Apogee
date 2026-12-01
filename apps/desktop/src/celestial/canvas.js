@@ -307,6 +307,16 @@ function getActiveClusters() {
             const lockIcon = document.getElementById('canvas-lock-icon');
 
             if (state.isCanvasLocked) {
+                // Cancel any active drag cleanly so renderLoop sleep state cannot leak
+                dragStartPos = null;
+                hasDragged = false;
+                dragCandidatePhase = null;
+                dragCandidateCore = null;
+                draggedTaskStartPositions.clear();
+                if (typeof d3 !== 'undefined') {
+                    d3.selectAll('.orbit-ring').classed('drag-target-inner drag-target-middle drag-target-outer', false);
+                    d3.selectAll('.is-dragging').classed('is-dragging', false);
+                }
                 if (hudBanner) {
                     hudBanner.classList.remove('hidden');
                 }
@@ -764,7 +774,7 @@ function getActiveClusters() {
 
         function triggerCoronaIgnitionPulse(core) {
             if (!g || !core) return;
-            showToast(`🌟 Stellar Core Sealed: "${escapeHtml(core.title)}" achieved 100% completion!`, "fa-sun", "text-amber-400");
+            showToast(`🌟 Stellar Core Sealed: "${core.title}" achieved 100% completion!`, "fa-sun", "text-amber-400");
             
             const pulse = g.append("circle")
                 .attr("class", "corona-ignition-pulse")
@@ -1961,6 +1971,56 @@ function getActiveClusters() {
             return false;
         }
 
+        function isFloatingOverlayOpen() {
+            if (typeof window !== 'undefined' && typeof window.isTopbarPopoverOpen === 'function' && window.isTopbarPopoverOpen()) {
+                return true;
+            }
+            const overlayIds = [
+                'canvas-quick-add', 'radial-context-menu', 'team-activity-drawer',
+                'orbital-cluster-popover', 'celestial-datepicker'
+            ];
+            for (let i = 0; i < overlayIds.length; i++) {
+                const el = document.getElementById(overlayIds[i]);
+                if (el && !el.classList.contains('hidden')) return true;
+            }
+            return false;
+        }
+
+        function trapFocusInActiveDialog(e) {
+            if (e.key !== 'Tab' || typeof document === 'undefined') return false;
+            const openDialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]'))
+                .filter(el => !el.classList.contains('hidden'));
+            if (openDialogs.length === 0) return false;
+
+            openDialogs.sort((a, b) => {
+                const za = parseInt(window.getComputedStyle(a).zIndex, 10) || 0;
+                const zb = parseInt(window.getComputedStyle(b).zIndex, 10) || 0;
+                return za - zb;
+            });
+            const activeDialog = openDialogs[openDialogs.length - 1];
+            const focusable = Array.from(activeDialog.querySelectorAll(
+                'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )).filter(el => el.getClientRects().length > 0 && window.getComputedStyle(el).visibility !== 'hidden');
+
+            if (focusable.length === 0) return false;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey) {
+                if (document.activeElement === first || !activeDialog.contains(document.activeElement)) {
+                    e.preventDefault();
+                    last.focus();
+                    return true;
+                }
+            } else {
+                if (document.activeElement === last || !activeDialog.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                    return true;
+                }
+            }
+            return false;
+        }
+
         function renderLoop() {
             if (isListView || (typeof document !== 'undefined' && document.hidden) || isAnyModalOpen()) {
                 isRenderLoopSleeping = true;
@@ -1978,7 +2038,8 @@ function getActiveClusters() {
 
             if (now - lastMinimapUpdate > 350) {
                 lastMinimapUpdate = now;
-                updateMinimap();
+                if (typeof scheduleMinimapUpdate === 'function') scheduleMinimapUpdate();
+                else updateMinimap();
             }
 
             activeTasks.forEach(d => {
@@ -2703,7 +2764,7 @@ function getActiveClusters() {
                         parentCore.currentIteration = (parentCore.currentIteration || 1) + 1;
                         parentCore.status = 'In Progress';
                         newTask.iteration = parentCore.currentIteration;
-                        showToast(`🌟 Core "${escapeHtml(parentCore.title)}" reopened for Iteration ${parentCore.currentIteration}!`, "fa-arrows-rotate", "text-sky-400");
+                        showToast(`🌟 Core "${parentCore.title}" reopened for Iteration ${parentCore.currentIteration}!`, "fa-arrows-rotate", "text-sky-400");
                     } else {
                         newTask.iteration = parentCore.currentIteration || 1;
                     }
@@ -2835,6 +2896,9 @@ function getActiveClusters() {
 
             // Universal Keyboard Event Router with Strict Input Isolation
             window.addEventListener('keydown', (e) => {
+                // Keep Tab focus trapped inside the topmost visible modal dialog
+                if (trapFocusInActiveDialog(e)) return;
+
                 // Tier 1: Universal Shortcuts
                 if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
                     e.preventDefault();
@@ -3010,8 +3074,8 @@ function getActiveClusters() {
                     return;
                 }
 
-                // If any modal or palette is open, do not trigger canvas shortcuts
-                if (isAnyModalOpen()) {
+                // If any modal, palette, or floating popover overlay is open, do not trigger canvas shortcuts
+                if (isAnyModalOpen() || isFloatingOverlayOpen()) {
                     return;
                 }
 

@@ -240,6 +240,20 @@ export function scheduleDebouncedGitHubPush(workspaceName = null) {
     }, 15000);
 }
 
+async function getSyncBaselineForWorkspace(ws) {
+    if (!ws || typeof window === 'undefined') return null;
+    let baseline = typeof window.getGitHubSyncBaseline === 'function' ? window.getGitHubSyncBaseline(ws) : null;
+    if (!baseline && typeof window.idbGetSyncBaseline === 'function') {
+        try {
+            if (typeof window.openApogeeDB === 'function') {
+                await window.openApogeeDB();
+            }
+            baseline = await window.idbGetSyncBaseline(ws);
+        } catch (e) {}
+    }
+    return baseline || null;
+}
+
 /**
  * Execute Push to GitHub Master File
  */
@@ -287,8 +301,8 @@ export async function executeGitHubPush(workspaceName = null, isAuto = false) {
 
         // 1. Fetch remote file first to check for teammate updates
         const remoteInfo = await fetchRemoteFile(cfg.owner, cfg.repo, cfg.path, cfg.branch, token);
-        const storedBaseline = typeof window.getGitHubSyncBaseline === 'function' ? window.getGitHubSyncBaseline(ws) : null;
-        const lastSha = lastKnownRemoteShas.get(ws) || storedBaseline?.remoteSha || null;
+        const storedBaseline = await getSyncBaselineForWorkspace(ws);
+        const lastSha = lastKnownRemoteShas.get(ws) || storedBaseline?.remoteSha || storedBaseline?.sha || null;
         let baseSha = remoteInfo.sha || lastSha || null;
 
         const user = getGitHubUser();
@@ -451,8 +465,8 @@ export async function executeGitHubPull(workspaceName = null, isAuto = false) {
             return false;
         }
 
-        const storedBaseline = typeof window.getGitHubSyncBaseline === 'function' ? window.getGitHubSyncBaseline(ws) : null;
-        const lastSha = lastKnownRemoteShas.get(ws) || storedBaseline?.remoteSha || null;
+        const storedBaseline = await getSyncBaselineForWorkspace(ws);
+        const lastSha = lastKnownRemoteShas.get(ws) || storedBaseline?.remoteSha || storedBaseline?.sha || null;
         if (lastSha && remoteInfo.sha === lastSha) {
             // No changes on remote
             if (!isAuto) showToast("Workspace is up to date with team on GitHub.", "fa-check-double", "text-emerald-400");
@@ -488,6 +502,13 @@ export async function executeGitHubPull(workspaceName = null, isAuto = false) {
 
         if (conflicts && conflicts.length > 0) {
             applyMergedWorkspaceState(merged.state);
+            if (typeof window.saveWorkspace === 'function') window.saveWorkspace({ skipGitHubPush: true });
+            if (remoteInfo.sha) {
+                lastKnownRemoteShas.set(ws, remoteInfo.sha);
+                if (typeof window.setGitHubSyncBaseline === 'function') {
+                    window.setGitHubSyncBaseline(ws, remotePayload, remoteInfo.sha);
+                }
+            }
             openGitConflictModal(conflicts);
             showToast(`Merge conflict on ${conflicts.length} satellite(s)`, "fa-code-merge", "text-amber-400");
             updateGitHubSyncBadge('error', 'Conflict');
@@ -616,10 +637,18 @@ async function flushOfflineQueue() {
                             ? window.getWorkspaceStorageKey(ws)
                             : (ws === 'Default' ? 'orbitalWorkspace' : 'orbitalWorkspace_' + ws);
                         const savedRaw = localStorage.getItem(storageKey);
-                        if (!savedRaw) {
+                        let savedState = null;
+                        if (savedRaw) {
+                            savedState = JSON.parse(savedRaw);
+                        } else if (typeof window.idbGetWorkspace === 'function') {
+                            try {
+                                if (typeof window.openApogeeDB === 'function') await window.openApogeeDB();
+                                savedState = await window.idbGetWorkspace(ws);
+                            } catch (e) {}
+                        }
+                        if (!savedState) {
                             pushed = true;
                         } else {
-                            const savedState = JSON.parse(savedRaw);
                             const remoteInfo = await fetchRemoteFile(wsCfg.owner, wsCfg.repo, wsCfg.path, wsCfg.branch, token);
                             let ourPayload = {
                                 apogeeSignature: "APOGEE_WORKSPACE",
@@ -628,8 +657,8 @@ async function flushOfflineQueue() {
                                 savedAt: new Date().toISOString(),
                                 state: savedState
                             };
-                            const storedBaseline = typeof window.getGitHubSyncBaseline === 'function' ? window.getGitHubSyncBaseline(ws) : null;
-                            const lastSha = lastKnownRemoteShas.get(ws) || storedBaseline?.sha || null;
+                            const storedBaseline = await getSyncBaselineForWorkspace(ws);
+                            const lastSha = lastKnownRemoteShas.get(ws) || storedBaseline?.remoteSha || storedBaseline?.sha || null;
                             let conflictFound = false;
                             if (remoteInfo.exists && remoteInfo.sha && remoteInfo.sha !== lastSha && remoteInfo.content) {
                                 try {
@@ -641,7 +670,10 @@ async function flushOfflineQueue() {
                                             conflictFound = true;
                                         } else {
                                             ourPayload = merged;
-                                            localStorage.setItem(storageKey, JSON.stringify(merged.state));
+                                            try { localStorage.setItem(storageKey, JSON.stringify(merged.state)); } catch (lsErr) {}
+                                            if (typeof window.idbSaveWorkspace === 'function') {
+                                                try { await window.idbSaveWorkspace(ws, merged.state); } catch (idbErr) {}
+                                            }
                                         }
                                     }
                                 } catch (pe) {}

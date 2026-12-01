@@ -173,7 +173,7 @@ function updateCoreUILists() {
     const currentlyChecked = new Set(Array.from(addList.querySelectorAll('.form-core-check:checked')).map(cb => cb.value));
     addList.innerHTML = activeCoresLocal.map((c, i) => {
         const isChecked = currentlyChecked.size > 0 ? currentlyChecked.has(c.id) : (i === 0);
-        return `<label class="cursor-pointer"><input type="checkbox" class="form-core-check hidden peer" value="${escapeHtml(c.id)}" ${isChecked ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all shadow-sm">${escapeHtml(c.title)}</div></label>`;
+        return `<label class="cursor-pointer"><input type="checkbox" class="form-core-check sr-only peer" value="${escapeHtml(c.id)}" ${isChecked ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-sky-400 transition-all shadow-sm">${escapeHtml(c.title)}</div></label>`;
     }).join("");
 }
 
@@ -502,7 +502,7 @@ function openInspector(data, type) {
 
         document.getElementById('inspect-phase').value = data.phase;
         document.getElementById('inspect-task-type').value = data.type || (state.workflow.types.length > 0 ? state.workflow.types[0].name : '');
-        document.getElementById('inspect-task-cores-list').innerHTML = state.cores.filter(c => c.status !== 'Archived').map(c => `<label class="cursor-pointer"><input type="checkbox" onchange="updateInspectorMultiCoreStatus()" class="inspect-core-check hidden peer" value="${escapeHtml(c.id)}" ${(Array.isArray(data.coreIds) && data.coreIds.includes(c.id)) ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all">${escapeHtml(c.title)}</div></label>`).join("");
+        document.getElementById('inspect-task-cores-list').innerHTML = state.cores.filter(c => c.status !== 'Archived').map(c => `<label class="cursor-pointer"><input type="checkbox" onchange="updateInspectorMultiCoreStatus()" class="inspect-core-check sr-only peer" value="${escapeHtml(c.id)}" ${(Array.isArray(data.coreIds) && data.coreIds.includes(c.id)) ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-sky-400 transition-all">${escapeHtml(c.title)}</div></label>`).join("");
         updateInspectorMultiCoreStatus();
 
         document.getElementById('oei-time').value = data.oeiTime || 1;
@@ -528,7 +528,7 @@ function openInspector(data, type) {
 
         const otherCores = state.cores.filter(c => c.id !== data.id && c.status !== 'Archived');
         const links = data.linkedCores || [];
-        document.getElementById('inspect-core-links-list').innerHTML = otherCores.map(c => `<label class="cursor-pointer"><input type="checkbox" class="inspect-core-link-check hidden peer" value="${escapeHtml(c.id)}" ${links.includes(c.id) ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white transition-all">${escapeHtml(c.title)}</div></label>`).join("");
+        document.getElementById('inspect-core-links-list').innerHTML = otherCores.map(c => `<label class="cursor-pointer"><input type="checkbox" class="inspect-core-link-check sr-only peer" value="${escapeHtml(c.id)}" ${links.includes(c.id) ? 'checked' : ''}><div class="px-3 py-1 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-600 peer-checked:bg-slate-600 peer-checked:border-slate-400 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-sky-400 transition-all">${escapeHtml(c.title)}</div></label>`).join("");
         if (typeof updateSoloCoreButtonUI === 'function') {
             updateSoloCoreButtonUI(data.id);
         }
@@ -631,7 +631,7 @@ function ejectTaskFromCore(taskId) {
     if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') renderListView();
     else if (typeof window !== 'undefined' && typeof window.renderListView === 'function' && window.isListView) window.renderListView();
 
-    showToast(`Orbiter "${escapeHtml(task.title)}" ejected into active orbit!`, "fa-rocket", "text-sky-400");
+    showToast(`Orbiter "${task.title}" ejected into active orbit!`, "fa-rocket", "text-sky-400");
     if (core) openInspector(core, 'core');
 }
 

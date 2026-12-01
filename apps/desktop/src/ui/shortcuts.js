@@ -46,7 +46,7 @@ export function cycleSelectedTask(direction = 1) {
         window.svg.transition().duration(250).call(window.d3Zoom.translateTo, nextTask.x, nextTask.y);
         if (typeof window.wakeRenderLoop === 'function') window.wakeRenderLoop();
     }
-    showToast(`Satellite: ${escapeHtml(nextTask.title || 'Untitled')}`, "fa-satellite", "text-sky-400");
+    showToast(`Satellite: ${nextTask.title || 'Untitled'}`, "fa-satellite", "text-sky-400");
 }
 
 export function snapSelectedTaskOrbit(phase) {

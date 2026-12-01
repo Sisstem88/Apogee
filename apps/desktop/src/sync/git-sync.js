@@ -589,6 +589,7 @@ export async function checkAndSyncExternalChanges(force = false) {
         if (conflicts && conflicts.length > 0) {
             // Preserve all non-conflicting incoming remote edits in memory before resolving conflicts
             applyMergedStateToMemory(merged.state);
+            if (typeof window.saveWorkspace === 'function') window.saveWorkspace({ skipGitHubPush: true });
             activeConflictsList = conflicts;
             openGitConflictModal(conflicts);
             showToast(`Sync conflict detected on ${conflicts.length} satellite(s)`, "fa-code-merge", "text-amber-400");
