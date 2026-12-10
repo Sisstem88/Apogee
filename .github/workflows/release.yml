@@ -61,7 +61,7 @@ jobs:
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libfuse2
 
       - name: Install frontend dependencies
         run: npm ci
@@ -76,8 +76,8 @@ jobs:
         if: matrix.platform == 'ubuntu-22.04'
         run: npm test
 
-      - name: Build & Bundle Tauri App (tag release upload)
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Build & Bundle Tauri App (macOS & Windows tag release)
+        if: matrix.platform != 'ubuntu-22.04' && startsWith(github.ref, 'refs/tags/')
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -90,16 +90,50 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
 
-      - name: Dry-Run Tauri Bundle (manual workflow_dispatch)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+      - name: Build & Bundle Tauri App (Linux or dry-run)
+        if: matrix.platform == 'ubuntu-22.04' || !startsWith(github.ref, 'refs/tags/')
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          NO_STRIP: true
         with:
           projectPath: apps/desktop
           args: ${{ matrix.args }}
 
-      - name: Attach Standalone Offline Web Bundle (apogee.html)
+      - name: Strip bundled libwayland-client from Linux AppImage
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          set -euo pipefail
+          BUNDLE_DIR="$GITHUB_WORKSPACE/apps/desktop/src-tauri/target/release/bundle/appimage"
+          WORK_DIR="$(mktemp -d)"
+          trap 'rm -rf "$WORK_DIR"' EXIT
+
+          curl -fsSL -o "$WORK_DIR/appimagetool.AppImage" \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$WORK_DIR/appimagetool.AppImage"
+
+          while IFS= read -r APPIMAGE_PATH; do
+            STAGE="$WORK_DIR/stage"
+            VERIFY="$WORK_DIR/verify"
+            rm -rf "$STAGE" "$VERIFY"
+            mkdir -p "$STAGE" "$VERIFY"
+
+            (cd "$STAGE" && APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE_PATH" --appimage-extract >/dev/null)
+            rm -f "$STAGE/squashfs-root/usr/lib/libwayland-client.so"*
+
+            ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$WORK_DIR/appimagetool.AppImage" \
+              --no-appstream "$STAGE/squashfs-root" "$APPIMAGE_PATH"
+
+            chmod +x "$APPIMAGE_PATH"
+            if (cd "$VERIFY" && APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGE_PATH" --appimage-extract 'usr/lib/libwayland-client*' >/dev/null 2>&1) && \
+               compgen -G "$VERIFY/squashfs-root/usr/lib/libwayland-client*" >/dev/null; then
+              echo "ERROR: libwayland-client still present in $APPIMAGE_PATH" >&2
+              exit 1
+            fi
+          done < <(find "$BUNDLE_DIR" -maxdepth 1 -type f -name '*_amd64.AppImage')
+
+      - name: Upload Linux Desktop Bundles & Standalone Web Bundle (tag release)
         if: matrix.platform == 'ubuntu-22.04' && startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
@@ -107,4 +141,18 @@ jobs:
           name: 'Apogee ${{ github.ref_name }}'
           tag_name: ${{ github.ref_name }}
           files: |
+            apps/desktop/src-tauri/target/release/bundle/appimage/*_amd64.AppImage
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+            apps/desktop/src-tauri/target/release/bundle/rpm/*.rpm
             apps/desktop/apogee.html
+
+      - name: Upload Linux Dry-Run Bundle Artifact
+        if: matrix.platform == 'ubuntu-22.04' && !startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@v4
+        with:
+          name: apogee-linux-bundles
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/appimage/*_amd64.AppImage
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+            apps/desktop/src-tauri/target/release/bundle/rpm/*.rpm
+          if-no-files-found: ignore
