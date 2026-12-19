@@ -7,6 +7,7 @@
 import { state } from "../core/state.js";
 import { showToast, escapeHtml } from "../core/utils.js";
 import { getApogeePayload, saveToApogeeFilePath } from "../core/native-file.js";
+import { getTauriInvoker } from "../bridge/platform.js";
 
 /**
  * Deterministic canonical JSON serializer.
@@ -413,7 +414,7 @@ let activeConflictsList = [];
 
 export async function fetchGitStatus(filePath) {
     if (!filePath || typeof window === 'undefined') return { is_repo: false };
-    const invoker = window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke || (window.ApogeeDesktop?.isTauri ? window.ApogeeDesktop.invoke : null);
+    const invoker = getTauriInvoker();
     if (!invoker) return { is_repo: false };
 
     try {
@@ -520,7 +521,7 @@ export async function checkAndSyncExternalChanges(force = false) {
     }
     lastSyncCheckTimestamp = now;
 
-    const invoker = window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke || (window.ApogeeDesktop?.isTauri ? window.ApogeeDesktop.invoke : null);
+    const invoker = getTauriInvoker();
     if (!invoker) return false;
 
     const currentWs = typeof window.getActiveWorkspaceName === 'function' ? window.getActiveWorkspaceName() : (window.currentWorkspaceName || 'Default');

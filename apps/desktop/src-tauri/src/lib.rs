@@ -16,8 +16,13 @@ fn apogee_home_dir() -> Option<std::path::PathBuf> {
         .map(std::path::PathBuf::from)
 }
 
-/// Write `bytes` to `path` via a sibling temporary file + atomic rename.
-pub fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+/// Write `bytes` to `path` via a sibling temporary file + atomic rename,
+/// optionally enforcing exact Unix file permissions prior to rename.
+pub fn write_file_atomic_with_mode(
+    path: &std::path::Path,
+    bytes: &[u8],
+    unix_mode: Option<u32>,
+) -> Result<(), String> {
     use std::io::Write;
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
@@ -34,11 +39,20 @@ pub fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<(), Str
     let tmp_path = path.with_file_name(tmp_name);
 
     let write_res = (|| -> std::io::Result<()> {
-        let mut f = std::fs::OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(&tmp_path)?;
+        let mut opts = std::fs::OpenOptions::new();
+        opts.create_new(true).write(true);
+        #[cfg(unix)]
+        if let Some(mode) = unix_mode {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(mode);
+        }
+        let mut f = opts.open(&tmp_path)?;
         f.write_all(bytes)?;
+        #[cfg(unix)]
+        if let Some(mode) = unix_mode {
+            use std::os::unix::fs::PermissionsExt;
+            f.set_permissions(std::fs::Permissions::from_mode(mode))?;
+        }
         let _ = f.sync_all();
         Ok(())
     })();
@@ -55,29 +69,99 @@ pub fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<(), Str
     Ok(())
 }
 
+/// Write `bytes` to `path` via a sibling temporary file + atomic rename.
+pub fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    write_file_atomic_with_mode(path, bytes, None)
+}
+
 const MAX_WORKSPACE_BYTES: usize = 50 * 1024 * 1024; // 50 MiB limit for workspace & export payloads
 
-fn is_protected_config_path(path: &std::path::Path) -> bool {
-    let comps: Vec<String> = path
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy().to_ascii_lowercase())
-        .collect();
-    for w in comps.windows(3) {
-        if w[0] == ".config" && w[1] == "apogee" && (w[2] == "secrets.json" || w[2] == "last_workspace.path") {
-            return true;
+fn apogee_config_dir() -> Option<std::path::PathBuf> {
+    apogee_home_dir().map(|h| h.join(".config").join("apogee"))
+}
+
+fn canonicalize_with_nearest_ancestor(path: &std::path::Path) -> Option<std::path::PathBuf> {
+    let abs = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir().ok()?.join(path)
+    };
+    let mut cur = abs.as_path();
+    let mut tail: Vec<std::ffi::OsString> = Vec::new();
+    loop {
+        if let Ok(canon) = std::fs::canonicalize(cur) {
+            let mut resolved = canon;
+            for part in tail.iter().rev() {
+                resolved.push(part);
+            }
+            return Some(resolved);
+        }
+        match cur.file_name() {
+            Some(name) => {
+                tail.push(name.to_os_string());
+                cur = cur.parent()?;
+            }
+            None => return None,
         }
     }
-    if let Ok(sec) = secrets_fallback_file() {
-        if path == sec {
+}
+
+fn is_protected_config_path_against(path: &std::path::Path, conf_dir_opt: Option<&std::path::Path>) -> bool {
+    let matches_config_components = |p: &std::path::Path| -> bool {
+        let comps: Vec<String> = p
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().to_ascii_lowercase())
+            .collect();
+        for w in comps.windows(2) {
+            if w[0] == ".config" && w[1] == "apogee" {
+                return true;
+            }
+        }
+        false
+    };
+
+    if matches_config_components(path) {
+        return true;
+    }
+
+    let mut candidates = vec![path.to_path_buf()];
+    if let Ok(link_target) = std::fs::read_link(path) {
+        let resolved_target = if link_target.is_absolute() {
+            link_target
+        } else if let Some(parent) = path.parent() {
+            parent.join(link_target)
+        } else {
+            link_target
+        };
+        if matches_config_components(&resolved_target) {
             return true;
         }
-        if let (Ok(c_path), Ok(c_sec)) = (std::fs::canonicalize(path), std::fs::canonicalize(&sec)) {
-            if c_path == c_sec {
+        candidates.push(resolved_target);
+    }
+
+    if let Some(conf_dir) = conf_dir_opt {
+        let canon_conf = canonicalize_with_nearest_ancestor(conf_dir)
+            .unwrap_or_else(|| conf_dir.to_path_buf());
+        for cand in &candidates {
+            if cand.starts_with(conf_dir) || cand.starts_with(&canon_conf) {
                 return true;
+            }
+            if let Some(resolved) = canonicalize_with_nearest_ancestor(cand) {
+                if matches_config_components(&resolved)
+                    || resolved.starts_with(&canon_conf)
+                    || resolved.starts_with(conf_dir)
+                {
+                    return true;
+                }
             }
         }
     }
     false
+}
+
+fn is_protected_config_path(path: &std::path::Path) -> bool {
+    let conf_dir = apogee_config_dir();
+    is_protected_config_path_against(path, conf_dir.as_deref())
 }
 
 #[tauri::command]
@@ -211,6 +295,9 @@ fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
 }
 
 fn validate_external_url(raw: &str) -> Result<String, String> {
+    if raw.chars().any(|c| c.is_control()) {
+        return Err("URL contains unsafe control characters".to_string());
+    }
     let trimmed = raw.trim();
     if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
         return Err("Only http and https protocols are allowed".to_string());
@@ -219,11 +306,11 @@ fn validate_external_url(raw: &str) -> Result<String, String> {
         .strip_prefix("https://")
         .or_else(|| trimmed.strip_prefix("http://"))
         .unwrap_or("");
-    let host = after_scheme.split('/').next().unwrap_or("");
+    let host = after_scheme.split(&['/', '?', '#'][..]).next().unwrap_or("");
     if host.is_empty() || host.contains(char::is_whitespace) {
         return Err("Malformed URL host".to_string());
     }
-    const FORBIDDEN_CHARS: &[char] = &['"', '\'', '<', '>', '`', '^', '|', '&', ';', '%', '$', '\\'];
+    const FORBIDDEN_CHARS: &[char] = &['"', '\'', '<', '>', '`', '^', '|', ';', '$', '\\'];
     if trimmed.chars().any(|c| c.is_control() || c.is_whitespace() || FORBIDDEN_CHARS.contains(&c)) {
         return Err("URL contains unsafe characters".to_string());
     }
@@ -386,27 +473,17 @@ fn secrets_fallback_file() -> Result<std::path::PathBuf, String> {
     Ok(conf_dir.join("secrets.json"))
 }
 
+fn write_secrets_map_at(
+    path: &std::path::Path,
+    map: &serde_json::Map<String, serde_json::Value>,
+) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(map).map_err(|e| e.to_string())?;
+    write_file_atomic_with_mode(path, json.as_bytes(), Some(0o600))
+}
+
 fn write_secrets_map(map: &serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
     let path = secrets_fallback_file()?;
-    let json = serde_json::to_string_pretty(map).map_err(|e| e.to_string())?;
-    #[cfg(unix)]
-    {
-        use std::io::Write;
-        use std::os::unix::fs::OpenOptionsExt;
-        let mut f = std::fs::OpenOptions::new()
-            .create(true)
-            .write(true)
-            .truncate(true)
-            .mode(0o600)
-            .open(&path)
-            .map_err(|e| format!("Failed to open secrets store: {}", e))?;
-        f.write_all(json.as_bytes()).map_err(|e| e.to_string())?;
-    }
-    #[cfg(not(unix))]
-    {
-        std::fs::write(&path, json.as_bytes()).map_err(|e| e.to_string())?;
-    }
-    Ok(())
+    write_secrets_map_at(&path, map)
 }
 
 fn read_secrets_map() -> serde_json::Map<String, serde_json::Value> {
@@ -448,17 +525,13 @@ fn desktop_store_secret(key: String, value: String) -> Result<(), String> {
     }
     #[cfg(target_os = "macos")]
     {
-        if let Ok(status) = std::process::Command::new("security")
-            .args(["add-generic-password", "-U", "-s", "dev.apogee.desktop", "-a", valid_key, "-w", &value])
-            .status()
-        {
-            if status.success() {
-                let mut map = read_secrets_map();
-                map.remove(valid_key);
-                let _ = write_secrets_map(&map);
-                return Ok(());
-            }
-        }
+        // Clear any legacy Keychain item without passing the secret on the command line (-w leaks in `ps`),
+        // then store via the atomic 0o600 secrets.json file below.
+        let _ = std::process::Command::new("security")
+            .args(["delete-generic-password", "-s", "dev.apogee.desktop", "-a", valid_key])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status();
     }
     let mut map = read_secrets_map();
     map.insert(valid_key.to_string(), serde_json::Value::String(value));
@@ -644,7 +717,7 @@ fn get_git_branch_sync(file_path: &str) -> Result<GitInfo, String> {
             }
 
             let has_changes = std::process::Command::new("git")
-                .args(["status", "--porcelain", "--untracked-files=no"])
+                .args(["-c", "core.fsmonitor=false", "status", "--porcelain", "--untracked-files=no"])
                 .current_dir(&current_dir)
                 .output()
                 .map(|out| !out.stdout.is_empty())
@@ -776,9 +849,22 @@ mod tests {
     fn test_validate_external_url_enforces_http_and_safe_chars() {
         assert!(validate_external_url("https://github.com/login/device").is_ok());
         assert!(validate_external_url("http://localhost:3000/callback").is_ok());
+        assert!(validate_external_url("https://example.com/?a=1&b=2").is_ok());
+        assert!(validate_external_url(
+            "https://github.com/settings/tokens/new?scopes=repo,read:user&description=Apogee%20Team%20Sync"
+        ).is_ok());
         assert!(validate_external_url("javascript:alert(1)").is_err());
         assert!(validate_external_url("file:///etc/passwd").is_err());
-        assert!(validate_external_url("https://example.com/?a=1&b=2").is_err());
+        assert!(validate_external_url("https://example.com/?q=1;rm").is_err());
+        assert!(validate_external_url("https://example.com/?q=$(id)").is_err());
+        assert!(validate_external_url("https://example.com/?q=`id`").is_err());
+        assert!(validate_external_url("https://example.com/?q=a|b").is_err());
+        assert!(validate_external_url("https://example.com/?q=a<script>").is_err());
+        assert!(validate_external_url("https://example.com/\n").is_err());
+        assert!(validate_external_url("https://example.com/a\nb").is_err());
+        assert!(validate_external_url("https://example.com/a\0b").is_err());
+        assert!(validate_external_url("https://example.com/with space").is_err());
+        assert!(validate_external_url("https://?foo=bar").is_err());
         assert!(validate_external_url("https://").is_err());
     }
 
@@ -797,6 +883,48 @@ mod tests {
     fn test_validate_apogee_path_blocks_internal_secrets() {
         assert!(validate_apogee_path("/home/user/.config/apogee/secrets.json", false).is_err());
         assert!(validate_apogee_path("/home/user/.config/apogee/last_workspace.path", false).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_is_protected_config_path_blocks_symlink_into_config_dir_when_target_missing() {
+        use std::os::unix::fs::symlink;
+        let tmp = std::env::temp_dir().join(format!("apogee_symlink_guard_{}", std::process::id()));
+        let conf_dir = tmp.join("home").join(".config").join("apogee");
+        std::fs::create_dir_all(&conf_dir).unwrap();
+        let link_dir = tmp.join("alias_dir");
+        symlink(&conf_dir, &link_dir).unwrap();
+
+        let non_existent_via_symlink = link_dir.join("new_workspace.apogee");
+        assert!(is_protected_config_path_against(&non_existent_via_symlink, Some(&conf_dir)));
+
+        let dangling_file_link = tmp.join("dangling.apogee");
+        symlink(conf_dir.join("secrets.json"), &dangling_file_link).unwrap();
+        assert!(is_protected_config_path_against(&dangling_file_link, Some(&conf_dir)));
+
+        let safe_path = tmp.join("safe.apogee");
+        assert!(!is_protected_config_path_against(&safe_path, Some(&conf_dir)));
+
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_write_secrets_map_at_enforces_0600_atomically_on_existing_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = std::env::temp_dir().join(format!("apogee_secrets_perm_{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        let sec_file = tmp.join("secrets.json");
+        std::fs::write(&sec_file, "{}").unwrap();
+        std::fs::set_permissions(&sec_file, std::fs::Permissions::from_mode(0o644)).unwrap();
+
+        let mut map = serde_json::Map::new();
+        map.insert("github_auth".to_string(), serde_json::Value::String("tok".to_string()));
+        write_secrets_map_at(&sec_file, &map).unwrap();
+
+        let mode = std::fs::metadata(&sec_file).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]

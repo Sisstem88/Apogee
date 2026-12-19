@@ -76,14 +76,28 @@ pub fn run(args: &[String]) {
     }
 
     if command == "hook" && clean_args.len() > 1 && clean_args[1] == "install" {
-        let git_dir = if clean_args.len() > 2 { Some(clean_args[2]) } else { None };
-        cmd_hook_install(git_dir);
+        let mut git_dir = None;
+        let mut force = false;
+        for arg in &clean_args[2..] {
+            if *arg == "--force" {
+                force = true;
+            } else if !arg.starts_with('-') && git_dir.is_none() {
+                git_dir = Some(*arg);
+            }
+        }
+        if let Err(e) = cmd_hook_install(git_dir, force) {
+            eprintln!("\x1b[31m{}\x1b[0m", e);
+            exit(1);
+        }
         exit(0);
     }
 
     let file_path = match find_workspace_file(explicit_file) {
         Ok(p) => p,
         Err(e) => {
+            if command == "hook" && clean_args.get(1).copied() == Some("parse") && explicit_file.is_none() {
+                exit(0);
+            }
             eprintln!("\x1b[31mError: {}\x1b[0m", e);
             exit(1);
         }
@@ -185,7 +199,8 @@ fn write_workspace(path: &Path, mut val: Value) -> Result<(), String> {
             id_a.cmp(id_b)
         });
     }
-    let serialized = serde_json::to_string_pretty(&val).map_err(|e| e.to_string())?;
+    let mut serialized = serde_json::to_string_pretty(&val).map_err(|e| e.to_string())?;
+    serialized.push('\n');
     app_lib::write_file_atomic(path, serialized.as_bytes())?;
 
     // Record last workspace
@@ -676,17 +691,34 @@ fn cmd_add(path: &Path, title_opt: Option<&str>, flags: &[&str]) {
     println!("\x1b[2m💾 Workspace updated: {}\x1b[0m\n", path.display());
 }
 
-fn cmd_hook_install(git_dir_opt: Option<&str>) {
+fn cmd_hook_install(git_dir_opt: Option<&str>, force: bool) -> Result<(), String> {
     let git_dir = git_dir_opt.map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".git"));
     if !git_dir.exists() {
-        eprintln!("\x1b[31mError: No .git directory found at {}.\x1b[0m", git_dir.display());
-        eprintln!("\x1b[2mRun this command from the root of a git repository.\x1b[0m");
-        exit(1);
+        return Err(format!(
+            "Error: No .git directory found at {}.\nRun this command from the root of a git repository.",
+            git_dir.display()
+        ));
     }
 
     let hooks_dir = git_dir.join("hooks");
     let _ = fs::create_dir_all(&hooks_dir);
     let hook_file = hooks_dir.join("commit-msg");
+
+    if hook_file.exists() {
+        if !force {
+            return Err(format!(
+                "Error: Existing commit-msg hook found at {}.\nRefusing to overwrite existing hook. Pass --force to replace it (a .pre-apogee backup will be saved), or invoke 'apogee hook parse \"$1\"' from your existing hook.",
+                hook_file.display()
+            ));
+        }
+        let existing = fs::read_to_string(&hook_file).unwrap_or_default();
+        if !existing.contains("# Apogee Git Commit Hook") {
+            let backup_file = hooks_dir.join("commit-msg.pre-apogee");
+            fs::copy(&hook_file, &backup_file)
+                .map_err(|e| format!("Failed to back up existing hook to {}: {}", backup_file.display(), e))?;
+            println!("\x1b[2mBacked up existing commit-msg hook to {}\x1b[0m", backup_file.display());
+        }
+    }
 
     let script = r#"#!/bin/sh
 # Apogee Git Commit Hook
@@ -700,10 +732,8 @@ elif [ -f "$HOME/.local/bin/apogee" ]; then
 fi
 "#;
 
-    if let Err(e) = fs::write(&hook_file, script) {
-        eprintln!("\x1b[31mFailed to write hook file: {}\x1b[0m", e);
-        exit(1);
-    }
+    fs::write(&hook_file, script)
+        .map_err(|e| format!("Failed to write hook file: {}", e))?;
 
     #[cfg(unix)]
     {
@@ -717,6 +747,7 @@ fi
     println!("  • \x1b[32m[apogee:close:T-12]\x1b[0m or \x1b[32m[apogee:done:T-12]\x1b[0m — Closes task T-12");
     println!("  • \x1b[32m[apogee:focus:T-12]\x1b[0m — Moves task T-12 to Focus orbit");
     println!("  • \x1b[32mfixes #T-12\x1b[0m or \x1b[32mcloses #T-12\x1b[0m — Standard Linear/GitHub syntax\n");
+    Ok(())
 }
 
 fn cmd_hook_parse(path: &Path, msg_or_file: &str) {
@@ -861,7 +892,7 @@ fn print_help() {
   [32mdone <id>[0m                    Mark a satellite as Completed (aliases: close, finish)
   [32mfocus <id>[0m                   Promote a satellite to the Focus orbit (inner ring)
   [32madd "<title>" [flags][0m        Launch a new satellite into orbit
-  [32mhook install[0m                 Install git commit-msg hook into current repository
+  [32mhook install [--force][0m       Install git commit-msg hook into current repository
   [32mhook parse <msg|file>[0m        Process commit message for task directives
   [32mhelp[0m                         Display this help manual
 
@@ -945,6 +976,29 @@ mod tests {
         assert_eq!(tagged["phase"].as_str(), Some("middle"));
         let tags: Vec<&str> = tagged["tags"].as_array().unwrap().iter().filter_map(|v| v.as_str()).collect();
         assert_eq!(tags, vec!["ui", "sync"]);
+
+        let _ = std::fs::remove_dir_all(&tmp_dir);
+    }
+
+    #[test]
+    fn test_cmd_hook_install_refuses_existing_unless_forced_with_backup() {
+        let tmp_dir = std::env::temp_dir().join(format!("apogee_hook_install_test_{}", std::process::id()));
+        let git_dir = tmp_dir.join(".git");
+        let hooks_dir = git_dir.join("hooks");
+        std::fs::create_dir_all(&hooks_dir).unwrap();
+        let hook_file = hooks_dir.join("commit-msg");
+        std::fs::write(&hook_file, "#!/bin/sh\necho custom-hook\n").unwrap();
+
+        let err = cmd_hook_install(Some(git_dir.to_str().unwrap()), false);
+        assert!(err.is_err());
+        assert!(std::fs::read_to_string(&hook_file).unwrap().contains("custom-hook"));
+
+        let ok = cmd_hook_install(Some(git_dir.to_str().unwrap()), true);
+        assert!(ok.is_ok());
+        assert!(std::fs::read_to_string(&hook_file).unwrap().contains("# Apogee Git Commit Hook"));
+        let backup = hooks_dir.join("commit-msg.pre-apogee");
+        assert!(backup.exists());
+        assert!(std::fs::read_to_string(&backup).unwrap().contains("custom-hook"));
 
         let _ = std::fs::remove_dir_all(&tmp_dir);
     }

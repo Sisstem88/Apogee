@@ -8,7 +8,7 @@
 import { state } from "../core/state.js";
 import { showToast, escapeHtml, redactSecrets } from "../core/utils.js";
 import { getApogeePayload, saveToApogeeFilePath } from "../core/native-file.js";
-import { openExternalUrl, isSafeHttpUrl } from "../bridge/platform.js";
+import { openExternalUrl, isSafeHttpUrl, isSessionOnlySecrets, setSessionOnlySecrets, getTauriInvoker } from "../bridge/platform.js";
 import { isAppOffline } from "../ai/copilot.js";
 import { canonicalJsonStringify, orbitalThreeWayMerge, openGitConflictModal } from "./git-sync.js";
 import {
@@ -830,6 +830,18 @@ export function openGitHubSettingsModal() {
         notifyCheckbox.checked = isGitHubNotificationsEnabled();
     }
 
+    const sessCb = document.getElementById('gh-session-only-toggle');
+    if (sessCb) {
+        sessCb.checked = isSessionOnlySecrets();
+        const wrap = sessCb.closest('.web-secret-storage-row');
+        if (wrap) wrap.classList.toggle('hidden', !!getTauriInvoker());
+        sessCb.onchange = () => {
+            if (!getTauriInvoker()) {
+                setSessionOnlySecrets(!!sessCb.checked);
+            }
+        };
+    }
+
     renderGitHubAuthStatusUI();
     modal.classList.remove('hidden');
 }
@@ -1157,6 +1169,11 @@ export async function saveWorkspaceGitHubBinding() {
     const notifyCheckbox = document.getElementById('gh-notify-checkbox');
     if (notifyCheckbox) {
         setGitHubNotificationsEnabled(notifyCheckbox.checked);
+    }
+
+    const sessCb = document.getElementById('gh-session-only-toggle');
+    if (sessCb && !getTauriInvoker()) {
+        setSessionOnlySecrets(!!sessCb.checked);
     }
 
     if (!repoVal) {

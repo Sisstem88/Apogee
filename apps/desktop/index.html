@@ -1308,6 +1308,13 @@
                             <div class="text-[10px] text-slate-400 leading-tight">When unchecked, Apogee syncs silently in the background via the top status badge.</div>
                         </div>
                     </label>
+                    <label class="web-secret-storage-row flex items-center gap-2.5 p-2 rounded-lg bg-slate-900/60 border border-slate-700/60 cursor-pointer hover:bg-slate-800/50 transition-colors">
+                        <input type="checkbox" id="gh-session-only-toggle" class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-sky-600 focus:ring-0 focus:ring-offset-0 cursor-pointer">
+                        <div class="flex-1">
+                            <div class="text-xs font-medium text-slate-200">Session-only token storage on Web</div>
+                            <div class="text-[10px] text-slate-400 leading-tight">Store GitHub auth in sessionStorage only (cleared when the tab closes) instead of localStorage.</div>
+                        </div>
+                    </label>
                 </div>
             </div>
 

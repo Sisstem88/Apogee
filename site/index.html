@@ -37,7 +37,12 @@
       "author": {
         "@type": "Person",
         "name": "James Edwards",
-        "url": "https://github.com/AnxAnd"
+        "url": "https://github.com/Sisstem88"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Sisstem88",
+        "url": "https://github.com/Sisstem88"
       },
       "offers": {
         "@type": "Offer",
@@ -472,8 +477,6 @@
         grid-template-columns: 1fr;
       }
     }
-      user-select: none;
-    }
 
     .secondary-link {
       font-family: var(--font-sans);
@@ -594,6 +597,18 @@
       font-family: var(--font-sans);
       font-size: 0.75rem;
       color: var(--text-slate);
+    }
+
+    .footer-meta a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-color: var(--border-hairline);
+      transition: color 0.15s ease, text-decoration-color 0.15s ease;
+    }
+
+    .footer-meta a:hover {
+      color: var(--text-ink);
+      text-decoration-color: var(--text-ink);
     }
 
     /* ===================================================================== */

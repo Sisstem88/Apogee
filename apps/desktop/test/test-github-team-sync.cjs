@@ -7,6 +7,7 @@ const assert = require('assert');
 
 // Install minimal browser globals for real ESM execution in Node
 const memStorage = new Map();
+const memSessionStorage = new Map();
 Object.defineProperty(globalThis, 'localStorage', {
     value: {
         getItem: (k) => (memStorage.has(k) ? memStorage.get(k) : null),
@@ -17,15 +18,25 @@ Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
     writable: true
 });
+Object.defineProperty(globalThis, 'sessionStorage', {
+    value: {
+        getItem: (k) => (memSessionStorage.has(k) ? memSessionStorage.get(k) : null),
+        setItem: (k, v) => memSessionStorage.set(k, String(v)),
+        removeItem: (k) => memSessionStorage.delete(k),
+        clear: () => memSessionStorage.clear()
+    },
+    configurable: true,
+    writable: true
+});
 
 (async () => {
     console.log("🚀 Starting GitHub Team Database & Sync Automated Tests...\n");
 
     const [
-        { utf8ToBase64, base64ToUtf8, setWorkspaceRepoConfig, getWorkspaceRepoConfig },
+        { utf8ToBase64, base64ToUtf8, setWorkspaceRepoConfig, getWorkspaceRepoConfig, setGitHubAuth, getGitHubAuth },
         { orbitalThreeWayMerge },
         { isGitHubNotificationsEnabled, setGitHubNotificationsEnabled, cancelPendingGitHubPush },
-        { isSafeHttpUrl, isDesktopApp, isStandalonePWA }
+        { isSafeHttpUrl, isDesktopApp, isStandalonePWA, isSessionOnlySecrets, setSessionOnlySecrets }
     ] = await Promise.all([
         import('../src/sync/github-client.js'),
         import('../src/sync/git-sync.js'),
@@ -137,6 +148,28 @@ Object.defineProperty(globalThis, 'localStorage', {
     assert.strictEqual(isGitHubNotificationsEnabled(), false, "Setting notifications to false must remove key");
     assert.doesNotThrow(() => cancelPendingGitHubPush());
     console.log("✅ PASS: Silent background sync notification & debounce cancellation verified!");
+
+    // --- 6. TEST WEB SESSION-ONLY SECRET STORAGE FOR GITHUB AUTH ---
+    console.log("Step 6: Testing Web session-only storage for github_auth...");
+    localStorage.clear();
+    sessionStorage.clear();
+    setGitHubAuth({ token: 'ghp_test_persistent', user: { login: 'octocat' } });
+    assert.ok(localStorage.getItem('apogee_github_auth'), "Default Web mode stores github_auth in localStorage");
+    assert.strictEqual(sessionStorage.getItem('apogee_github_auth'), null);
+
+    setSessionOnlySecrets(true);
+    assert.strictEqual(isSessionOnlySecrets(), true);
+    assert.strictEqual(localStorage.getItem('apogee_github_auth'), null, "Enabling session-only must purge github_auth from localStorage");
+    assert.ok(sessionStorage.getItem('apogee_github_auth'), "Enabling session-only must migrate github_auth to sessionStorage");
+
+    setGitHubAuth({ token: 'ghp_test_session', user: { login: 'octocat' } });
+    assert.strictEqual(localStorage.getItem('apogee_github_auth'), null, "Session-only mode must never write github_auth to localStorage");
+    assert.ok(sessionStorage.getItem('apogee_github_auth').includes('ghp_test_session'));
+    assert.strictEqual(getGitHubAuth().token, 'ghp_test_session');
+
+    setGitHubAuth(null);
+    setSessionOnlySecrets(false);
+    console.log("✅ PASS: Web session-only github_auth storage & migration verified!");
 
     console.log("\n🎉 ALL GITHUB TEAM DATABASE & SYNC TESTS PASSED WITH 100% SUCCESS!\n");
 })();

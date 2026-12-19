@@ -56,7 +56,7 @@ npm install
 Always ensure tests pass before opening a pull request:
 
 ```bash
-# Runs Vite single-file build, Rust cargo tests, and all 9 Node/Chromium suites
+# Runs Vite single-file build, Rust cargo tests, and all 10 Node/Chromium suites
 npm test
 
 # Rust-only compilation & security boundary tests

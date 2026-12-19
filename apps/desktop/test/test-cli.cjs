@@ -1,7 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execSync, spawnSync } = require('child_process');
 const { createSampleWorkspace } = require('./test-helpers.cjs');
 
 function runCliTest() {
@@ -116,6 +116,66 @@ function runCliTest() {
             throw new Error("Task was not closed by 'fixes #<id>' pattern!");
         }
         console.log("✅ PASS: Git commit message parsed 'fixes #<id>' and completed task!");
+
+        // Test 8: Canonical sorted-key JSON output
+        const rawWritten = fs.readFileSync(tempTestFile, 'utf8');
+        if (!rawWritten.endsWith('\n')) {
+            throw new Error("Canonical CLI output must end with trailing newline!");
+        }
+        const topKeys = Object.keys(dataAfterFix);
+        const sortedTopKeys = [...topKeys].sort((a, b) => (a < b ? -1 : (a > b ? 1 : 0)));
+        if (JSON.stringify(topKeys) !== JSON.stringify(sortedTopKeys)) {
+            throw new Error(`CLI must write canonical sorted keys; got ${topKeys.join(',')}`);
+        }
+        console.log("✅ PASS: Node CLI writes deterministic canonical sorted-key JSON!");
+
+        // Test 9: hook install refuses existing hook without --force, backs up with --force
+        const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'apogee-hook-test-'));
+        try {
+            const hooksDir = path.join(tmpRepo, '.git', 'hooks');
+            fs.mkdirSync(hooksDir, { recursive: true });
+            const hookFile = path.join(hooksDir, 'commit-msg');
+            fs.writeFileSync(hookFile, '#!/bin/sh\necho user-hook\n', 'utf8');
+
+            const refuseRes = spawnSync('node', [cliPath, 'hook', 'install', path.join(tmpRepo, '.git')], { encoding: 'utf8' });
+            if (refuseRes.status === 0) {
+                throw new Error("hook install must refuse to overwrite an existing commit-msg hook without --force");
+            }
+            if (!fs.readFileSync(hookFile, 'utf8').includes('user-hook')) {
+                throw new Error("hook install modified existing hook even when refusing!");
+            }
+
+            const forceRes = spawnSync('node', [cliPath, 'hook', 'install', '--force', path.join(tmpRepo, '.git')], { encoding: 'utf8' });
+            if (forceRes.status !== 0) {
+                throw new Error(`hook install --force failed: ${forceRes.stderr}`);
+            }
+            if (!fs.readFileSync(hookFile, 'utf8').includes('# Apogee Git Commit Hook')) {
+                throw new Error("hook install --force did not install Apogee commit hook!");
+            }
+            const backupHook = path.join(hooksDir, 'commit-msg.pre-apogee');
+            if (!fs.existsSync(backupHook) || !fs.readFileSync(backupHook, 'utf8').includes('user-hook')) {
+                throw new Error("hook install --force did not preserve existing hook backup!");
+            }
+            console.log("✅ PASS: hook install refuses overwrite without --force and backs up existing hook with --force!");
+
+            // Test 10: hook parse exits 0 gracefully when no .apogee workspace exists
+            const emptyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'apogee-empty-home-'));
+            try {
+                const parseRes = spawnSync('node', [cliPath, 'hook', 'parse', 'feat: unrelated repo commit'], {
+                    cwd: tmpRepo,
+                    env: { ...process.env, HOME: emptyHome, USERPROFILE: emptyHome },
+                    encoding: 'utf8'
+                });
+                if (parseRes.status !== 0) {
+                    throw new Error(`hook parse in repo without .apogee must exit 0, got ${parseRes.status}: ${parseRes.stderr}`);
+                }
+                console.log("✅ PASS: hook parse exits 0 gracefully in repositories without an .apogee workspace!");
+            } finally {
+                fs.rmSync(emptyHome, { recursive: true, force: true });
+            }
+        } finally {
+            fs.rmSync(tmpRepo, { recursive: true, force: true });
+        }
 
         console.log("\n🎉 ALL PHASE 2 CLI & GIT HOOK TESTS PASSED WITH 100% SUCCESS!");
     } finally {

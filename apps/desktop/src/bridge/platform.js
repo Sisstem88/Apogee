@@ -3,6 +3,8 @@
  * Supports Tauri desktop runtime, standalone PWA mode, and standard browser execution.
  */
 
+import { invoke as tauriCoreInvoke } from '@tauri-apps/api/core';
+
 export function checkIsTauri() {
     return typeof window !== 'undefined' && (
         (window.ApogeeDesktop && window.ApogeeDesktop.isTauri) ||
@@ -25,13 +27,13 @@ export function isDesktopApp() {
 export function getTauriInvoker() {
     if (typeof window === 'undefined') return null;
     if (window.__TAURI_INTERNALS__ && typeof window.__TAURI_INTERNALS__.invoke === 'function') {
-        return (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
-    }
-    if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function') {
-        return (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
+        return (cmd, args) => tauriCoreInvoke(cmd, args);
     }
     if (window.ApogeeDesktop && window.ApogeeDesktop.isTauri && typeof window.ApogeeDesktop.invoke === 'function') {
         return window.ApogeeDesktop.invoke;
+    }
+    if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === 'function') {
+        return (cmd, args) => window.__TAURI__.core.invoke(cmd, args);
     }
     return null;
 }
@@ -93,10 +95,36 @@ export function isSessionOnlySecrets() {
 }
 
 export function setSessionOnlySecrets(enabled) {
+    const isEnabled = !!enabled;
     try {
-        if (enabled) localStorage.setItem(SECRET_SESSION_PREF_KEY, 'true');
+        if (isEnabled) localStorage.setItem(SECRET_SESSION_PREF_KEY, 'true');
         else localStorage.removeItem(SECRET_SESSION_PREF_KEY);
     } catch (e) {}
+
+    if (getTauriInvoker()) return;
+    for (const [key, storageKey] of Object.entries(LEGACY_SECRET_KEYS)) {
+        try {
+            const cached = SECRET_CACHE.get(key);
+            const sVal = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(storageKey) : null;
+            const lVal = typeof localStorage !== 'undefined' ? localStorage.getItem(storageKey) : null;
+            const val = cached ?? sVal ?? lVal;
+            if (isEnabled) {
+                if (val !== null && val !== undefined && typeof sessionStorage !== 'undefined') {
+                    sessionStorage.setItem(storageKey, val);
+                }
+                if (typeof localStorage !== 'undefined') {
+                    localStorage.removeItem(storageKey);
+                }
+            } else {
+                if (val !== null && val !== undefined && typeof localStorage !== 'undefined') {
+                    localStorage.setItem(storageKey, val);
+                }
+                if (typeof sessionStorage !== 'undefined') {
+                    sessionStorage.removeItem(storageKey);
+                }
+            }
+        } catch (e) {}
+    }
 }
 
 export function getCachedSecret(key) {
@@ -110,6 +138,10 @@ export function getCachedSecret(key) {
         }
         const lVal = typeof localStorage !== 'undefined' ? localStorage.getItem(storageKey) : null;
         if (lVal !== null) {
+            if (isSessionOnlySecrets() && typeof sessionStorage !== 'undefined') {
+                sessionStorage.setItem(storageKey, lVal);
+                localStorage.removeItem(storageKey);
+            }
             SECRET_CACHE.set(key, lVal);
             return lVal;
         }
@@ -190,6 +222,8 @@ if (typeof window !== 'undefined') {
     window.getCachedSecret = getCachedSecret;
     window.setSecretValue = setSecretValue;
     window.hydrateDesktopSecrets = hydrateDesktopSecrets;
+    window.isSessionOnlySecrets = isSessionOnlySecrets;
+    window.setSessionOnlySecrets = setSessionOnlySecrets;
 }
 
 // Global click interceptor: ensures all external links open in the system default browser

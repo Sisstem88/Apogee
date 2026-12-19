@@ -81,6 +81,48 @@ function readWorkspace(filePath) {
 }
 
 /**
+ * Deterministic canonical JSON serialiser matching git-sync.js and cli.rs.
+ * Recursively sorts object keys alphabetically and stably sorts orbital arrays.
+ */
+function canonicalJsonStringify(obj, indent = 2) {
+    function normalize(val, keyContext = '') {
+        if (val === null || val === undefined) {
+            return null;
+        }
+        if (typeof val !== 'object') {
+            return val;
+        }
+        if (Array.isArray(val)) {
+            const arr = val.map(item => normalize(item, keyContext));
+            if (keyContext === 'cores' || keyContext === 'tasks' || keyContext === 'moons') {
+                arr.sort((a, b) => {
+                    const idA = (a && a.id) ? String(a.id) : '';
+                    const idB = (b && b.id) ? String(b.id) : '';
+                    return idA < idB ? -1 : (idA > idB ? 1 : 0);
+                });
+            } else if (keyContext === 'dependsOn' || keyContext === 'tags' || keyContext === 'linkedCores' || keyContext === 'coreIds') {
+                arr.sort((a, b) => {
+                    const sA = String(a);
+                    const sB = String(b);
+                    return sA < sB ? -1 : (sA > sB ? 1 : 0);
+                });
+            }
+            return arr;
+        }
+        const sortedObj = {};
+        const keys = Object.keys(val).sort((a, b) => (a < b ? -1 : (a > b ? 1 : 0)));
+        for (const k of keys) {
+            if (val[k] !== undefined) {
+                sortedObj[k] = normalize(val[k], k);
+            }
+        }
+        return sortedObj;
+    }
+
+    return JSON.stringify(normalize(obj), null, indent) + '\n';
+}
+
+/**
  * Saves updated Apogee workspace back to disk.
  */
 function writeWorkspace(filePath, data) {
@@ -89,7 +131,7 @@ function writeWorkspace(filePath, data) {
     if (dir && !fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     const tmpPath = path.join(dir, `.${path.basename(filePath)}.tmp.${process.pid}.${Date.now()}`);
     try {
-        fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+        fs.writeFileSync(tmpPath, canonicalJsonStringify(data, 2), 'utf8');
         fs.renameSync(tmpPath, filePath);
     } catch (err) {
         try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (e) {}
@@ -360,7 +402,7 @@ function cmdAdd(filePath, title, options = {}) {
     console.log(`${colors.dim}💾 Workspace updated: ${filePath}${colors.reset}\n`);
 }
 
-function cmdHookInstall(gitDir) {
+function cmdHookInstall(gitDir, options = {}) {
     const targetGit = gitDir || path.resolve(process.cwd(), '.git');
     if (!fs.existsSync(targetGit)) {
         console.error(`${colors.red}Error: No .git directory found at ${targetGit}.${colors.reset}`);
@@ -372,6 +414,20 @@ function cmdHookInstall(gitDir) {
     if (!fs.existsSync(hooksDir)) fs.mkdirSync(hooksDir, { recursive: true });
 
     const hookFile = path.join(hooksDir, 'commit-msg');
+    if (fs.existsSync(hookFile)) {
+        if (!options.force) {
+            console.error(`${colors.red}Error: Existing commit-msg hook found at ${hookFile}.${colors.reset}`);
+            console.error(`${colors.dim}Refusing to overwrite existing hook. Pass --force to replace it (a .pre-apogee backup will be saved), or invoke 'apogee hook parse "$1"' from your existing hook.${colors.reset}`);
+            process.exit(1);
+        }
+        const existing = fs.readFileSync(hookFile, 'utf8');
+        if (!existing.includes('# Apogee Git Commit Hook')) {
+            const backupFile = `${hookFile}.pre-apogee`;
+            fs.copyFileSync(hookFile, backupFile);
+            console.log(`${colors.dim}Backed up existing commit-msg hook to ${backupFile}${colors.reset}`);
+        }
+    }
+
     const hookContent = `#!/bin/sh
 # Apogee Git Commit Hook
 # Parses commit messages for [apogee:close:<id>], [apogee:focus:<id>], or "fixes #<id>"
@@ -479,7 +535,7 @@ ${colors.bold}COMMANDS:${colors.reset}
   ${colors.green}done <id>${colors.reset}                    Mark a satellite as Completed (aliases: close, finish)
   ${colors.green}focus <id>${colors.reset}                   Promote a satellite to the Focus orbit (inner ring)
   ${colors.green}add "<title>" [flags]${colors.reset}        Launch a new satellite into orbit
-  ${colors.green}hook install${colors.reset}                 Install git commit-msg hook into current repository
+  ${colors.green}hook install [--force]${colors.reset}       Install git commit-msg hook into current repository
   ${colors.green}hook parse <msg|file>${colors.reset}        Process commit message for task directives
   ${colors.green}help${colors.reset}                         Display this help manual
 
@@ -549,6 +605,9 @@ function main(argv = process.argv.slice(2)) {
     } catch (err) {
         if (command === 'hook' && cleanArgs[1] === 'install') {
             // Hook install doesn't require an active workspace at install time
+        } else if (command === 'hook' && cleanArgs[1] === 'parse' && !explicitFile) {
+            // Exit 0 gracefully when committing inside a repo with no .apogee workspace
+            process.exit(0);
         } else {
             console.error(`${colors.red}${err.message}${colors.reset}`);
             process.exit(1);
@@ -591,7 +650,10 @@ function main(argv = process.argv.slice(2)) {
         case 'hook': {
             const sub = cleanArgs[1];
             if (sub === 'install') {
-                cmdHookInstall(cleanArgs[2]);
+                const hookArgs = cleanArgs.slice(2);
+                const force = hookArgs.includes('--force');
+                const gitDirArg = hookArgs.find(a => !a.startsWith('-'));
+                cmdHookInstall(gitDirArg, { force });
             } else if (sub === 'parse') {
                 cmdHookParse(filePath, cleanArgs[2]);
             } else {
@@ -608,6 +670,7 @@ function main(argv = process.argv.slice(2)) {
 }
 
 module.exports = {
+    canonicalJsonStringify,
     findWorkspaceFile,
     readWorkspace,
     writeWorkspace,

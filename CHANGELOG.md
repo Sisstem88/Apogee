@@ -13,7 +13,7 @@ The format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - **Native Desktop Exports**: Routed Chart PNG, CSV, JSON backup, and Obsidian Markdown ZIP exports through native OS save dialogues when running inside Tauri WebViews.
 - **Core Accretion & Orbital Workflows**: Concentric iteration rings across 4 selectable Core completion styles (`solar`, `pulsar`, `dyson`, `hybrid`), orbit collapse, orbital auto-clustering (`Alt+C`), solo Core focus isolation (`Shift+1/2/3`, `Shift+B`), and Canvas Lock (`Alt+L`).
 - **Workspace & UX Overhaul**: Parallax-inspired top navigation bar, unified telemetry/control split hub, Space Grotesk & Inter offline typography, Option B orbital brand icons, Theme Studio (`colors.toml` custom theme import), and in-app workspace creation modal.
-- **Sync & Verification**: Deterministic canonical JSON sorting, field-level 3-way Git merge engine with `.sync-bak` snapshots, GitHub OAuth/PAT team sync queue, and 9 automated Node + headless Chromium CDP test suites alongside Rust unit tests.
+- **Sync & Verification**: Deterministic canonical JSON sorting, field-level 3-way Git merge engine with `.sync-bak` snapshots, GitHub OAuth/PAT team sync queue, and 10 automated Node + headless Chromium CDP test suites alongside Rust unit tests.
 - **Governance, Site & Licensing**: Added GNU GPLv3 (`LICENSE`), `SECURITY.md`, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, `site/` landing page for `Sisstem88/Apogee`, and workspace monorepo packaging (`apps/desktop`, `packages/cli`).
 
 ### Fixed

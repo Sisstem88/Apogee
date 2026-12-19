@@ -75,7 +75,7 @@ npm run cli -- status --file /path/to/workspace.apogee
 ### Tests & Build
 
 ```bash
-# Build offline bundle + run Rust unit tests + all 9 Node/Chromium suites
+# Build offline bundle + run Rust unit tests + all 10 Node/Chromium suites
 npm test
 
 # Run companion CLI tests
