@@ -3,29 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Apogee — Open-Source Software | SISSTEM88</title>
-  <meta name="description" content="Orbital task and project management that keeps your priorities in focus—offline, local-first, and free." />
+  <title>Apogee — Orbital Spatial Task Planner | SISSTEM88</title>
+  <meta name="description" content="Orbital task and project planner stored in plain .apogee JSON files. Proximity is priority — offline, local-first, and works with your brain, not against it." />
   <meta name="theme-color" content="#F5F6F7" />
   <link rel="canonical" href="https://sisstem88.github.io/Apogee/" />
   <link rel="icon" type="image/png" href="./favicon.png" />
 
   <!-- Open Graph & Twitter Card -->
-  <meta property="og:title" content="Apogee — Open-Source Spatial Task Planner" />
-  <meta property="og:description" content="Orbital task and project management that keeps your priorities in focus—offline, local-first, and free." />
+  <meta property="og:title" content="Apogee — Orbital Spatial Task Planner" />
+  <meta property="og:description" content="Orbital task and project planner stored in plain .apogee JSON files. Proximity is priority — offline, local-first, and works with your brain, not against it." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sisstem88.github.io/Apogee/" />
-  <meta property="og:image" content="https://sisstem88.github.io/Apogee/favicon.png" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Apogee — Open-Source Spatial Task Planner" />
-  <meta name="twitter:description" content="Orbital task and project management that keeps your priorities in focus—offline, local-first, and free." />
-  <meta name="twitter:image" content="https://sisstem88.github.io/Apogee/favicon.png" />
+  <meta property="og:image" content="https://sisstem88.github.io/Apogee/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Apogee — Orbital Spatial Task Planner" />
+  <meta name="twitter:description" content="Orbital task and project planner stored in plain .apogee JSON files — works with your brain, not against it." />
+  <meta name="twitter:image" content="https://sisstem88.github.io/Apogee/og-image.png" />
 
-  <!-- Google Fonts: Space Grotesk (700), Inter (400, 500), JetBrains Mono (500) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Apogee",
+      "applicationCategory": "ProductivityApplication",
+      "operatingSystem": "macOS, Windows, Linux, Web",
+      "softwareVersion": "1.1.0",
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "url": "https://sisstem88.github.io/Apogee/",
+      "downloadUrl": "https://github.com/Sisstem88/Apogee/releases",
+      "image": "https://sisstem88.github.io/Apogee/og-image.png",
+      "author": {
+        "@type": "Person",
+        "name": "James Edwards",
+        "url": "https://github.com/AnxAnd"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "GBP"
+      }
+    }
+  </script>
 
   <style>
+    /* ===================================================================== */
+    /* 0. SELF-HOSTED FONTS (Zero third-party font requests)                 */
+    /* ===================================================================== */
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400 600;
+      font-display: swap;
+      src: url('./fonts/inter-400.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'JetBrains Mono';
+      font-style: normal;
+      font-weight: 400 500;
+      font-display: swap;
+      src: url('./fonts/jetbrains-mono-400.woff2') format('woff2');
+    }
+
+    @font-face {
+      font-family: 'Space Grotesk';
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url('./fonts/space-grotesk-700.woff2') format('woff2');
+    }
+
     /* ===================================================================== */
     /* 1. DESIGN TOKENS & RESET (@sisstem88 Swiss-Grid Architectural System) */
     /* ===================================================================== */
@@ -155,9 +204,14 @@
       perspective: 800px;
       width: 84px;
       height: 84px;
+      display: block;
       border-radius: 19px;
       overflow: visible;
       cursor: pointer;
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
@@ -358,6 +412,66 @@
 
     .os-sep {
       color: var(--border-hairline);
+    }
+
+    .install-hint {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      line-height: 1.55;
+      color: var(--text-slate);
+      max-width: 58ch;
+    }
+
+    .preview-section {
+      padding-bottom: 56px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .preview-frame {
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+      overflow: hidden;
+      background-color: #111315;
+    }
+
+    .preview-frame img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .preview-caption-row {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      padding: 18px 20px;
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-hairline);
+      border-radius: 3px;
+    }
+
+    .note-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-slate);
+      margin-bottom: 6px;
+    }
+
+    .note-body {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-ink);
+    }
+
+    @media (max-width: 720px) {
+      .preview-caption-row {
+        grid-template-columns: 1fr;
+      }
+    }
       user-select: none;
     }
 
@@ -559,12 +673,11 @@
 
         <!-- Left Column: Exploded Isometric App Icon -->
         <div class="hero-icon-col">
-          <div id="apogee-iso-trigger"
-               class="apogee-iso-stage"
-               role="button"
-               tabindex="0"
-               aria-pressed="false"
-               aria-label="Apogee application icon — hover or tap to inspect orbital layers in exploded isometric view">
+          <button type="button"
+                  id="apogee-iso-trigger"
+                  class="apogee-iso-stage"
+                  aria-pressed="false"
+                  aria-label="Apogee application icon — hover or tap to inspect orbital layers in exploded isometric view">
             <div class="apogee-iso-stack">
 
               <!-- Base Layer (Z = 0px): Obsidian Rounded Squircle Tile & Radial Glow -->
@@ -608,12 +721,12 @@
               </svg>
 
             </div>
-          </div>
+          </button>
         </div>
 
         <!-- Right Column: Eyebrow, Cipher Title, Copy & OS-Aware Download Selector -->
         <div>
-          <p class="hero-eyebrow">OPEN-SOURCE</p>
+          <p class="hero-eyebrow">OPEN-SOURCE &middot; BETA (v1.1.0)</p>
 
           <h1 id="hero-title"
               data-cipher="Apogee"
@@ -624,7 +737,7 @@
           </h1>
 
           <p class="hero-description">
-            Orbital task and project management that keeps your priorities in focus&mdash;offline, local-first, and free.
+            Orbital task and project planner stored in plain <code>.apogee</code> JSON files. Proximity is priority&mdash;offline, local-first, and built to work with your brain, not against it.
           </p>
 
           <div class="hero-actions">
@@ -669,9 +782,39 @@
                 Source &#8599;
               </a>
             </div>
+            <p class="install-hint">
+              How to open unsigned builds: on macOS right-click &rarr; Open (or run <code>xattr -cr</code>); on Windows click <em>More info</em> &rarr; <em>Run anyway</em>.
+            </p>
           </div>
         </div>
 
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 2B. APPLICATION SCREENSHOT & PERSONAL NOTE                          -->
+      <!-- =================================================================== -->
+      <section aria-label="Application preview" class="preview-section">
+        <div class="preview-frame">
+          <img src="./assets/apogee-preview.png"
+               alt="Apogee orbital project canvas showing Product Roadmap Core with Active, Up Next, and Backlog rings"
+               width="1440"
+               height="900"
+               loading="eager" />
+        </div>
+        <div class="preview-caption-row">
+          <div>
+            <p class="note-eyebrow">WHAT I USE IT FOR</p>
+            <p class="note-body">
+              I use Apogee daily to keep sprint tasks clustered visually around active milestones so blocked or urgent items stay in the inner ring instead of getting buried in flat Kanban columns.
+            </p>
+          </div>
+          <div>
+            <p class="note-eyebrow">STATUS &amp; SYSTEM REQUIREMENTS</p>
+            <p class="note-body">
+              Beta (v1.1.0, GPLv3). Runs natively on macOS 12+, Windows 10/11 (x64), and Linux (x86_64) (~50 MB disk), or anywhere via standalone <code>apogee.html</code>.
+            </p>
+          </div>
+        </div>
       </section>
 
       <!-- =================================================================== -->
@@ -788,7 +931,7 @@
       </a>
 
       <p class="footer-meta">
-        GPLv3 Open Source &middot; Built by SISSTEM88
+        GPLv3 Open Source &middot; Built by someone who uses it every day &middot; <a href="mailto:sisstem88@gmail.com">sisstem88@gmail.com</a> &middot; <a href="https://github.com/Sisstem88/Apogee/issues" target="_blank" rel="noopener noreferrer">Issues</a>
       </p>
     </footer>
 
@@ -876,12 +1019,10 @@
         function syncIsoMotionAccessibility() {
           if (prefersReducedMotion.matches) {
             isoTrigger.classList.remove('is-exploded');
-            isoTrigger.removeAttribute('role');
-            isoTrigger.removeAttribute('tabindex');
+            isoTrigger.disabled = true;
             isoTrigger.removeAttribute('aria-pressed');
           } else {
-            isoTrigger.setAttribute('role', 'button');
-            isoTrigger.setAttribute('tabindex', '0');
+            isoTrigger.disabled = false;
             if (!isoTrigger.hasAttribute('aria-pressed')) {
               isoTrigger.setAttribute('aria-pressed', 'false');
             }
@@ -907,10 +1048,7 @@
         });
 
         isoTrigger.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            toggleExploded();
-          } else if (e.key === 'Escape') {
+          if (e.key === 'Escape') {
             toggleExploded(false);
           }
         });
@@ -987,10 +1125,6 @@
 
         el._cipherFrameId = requestAnimationFrame(step);
       }
-
-      cipherHeadings.forEach((heading) => {
-        heading.addEventListener('mouseenter', () => decodeHeading(heading));
-      });
 
       if ('IntersectionObserver' in window) {
         const cipherObserver = new IntersectionObserver(

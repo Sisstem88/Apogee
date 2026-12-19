@@ -4,7 +4,7 @@
 
 # Apogee
 
-**A fast, private spatial task planner that runs locally on your desktop — offline and free.**
+**Orbital task and project planner stored in plain `.apogee` JSON files. Proximity is priority — offline, local-first, and works with your brain, not against it.**
 
 [Releases](https://github.com/Sisstem88/Apogee/releases) &middot; [Changelog](CHANGELOG.md) &middot; [Architecture](docs/ARCHITECTURE.md) &middot; [Contributing](CONTRIBUTING.md) &middot; [Security](SECURITY.md)
 
