@@ -18,6 +18,7 @@
     "build:desktop": "npm --workspace @apogee/desktop run build:desktop",
     "preview": "npm --workspace @apogee/desktop run preview",
     "cli": "node packages/cli/bin/apogee-cli.cjs",
+    "mcp": "node packages/cli/bin/apogee-mcp.cjs",
     "test:rust": "npm --workspace @apogee/desktop run test:rust",
     "test:cli": "npm --workspace @apogee/cli test",
     "test": "npm --workspace @apogee/desktop test"

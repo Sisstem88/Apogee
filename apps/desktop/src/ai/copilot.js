@@ -1,34 +1,36 @@
 /**
- * AI Copilot: Google Gemini API & Local Offline Orbital Heuristics Engine.
+ * Local Offline Orbital Heuristics & MCP Server Configuration UI.
+ * Cloud Gemini integration has been removed in favour of local MCP (e.g. Loom).
  */
 import { state } from "../core/state.js";
 import { escapeHtml, showToast, getCoreIterations } from "../core/utils.js";
-import { getCachedSecret, setSecretValue, fetchWithTimeout, isSessionOnlySecrets, setSessionOnlySecrets, getTauriInvoker } from "../bridge/platform.js";
 
-/* --- GEMINI AI SETTINGS & UTILITIES --- */
-function getGeminiApiKey() {
-    return getCachedSecret('gemini_api_key') || '';
-}
-
-function getGeminiModel() {
-    return localStorage.getItem('apogee_gemini_model') || 'gemini-2.5-flash';
+/* --- LOCAL MCP SERVER CONFIG MODAL --- */
+function buildApogeeMcpConfigSnippet() {
+    const activePath =
+        (typeof window !== 'undefined' && window.activeFilePath)
+            ? window.activeFilePath
+            : './workspace.apogee';
+    return JSON.stringify(
+        {
+            mcpServers: {
+                apogee: {
+                    command: 'node',
+                    args: ['./packages/cli/bin/apogee-mcp.cjs', `--file=${activePath}`],
+                },
+            },
+        },
+        null,
+        2
+    );
 }
 
 function openAiSettings() {
-    closeAllNavModals();
+    if (typeof closeAllNavModals === 'function') closeAllNavModals();
     const modal = document.getElementById('ai-settings-modal');
     if (!modal) return;
-    const key = getGeminiApiKey();
-    const model = getGeminiModel();
-    document.getElementById('gemini-api-key-input').value = key;
-    document.getElementById('gemini-model-select').value = model;
-    const sessCb = document.getElementById('gemini-session-only-toggle');
-    if (sessCb) {
-        sessCb.checked = isSessionOnlySecrets();
-        const wrap = sessCb.closest('.web-secret-storage-row');
-        if (wrap) wrap.classList.toggle('hidden', !!getTauriInvoker());
-    }
-    document.getElementById('ai-test-result').classList.add('hidden');
+    const pre = document.getElementById('apogee-mcp-config-snippet');
+    if (pre) pre.textContent = buildApogeeMcpConfigSnippet();
     updateAiBadge();
     modal.classList.remove('hidden');
 }
@@ -38,127 +40,19 @@ function closeAiSettings() {
     if (modal) modal.classList.add('hidden');
 }
 
-function toggleApiKeyVisibility() {
-    const input = document.getElementById('gemini-api-key-input');
-    const icon = document.getElementById('api-key-eye-icon');
-    if (input.type === 'password') {
-        input.type = 'text';
-        icon.className = 'fa-solid fa-eye-slash';
-    } else {
-        input.type = 'password';
-        icon.className = 'fa-solid fa-eye';
+function copyApogeeMcpConfig() {
+    const snippet = buildApogeeMcpConfigSnippet();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(snippet).catch(() => {});
     }
-}
-
-function clearApiKey() {
-    const input = document.getElementById('gemini-api-key-input');
-    input.value = '';
-    input.focus();
-}
-
-async function saveAiSettings() {
-    const key = document.getElementById('gemini-api-key-input').value.trim();
-    const model = document.getElementById('gemini-model-select').value;
-    const sessCb = document.getElementById('gemini-session-only-toggle');
-    if (sessCb && !getTauriInvoker()) {
-        setSessionOnlySecrets(!!sessCb.checked);
-    }
-
-    await setSecretValue('gemini_api_key', key || null);
-    localStorage.setItem('apogee_gemini_model', model);
-
-    updateAiBadge();
-    closeAiSettings();
-    showToast(key ? "Gemini AI settings saved!" : "API Key removed.", "fa-wand-magic-sparkles", key ? "text-sky-400" : "text-slate-400");
+    showToast('Copied Apogee MCP server config', 'fa-plug', 'text-sky-400');
 }
 
 function updateAiBadge() {
-    const key = getGeminiApiKey();
     const badge = document.getElementById('ai-key-badge');
-    const statusIndicator = document.getElementById('ai-status-indicator');
-
     if (badge) {
-        if (key) {
-            badge.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-500/50 transition-colors shrink-0';
-            badge.title = 'Gemini API key configured';
-        } else {
-            badge.className = 'w-2 h-2 rounded-full bg-slate-500 transition-colors shrink-0';
-            badge.title = 'No Gemini API key configured (Local heuristics active)';
-        }
-    }
-    if (statusIndicator) {
-        if (key) {
-            statusIndicator.className = 'text-xs px-2.5 py-0.5 rounded-full font-medium bg-emerald-950/70 border border-emerald-700/60 text-emerald-400 flex items-center gap-1.5';
-            statusIndicator.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Configured';
-        } else {
-            statusIndicator.className = 'text-xs px-2.5 py-0.5 rounded-full font-medium bg-amber-950/70 border border-amber-700/60 text-amber-400 flex items-center gap-1.5';
-            statusIndicator.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Not Configured';
-        }
-    }
-}
-
-async function testGeminiConnection() {
-    const keyInput = document.getElementById('gemini-api-key-input');
-    const modelSelect = document.getElementById('gemini-model-select');
-    const resultBox = document.getElementById('ai-test-result');
-    const testBtn = document.getElementById('btn-test-ai');
-
-    if (isAppOffline()) {
-        if (resultBox) {
-            resultBox.className = 'text-xs p-3 rounded-lg border bg-amber-950/40 border-amber-700/60 text-amber-300';
-            resultBox.innerHTML = '<i class="fa-solid fa-satellite-dish mr-1.5"></i> Offline / Air-Gapped mode is active. Disable Offline Mode to test the Gemini API.';
-            resultBox.classList.remove('hidden');
-        }
-        return;
-    }
-
-    const key = keyInput.value.trim();
-    const model = modelSelect.value;
-
-    if (!key) {
-        resultBox.className = 'text-xs p-3 rounded-lg border bg-amber-950/40 border-amber-700/60 text-amber-300';
-        resultBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Please enter an API key first.';
-        resultBox.classList.remove('hidden');
-        return;
-    }
-
-    const originalHtml = testBtn.innerHTML;
-    testBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Testing...';
-    testBtn.disabled = true;
-    resultBox.classList.add('hidden');
-
-    try {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-        const payload = {
-            contents: [{ parts: [{ text: "Respond with the single word 'OK'." }] }]
-        };
-        const res = await fetchWithTimeout(apiUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': key
-            },
-            body: JSON.stringify(payload)
-        }, 12000);
-        const data = await res.json().catch(() => ({}));
-
-        if (res.ok && data.candidates && data.candidates.length > 0) {
-            resultBox.className = 'text-xs p-3 rounded-lg border bg-emerald-950/40 border-emerald-700/60 text-emerald-300';
-            resultBox.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> Connected successfully with <strong>${escapeHtml(model)}</strong>!`;
-            resultBox.classList.remove('hidden');
-        } else {
-            const msg = data.error?.message || (res.status + ' ' + res.statusText);
-            resultBox.className = 'text-xs p-3 rounded-lg border bg-rose-950/40 border-rose-700/60 text-rose-300';
-            resultBox.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1.5"></i> Connection failed: ${escapeHtml(msg)}`;
-            resultBox.classList.remove('hidden');
-        }
-    } catch (err) {
-        resultBox.className = 'text-xs p-3 rounded-lg border bg-rose-950/40 border-rose-700/60 text-rose-300';
-        resultBox.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1.5"></i> Network error: ${escapeHtml(err?.message || String(err))}`;
-        resultBox.classList.remove('hidden');
-    } finally {
-        testBtn.innerHTML = originalHtml;
-        testBtn.disabled = false;
+        badge.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-500/50 transition-colors shrink-0';
+        badge.title = 'Offline MCP & Local Orbital Heuristics ready';
     }
 }
 
@@ -926,111 +820,22 @@ async function autoEstimateOEI() {
         return;
     }
 
-    const apiKey = getGeminiApiKey();
-    const isOffline = typeof window.isAppOffline === 'function' ? window.isAppOffline() : false;
-    if (isOffline || !apiKey) {
-        const est = estimateTaskOeLocally(title, desc, type);
-        document.getElementById('oei-time').value = est.time;
-        document.getElementById('oei-comp').value = est.comp;
-        document.getElementById('oei-coord').value = est.coord;
-        if (typeof window.calculateOEI === 'function') window.calculateOEI();
-        showToast(isOffline ? "Estimated OEi with Local Orbital Heuristics (Offline Mode)" : "Estimated OEi with Local Orbital Heuristics", "fa-satellite-dish", "text-amber-300");
-        return;
-    }
-
-    const btn = document.getElementById('btn-auto-oei');
-    const originalHtml = btn.innerHTML;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Thinking...';
-    btn.disabled = true;
-    btn.classList.add('opacity-50');
-
-    try {
-        const prompt = `You are an expert Agile project manager. Estimate the effort for this task. Task Title: '${title}'. Description: '${desc}'. Task Type: '${type}'. Provide realistic estimates for Time, Complexity, and Coordination using ONLY the allowed Fibonacci values: 1, 2, 3, 5, 8. Return ONLY a valid JSON object.`;
-
-        const schema = {
-            type: "OBJECT",
-            properties: {
-                "time": { "type": "INTEGER", "description": "Allowed values: 1, 2, 3, 5, or 8" },
-                "comp": { "type": "INTEGER", "description": "Allowed values: 1, 2, 3, 5, or 8" },
-                "coord": { "type": "INTEGER", "description": "Allowed values: 1, 2, 3, 5, or 8" }
-            }
-        };
-
-        const model = getGeminiModel();
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-        const payload = {
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: {
-                responseMimeType: "application/json",
-                responseSchema: schema
-            }
-        };
-
-        const response = await fetchWithTimeout(apiUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey
-            },
-            body: JSON.stringify(payload)
-        }, 15000);
-
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData?.error?.message || `HTTP ${response.status}`);
-        }
-
-        const result = await response.json();
-        const rawPart = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (typeof rawPart === 'string' && rawPart.trim()) {
-            let jsonText = rawPart.trim();
-            if (jsonText.startsWith("```")) {
-                jsonText = jsonText.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
-            }
-            const est = JSON.parse(jsonText);
-            if (!est || typeof est !== 'object') throw new Error("Empty estimation object");
-
-            const snapToFib = (val) => {
-                const allowed = [1, 2, 3, 5, 8];
-                if (allowed.includes(val)) return val;
-                return allowed.reduce((prev, curr) => Math.abs(curr - val) < Math.abs(prev - val) ? curr : prev);
-            };
-
-            document.getElementById('oei-time').value = snapToFib(est.time || 1);
-            document.getElementById('oei-comp').value = snapToFib(est.comp || 1);
-            document.getElementById('oei-coord').value = snapToFib(est.coord || 1);
-
-            if (typeof window.calculateOEI === 'function') window.calculateOEI();
-            showToast("AI Effort Estimation applied!", "fa-wand-magic-sparkles", "text-sky-400");
-        } else {
-            throw new Error("Empty or safety-blocked API response");
-        }
-    } catch (err) {
-        console.warn("AI Estimation Error, falling back to local heuristics:", err);
-        const est = estimateTaskOeLocally(title, desc, type);
-        document.getElementById('oei-time').value = est.time;
-        document.getElementById('oei-comp').value = est.comp;
-        document.getElementById('oei-coord').value = est.coord;
-        if (typeof window.calculateOEI === 'function') window.calculateOEI();
-        showToast("Cloud AI unavailable; applied Local Heuristic OEi estimate.", "fa-wand-magic-sparkles", "text-amber-300");
-    } finally {
-        btn.innerHTML = originalHtml;
-        btn.disabled = false;
-        btn.classList.remove('opacity-50');
-    }
+    const est = estimateTaskOeLocally(title, desc, type);
+    document.getElementById('oei-time').value = est.time;
+    document.getElementById('oei-comp').value = est.comp;
+    document.getElementById('oei-coord').value = est.coord;
+    if (typeof window.calculateOEI === 'function') window.calculateOEI();
+    showToast("Estimated OEi with Local Orbital Heuristics", "fa-satellite-dish", "text-sky-400");
 }
 
 if (typeof window !== "undefined") {
-    window.getGeminiApiKey = getGeminiApiKey;
-    window.getGeminiModel = getGeminiModel;
+    window.buildApogeeMcpConfigSnippet = buildApogeeMcpConfigSnippet;
+    window.copyApogeeMcpConfig = copyApogeeMcpConfig;
     window.openAiSettings = openAiSettings;
     window.closeAiSettings = closeAiSettings;
-    window.toggleApiKeyVisibility = toggleApiKeyVisibility;
-    window.clearApiKey = clearApiKey;
-    window.saveAiSettings = saveAiSettings;
+    window.openMcpSettings = openAiSettings;
+    window.closeMcpSettings = closeAiSettings;
     window.updateAiBadge = updateAiBadge;
-    window.testGeminiConnection = testGeminiConnection;
-    window.testAiConnection = testGeminiConnection;
     window.updateCoreUILists = updateCoreUILists;
     window.updateWorkflowDropdowns = updateWorkflowDropdowns;
     window.highlightNode = highlightNode;
@@ -1053,15 +858,11 @@ if (typeof window !== "undefined") {
     window.autoEstimateOEI = autoEstimateOEI;
 }
 export {
-    getGeminiApiKey,
-    getGeminiModel,
+    buildApogeeMcpConfigSnippet,
+    copyApogeeMcpConfig,
     openAiSettings,
     closeAiSettings,
-    toggleApiKeyVisibility,
-    clearApiKey,
-    saveAiSettings,
     updateAiBadge,
-    testGeminiConnection,
     updateCoreUILists,
     updateWorkflowDropdowns,
     highlightNode,

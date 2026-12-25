@@ -2543,162 +2543,32 @@ function getActiveClusters() {
                 const useAI = document.getElementById('core-ai-gen').checked;
                 
                 if (useAI) {
-                    document.getElementById('core-ai-gen').checked = false; 
-                    const apiKey = getGeminiApiKey();
-                    if (isAppOffline() || !apiKey) {
-                        const localTasks = generateKickoffTasksLocally(title, category, desc);
-                        localTasks.forEach((t, i) => {
-                            state.tasks.push({
-                                id: 'task-' + Date.now() + '-' + i,
-                                title: t.title,
-                                category: category,
-                                desc: t.desc || '',
-                                phase: t.phase,
-                                type: t.type,
-                                coreIds: [newCoreId],
-                                dependsOn: [],
-                                tags: [],
-                                status: 'Not Started',
-                                owner: '',
-                                stakeholder: '',
-                                createdAt: new Date().toISOString(),
-                                updates: [{ date: new Date().toISOString(), text: 'Satellite spawned via Local Celestial Heuristics.' }],
-                                moons: [],
-                                oeiTime: t.oeiFib || 2,
-                                oeiComp: t.oeiFib || 2,
-                                oeiCoord: 1,
-                                oeiFib: t.oeiFib || 2
-                            });
+                    document.getElementById('core-ai-gen').checked = false;
+                    const localTasks = generateKickoffTasksLocally(title, category, desc);
+                    localTasks.forEach((t, i) => {
+                        state.tasks.push({
+                            id: 'task-' + Date.now() + '-' + i,
+                            title: t.title,
+                            category: category,
+                            desc: t.desc || '',
+                            phase: t.phase,
+                            type: t.type,
+                            coreIds: [newCoreId],
+                            dependsOn: [],
+                            tags: [],
+                            status: 'Not Started',
+                            owner: '',
+                            stakeholder: '',
+                            createdAt: new Date().toISOString(),
+                            updates: [{ date: new Date().toISOString(), text: 'Satellite spawned via Local Celestial Heuristics.' }],
+                            moons: [],
+                            oeiTime: t.oeiFib || 2,
+                            oeiComp: t.oeiFib || 2,
+                            oeiCoord: 1,
+                            oeiFib: t.oeiFib || 2
                         });
-                        if (typeof saveWorkspace === 'function') saveWorkspace();
-                        else if (typeof window.saveWorkspace === 'function') window.saveWorkspace();
-
-                        if (typeof window.updateCoreUILists === 'function') window.updateCoreUILists();
-                        else if (typeof updateCoreUILists === 'function') updateCoreUILists();
-
-                        if (typeof restartSimulation === 'function') restartSimulation();
-                        else if (typeof window.restartSimulation === 'function') window.restartSimulation();
-
-                        if (window.isListView && typeof window.renderListView === 'function') window.renderListView();
-                        else if (typeof isListView !== 'undefined' && isListView && typeof renderListView === 'function') renderListView();
-
-                        const doZoom = typeof zoomToFit === 'function' ? zoomToFit : (typeof window !== 'undefined' ? window.zoomToFit : null);
-                        if (typeof doZoom === 'function') setTimeout(doZoom, 100);
-                        if (typeof window.closeTopbarPopover === 'function') window.closeTopbarPopover();
-                        showToast(isAppOffline() ? "✨ Satellites created via Local Heuristics (Offline Mode)" : "✨ Satellites created via Local Heuristics", "fa-satellite-dish", "text-amber-300");
-                        return;
-                    }
-
-                    const btn = document.getElementById('btn-submit-core');
-                    const originalBtnHtml = btn.innerHTML;
-                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating Tasks...';
-                    btn.disabled = true;
-                    btn.classList.add('opacity-70');
-                    showToast("✨ AI is generating starting tasks...", "fa-wand-magic-sparkles", "text-sky-400");
-                    
-                    try {
-                        const descSection = desc ? ` Description / Brief: "${desc}".` : '';
-                        const prompt = `Create a new epic core/project. Title: "${title}". Category: "${category}".${descSection} Generate 3 to 7 realistic, specific starting tasks to kick off this project based on the title and description. Return ONLY a valid JSON array of objects matching this exact schema: [ { "title": "string", "desc": "string (concise 1-sentence actionable detail)", "type": "string (Must be Task, Bug, Feature, or Story)", "phase": "string (Must be inner, middle, or outer)" } ]. Do not include markdown formatting.`;
-                        
-                        const schema = {
-                            type: "ARRAY",
-                            items: {
-                                type: "OBJECT",
-                                properties: {
-                                    "title": { "type": "STRING" },
-                                    "desc": { "type": "STRING", "description": "Concise actionable detail for this task" },
-                                    "type": { "type": "STRING", "description": "Must be 'Task', 'Bug', 'Feature', or 'Story'" },
-                                    "phase": { "type": "STRING", "description": "Must be 'inner', 'middle', or 'outer'" }
-                                }
-                            }
-                        };
-                        
-                        const model = getGeminiModel();
-                        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-                        const payload = {
-                            contents: [{ parts: [{ text: prompt }] }],
-                            generationConfig: {
-                                responseMimeType: "application/json",
-                                responseSchema: schema
-                            }
-                        };
-
-                        const fetchFn = (typeof window !== 'undefined' && window.fetchWithTimeout) ? window.fetchWithTimeout : fetch;
-                        const response = await fetchFn(apiUrl, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'x-goog-api-key': apiKey
-                            },
-                            body: JSON.stringify(payload)
-                        });
-
-                        if (!response.ok) {
-                            const errData = await response.json().catch(() => ({}));
-                            throw new Error(errData?.error?.message || `HTTP ${response.status}`);
-                        }
-
-                        const result = await response.json();
-                        const rawPart = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                        if (typeof rawPart === 'string' && rawPart.trim()) {
-                            let jsonText = rawPart.trim();
-                            if (jsonText.startsWith("```")) {
-                                jsonText = jsonText.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
-                            }
-                            const generatedTasks = JSON.parse(jsonText);
-                            
-                            generatedTasks.forEach((t, i) => {
-                                const safePhase = ['inner', 'middle', 'outer'].includes(t.phase) ? t.phase : 'middle';
-                                const safeType = state.workflow.types.some(wt => wt.name === t.type) ? t.type : (state.workflow.types[0]?.name || 'Task');
-                                
-                                state.tasks.push({ 
-                                    id: 'task-' + Date.now() + i, 
-                                    title: t.title || 'Auto-generated Task', 
-                                    category: category, 
-                                    desc: (t.desc && t.desc.trim()) ? t.desc.trim() : 'Task auto-generated by Apogee AI.', 
-                                    phase: safePhase, 
-                                    type: safeType, 
-                                    coreIds: [newCoreId],
-                                    dependsOn: [], 
-                                    status: 'Not Started', 
-                                    createdAt: new Date().toISOString(), 
-                                    updates: [],
-                                    moons: []
-                                });
-                            });
-                            showToast(`AI successfully mapped ${generatedTasks.length} tasks!`, "fa-check", "text-green-400");
-                        } else {
-                            throw new Error("Invalid API response");
-                        }
-                    } catch (err) {
-                        console.error("AI Generation Error, falling back to local kickoff tasks:", err);
-                        const fallbackTasks = (typeof window.generateKickoffTasksLocally === 'function') ? window.generateKickoffTasksLocally(title, category, desc) : [];
-                        if (fallbackTasks.length > 0) {
-                            fallbackTasks.forEach((t, idx) => {
-                                state.tasks.push({
-                                    id: 'task-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).substr(2, 4),
-                                    title: t.title || 'Kickoff Task',
-                                    category,
-                                    desc: t.desc || 'Auto-generated kickoff task.',
-                                    phase: t.phase || 'outer',
-                                    type: t.type || 'Task',
-                                    coreIds: [newCoreId],
-                                    dependsOn: [],
-                                    status: 'Not Started',
-                                    createdAt: new Date().toISOString(),
-                                    updates: [],
-                                    moons: []
-                                });
-                            });
-                            showToast(`AI offline fallback added ${fallbackTasks.length} kickoff tasks!`, "fa-wand-magic-sparkles", "text-amber-400");
-                        } else {
-                            showToast(`AI task generation failed: ${err.message}`, "fa-triangle-exclamation", "text-red-400");
-                        }
-                    } finally {
-                        btn.innerHTML = originalBtnHtml;
-                        btn.disabled = false;
-                        btn.classList.remove('opacity-70');
-                    }
+                    });
+                    showToast("✨ Satellites created via Local Orbital Heuristics", "fa-satellite-dish", "text-sky-400");
                 } else {
                     showToast("Core created.", "fa-bullseye", "text-sky-400");
                 }

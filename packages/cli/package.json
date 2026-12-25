@@ -12,7 +12,8 @@
     "README.md"
   ],
   "bin": {
-    "apogee": "bin/apogee-cli.cjs"
+    "apogee": "bin/apogee-cli.cjs",
+    "apogee-mcp": "bin/apogee-mcp.cjs"
   },
   "scripts": {
     "test": "node ../../apps/desktop/test/test-cli.cjs"

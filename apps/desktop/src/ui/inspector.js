@@ -195,130 +195,26 @@ import {
             const task = state.tasks.find(t => t.id === id);
             if (!task) return;
 
-            const apiKey = getGeminiApiKey();
-            if (isAppOffline() || !apiKey) {
-                const moonTitles = generateChecklistMoonsLocally(task.title, task.desc, task.type);
-                task.moons = task.moons || [];
-                moonTitles.forEach(title => {
-                    task.moons.push({
-                        id: 'moon_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                        title: title,
-                        completed: false,
-                        createdAt: new Date().toISOString()
-                    });
+            const moonTitles = generateChecklistMoonsLocally(task.title, task.desc, task.type);
+            task.moons = task.moons || [];
+            moonTitles.forEach(title => {
+                task.moons.push({
+                    id: 'moon_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                    title: title,
+                    completed: false,
+                    createdAt: new Date().toISOString()
                 });
-                task.updates = task.updates || [];
-                task.updates.push({
-                    date: new Date().toISOString(),
-                    text: `Generated ${moonTitles.length} subtask moons via Local Celestial Heuristics.`
-                });
-                saveWorkspace();
-                renderMoonsList(task);
-                restartSimulation();
-                if (isListView) renderListView();
-                showToast(isAppOffline() ? `✨ Spawned ${moonTitles.length} subtask moons (Offline Mode)` : `✨ Spawned ${moonTitles.length} subtask moons`, "fa-moon", "text-indigo-400");
-                return;
-            }
-
-            const btn = document.getElementById('btn-auto-moons');
-            const origHtml = btn.innerHTML;
-            btn.disabled = true;
-            btn.classList.add('opacity-50');
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-indigo-300"></i> Spawning...`;
-
-            try {
-                const prompt = `You are an expert Agile project manager and technical architect. Break down the following task into 3 to 5 clear, concrete, high-value subtasks (called "moons").
-Task Title: "${task.title}"
-Task Category: "${task.category || 'General'}"
-Description: "${task.desc || 'No description provided'}"
-Task Type: "${task.type || 'Task'}"
-
-Rules:
-1. Return ONLY a valid JSON array of strings, where each string is a concise, actionable subtask name (max 8 words each).
-2. Do not wrap in markdown fences or comments.
-Example: ["Set up database migration", "Write REST endpoints", "Add unit tests", "Update Swagger docs"]`;
-
-                const model = getGeminiModel();
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-                const payload = {
-                    contents: [{ parts: [{ text: prompt }] }],
-                    generationConfig: {
-                        responseMimeType: "application/json"
-                    }
-                };
-
-                const fetchFn = (typeof window !== 'undefined' && window.fetchWithTimeout) ? window.fetchWithTimeout : fetch;
-                const response = await fetchFn(apiUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-goog-api-key': apiKey
-                    },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!response.ok) {
-                    const errData = await response.json().catch(() => ({}));
-                    throw new Error(errData?.error?.message || `HTTP ${response.status}`);
-                }
-
-                const result = await response.json();
-                const rawPart = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (typeof rawPart === 'string' && rawPart.trim()) {
-                    let jsonText = rawPart.trim();
-                    if (jsonText.startsWith("```")) {
-                        jsonText = jsonText.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '').trim();
-                    }
-                    const moonTitles = JSON.parse(jsonText);
-                    if (Array.isArray(moonTitles) && moonTitles.length > 0) {
-                        task.moons = task.moons || [];
-                        moonTitles.forEach(title => {
-                            if (typeof title === 'string' && title.trim()) {
-                                task.moons.push({
-                                    id: 'moon_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                                    title: title.trim(),
-                                    completed: false,
-                                    createdAt: new Date().toISOString()
-                                });
-                            }
-                        });
-
-                        task.updates = task.updates || [];
-                        task.updates.push({
-                            date: new Date().toISOString(),
-                            text: `Generated ${moonTitles.length} moons via AI breakdown.`
-                        });
-
-                        saveWorkspace();
-                        renderMoonsList(task);
-                        restartSimulation();
-                        if (isListView) renderListView();
-                        showToast(`Generated ${moonTitles.length} orbital moons!`, "fa-moon", "text-indigo-400");
-                    } else {
-                        throw new Error("Invalid list format received");
-                    }
-                } else {
-                    throw new Error("Invalid API response format");
-                }
-            } catch (err) {
-                console.error("AI Moon Breakdown Error, using local breakdown:", err);
-                const fallbackMoons = typeof window.generateChecklistMoonsLocally === 'function' ? window.generateChecklistMoonsLocally(task.title, task.desc) : null;
-                if (Array.isArray(fallbackMoons) && fallbackMoons.length > 0) {
-                    if (!task.moons) task.moons = [];
-                    fallbackMoons.forEach(title => task.moons.push({ id: 'moon-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4), title, completed: false }));
-                    saveWorkspace();
-                    renderMoonsList(task);
-                    restartSimulation();
-                    if (isListView) renderListView();
-                    showToast(`Offline/AI fallback added ${fallbackMoons.length} checklist moons`, "fa-moon", "text-amber-400");
-                } else {
-                    showToast(`Failed to generate moons: ${err.message}`, "fa-triangle-exclamation", "text-red-400");
-                }
-            } finally {
-                btn.disabled = false;
-                btn.classList.remove('opacity-50');
-                btn.innerHTML = origHtml;
-            }
+            });
+            task.updates = task.updates || [];
+            task.updates.push({
+                date: new Date().toISOString(),
+                text: `Generated ${moonTitles.length} subtask moons via Local Celestial Heuristics.`
+            });
+            saveWorkspace();
+            renderMoonsList(task);
+            restartSimulation();
+            if (isListView) renderListView();
+            showToast(`✨ Spawned ${moonTitles.length} subtask moons`, "fa-moon", "text-indigo-400");
         }
 
         /* --- CUSTOM TAGS (INSPECTOR) --- */

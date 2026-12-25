@@ -503,18 +503,18 @@
                     </button>
                 </div>
 
-                <!-- CONTROL TAB 3: AI & WORKFLOW -->
+                <!-- CONTROL TAB 3: LOCAL AI & WORKFLOW -->
                 <div id="control-panel-ai" class="p-4 space-y-2.5 hidden">
                     <button type="button" onclick="closeTopbarPopover(); openAiSettings();" class="w-full p-3 rounded-xl bg-slate-800/50 hover:bg-slate-700/70 border border-slate-700/60 flex items-center gap-3 text-left transition-colors cursor-pointer group">
                         <span class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center text-base shrink-0">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <i class="fa-solid fa-plug"></i>
                         </span>
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-2">
-                                <span class="text-xs font-bold text-white group-hover:text-sky-300 transition-colors">Gemini AI Copilot</span>
-                                <span id="ai-key-badge" class="w-2 h-2 rounded-full bg-slate-500 transition-colors shrink-0" title="Gemini AI Status"></span>
+                                <span class="text-xs font-bold text-white group-hover:text-sky-300 transition-colors">Local AI &amp; MCP Server</span>
+                                <span id="ai-key-badge" class="w-2 h-2 rounded-full bg-emerald-400 transition-colors shrink-0" title="Offline MCP & Local Heuristics Ready"></span>
                             </div>
-                            <div class="text-[10px] text-slate-400 truncate">API key, model &amp; offline heuristics</div>
+                            <div class="text-[10px] text-slate-400 truncate">Connect Loom or local MCP hosts offline</div>
                         </div>
                         <i class="fa-solid fa-chevron-right text-slate-500 text-xs"></i>
                     </button>
@@ -789,7 +789,7 @@
                                 <i class="fa-solid fa-moon text-indigo-400"></i> Orbital Moons
                                 <span id="inspect-moons-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">0/0 (0%)</span>
                             </h3>
-                            <button type="button" id="btn-auto-moons" onclick="autoGenerateMoonsWithAI()" class="text-xs bg-indigo-900/40 text-indigo-300 border border-indigo-700/60 hover:bg-indigo-800/60 hover:text-white px-2.5 py-1 rounded transition-colors flex items-center gap-1.5 shadow-sm" title="Use Gemini AI to decompose this task into subtask moons">
+                            <button type="button" id="btn-auto-moons" onclick="autoGenerateMoonsWithAI()" class="text-xs bg-indigo-900/40 text-indigo-300 border border-indigo-700/60 hover:bg-indigo-800/60 hover:text-white px-2.5 py-1 rounded transition-colors flex items-center gap-1.5 shadow-sm" title="Decompose this task into checklist subtask moons using offline orbital heuristics">
                                 <i class="fa-solid fa-wand-magic-sparkles text-indigo-300"></i> AI Breakdown
                             </button>
                         </div>
@@ -1329,79 +1329,55 @@
         </div>
     </div>
 
-    <!-- AI SETTINGS MODAL -->
+    <!-- LOCAL AI & MCP SERVER MODAL -->
     <div id="ai-settings-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-[100] hidden flex justify-center items-center">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAiSettings()"></div>
-        <div class="relative w-11/12 max-w-lg glass-modal border border-slate-600 rounded-xl shadow-2xl flex flex-col">
+        <div class="relative w-11/12 max-w-xl glass-modal border border-slate-600 rounded-xl shadow-2xl flex flex-col">
             <div class="p-5 border-b border-slate-600 flex justify-between items-center shrink-0 bg-slate-800/80 rounded-t-xl">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <i class="fa-solid fa-plug"></i>
                     </div>
                     <div>
-                        <h2 class="text-base font-bold text-white">Gemini AI Configuration</h2>
-                        <p class="text-xs text-slate-400">Power intelligent task kickoffs & effort estimation</p>
+                        <h2 class="text-base font-bold text-white">Local AI &amp; MCP Server</h2>
+                        <p class="text-xs text-slate-400">100% offline — connect Loom or any local MCP host to your .apogee workspace</p>
                     </div>
                 </div>
                 <button onclick="closeAiSettings()" class="text-slate-400 hover:text-white transition-colors"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
-            
-            <div class="p-6 space-y-5">
-                <div class="bg-slate-800/50 border border-slate-700 rounded-lg p-4 space-y-3">
+
+            <div class="p-6 space-y-4">
+                <div class="bg-slate-800/50 border border-slate-700 rounded-lg p-4 space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">API Status</span>
-                        <span id="ai-status-indicator" class="text-xs px-2.5 py-0.5 rounded-full font-medium bg-slate-700 text-slate-400">Not Configured</span>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Privacy &amp; Transport</span>
+                        <span id="ai-status-indicator" class="text-xs px-2.5 py-0.5 rounded-full font-medium bg-emerald-950/70 border border-emerald-700/60 text-emerald-400 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Offline MCP Ready
+                        </span>
                     </div>
                     <p class="text-xs text-slate-400 leading-relaxed">
-                        Apogee uses Google Gemini to automatically generate kick-off tasks when creating an Epic Core and calculate Orbital Effort Index (OEi) estimates in the Inspector.
+                        Apogee runs with zero cloud AI dependencies. Built-in task kickoffs, subtask moons, and OEi estimates use local orbital heuristics, while <span class="font-mono text-sky-300">apogee-mcp</span> lets Loom and other local MCP hosts build projects, position tasks across Focus, Up Next, and Backlog, and manage sprints directly in your canonical <span class="font-mono text-slate-300">.apogee</span> file.
                     </p>
                 </div>
 
                 <div class="space-y-1.5">
                     <div class="flex justify-between items-center">
-                        <label class="block text-xs font-semibold text-slate-300">Gemini API Key</label>
-                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-400 hover:text-sky-300 flex items-center gap-1 hover:underline">
-                            Get free key <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                        </a>
+                        <label class="block text-xs font-semibold text-slate-300">MCP Server Configuration (Loom / Antigravity / Claude)</label>
+                        <button type="button" id="btn-copy-apogee-mcp" onclick="copyApogeeMcpConfig()" class="text-xs text-sky-400 hover:text-sky-300 flex items-center gap-1 font-semibold">
+                            <i class="fa-regular fa-copy"></i> Copy JSON
+                        </button>
                     </div>
-                    <div class="relative">
-                        <input type="password" id="gemini-api-key-input" placeholder="AIzaSy..." class="w-full bg-slate-900 border border-slate-600 rounded-lg py-2 pl-3 pr-20 text-sm text-white focus:border-sky-500 focus:outline-none font-mono">
-                        <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                            <button type="button" onclick="toggleApiKeyVisibility()" class="text-slate-400 hover:text-white p-1.5 text-xs" title="Toggle visibility">
-                                <i id="api-key-eye-icon" class="fa-solid fa-eye"></i>
-                            </button>
-                            <button type="button" onclick="clearApiKey()" class="text-slate-400 hover:text-red-400 p-1.5 text-xs" title="Clear key">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <p class="text-[11px] text-slate-500">Stored locally in your browser (<span class="font-mono text-slate-400">localStorage</span> / OS keyring on desktop). Never exported in workspace backups.</p>
-                    <label class="web-secret-storage-row flex items-center gap-2 pt-1 text-[11px] text-slate-300 cursor-pointer select-none">
-                        <input type="checkbox" id="gemini-session-only-toggle" class="rounded bg-slate-900 border-slate-600 text-sky-500 focus:ring-sky-500">
-                        <span>Session-only key storage on Web (clear when tab closes)</span>
-                    </label>
+                    <pre id="apogee-mcp-config-snippet" class="bg-slate-900 border border-slate-700 rounded-lg p-3 text-[11px] text-emerald-300 font-mono overflow-x-auto leading-relaxed"></pre>
+                    <p class="text-[11px] text-slate-500">
+                        Exposes 12 offline tools: <span class="font-mono text-slate-400">apogee_get_workspace</span>, <span class="font-mono text-slate-400">apogee_build_project</span>, <span class="font-mono text-slate-400">apogee_upsert_core</span>, <span class="font-mono text-slate-400">apogee_upsert_task</span>, <span class="font-mono text-slate-400">apogee_move_orbit</span>, <span class="font-mono text-slate-400">apogee_complete_task</span>, moons, specs, sprint &amp; workflow.
+                    </p>
                 </div>
-
-                <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold text-slate-300">Gemini Model</label>
-                    <select id="gemini-model-select" class="w-full bg-slate-900 border border-slate-600 rounded-lg p-2 text-sm text-white focus:border-sky-500 focus:outline-none">
-                        <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recommended - Ultra Fast)</option>
-                        <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
-                        <option value="gemini-3-flash-preview">Gemini 3 Flash Preview</option>
-                    </select>
-                </div>
-
-                <div id="ai-test-result" class="hidden text-xs p-3 rounded-lg border"></div>
             </div>
 
-            <div class="p-5 border-t border-slate-600 bg-slate-800/80 shrink-0 flex justify-between items-center rounded-b-xl gap-3">
-                <button type="button" id="btn-test-ai" onclick="testGeminiConnection()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 hover:text-white text-xs font-bold py-2.5 px-4 rounded-lg transition-colors border border-slate-600 flex items-center gap-2">
-                    <i class="fa-solid fa-plug"></i> Test Connection
+            <div class="p-5 border-t border-slate-600 bg-slate-800/80 shrink-0 flex justify-end items-center rounded-b-xl gap-2">
+                <button type="button" onclick="copyApogeeMcpConfig()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold py-2.5 px-4 rounded-lg transition-colors shadow flex items-center gap-1.5">
+                    <i class="fa-regular fa-copy"></i> Copy MCP Config
                 </button>
-                <div class="flex gap-2">
-                    <button type="button" onclick="closeAiSettings()" class="bg-transparent hover:bg-slate-700 text-slate-300 text-xs font-bold py-2.5 px-4 rounded-lg transition-colors">Cancel</button>
-                    <button type="button" onclick="saveAiSettings()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold py-2.5 px-5 rounded-lg transition-colors shadow">Save Key</button>
-                </div>
+                <button type="button" onclick="closeAiSettings()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold py-2.5 px-4 rounded-lg transition-colors">Close</button>
             </div>
         </div>
     </div>
